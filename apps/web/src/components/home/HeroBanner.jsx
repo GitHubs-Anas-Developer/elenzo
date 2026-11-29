@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useDispatch, useSelector } from "react-redux";
 import {
   ArrowRight,
@@ -15,6 +16,7 @@ import {
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Pagination, A11y } from "swiper/modules";
 
+import { hydrateActiveBanners } from "@/store/slices/bannerSlice";
 import { fetchActiveBanners } from "@/store/thunks/bannerThunks";
 import formatPrice from "@/utils/formatPrice";
 
@@ -25,10 +27,62 @@ const subscribeToNothing = () => () => {};
 const getMountedSnapshot = () => true;
 const getServerSnapshot = () => false;
 
+const MOBILE_IMAGE_WIDTHS = [360, 480, 640, 828, 1080];
+
 const getImageUrl = (image) => {
   if (typeof image === "string") return image;
   return image?.url || image?.secure_url || "";
 };
+
+const getCloudinarySrcSet = (imageUrl, widths) => {
+  if (
+    !imageUrl?.startsWith("https://res.cloudinary.com/") ||
+    !imageUrl.includes("/image/upload/")
+  ) {
+    return "";
+  }
+
+  return widths
+    .map(
+      (width) =>
+        `${imageUrl.replace(
+          "/image/upload/",
+          `/image/upload/f_auto,q_auto,w_${width}/`,
+        )} ${width}w`,
+    )
+    .join(", ");
+};
+
+function HeroBannerArtwork({ banner, priority = false }) {
+  const desktopImage = getImageUrl(banner.desktopImage);
+  const mobileImage = getImageUrl(banner.mobileImage);
+  const fallbackImage = desktopImage || mobileImage;
+  const mobileSrcSet = getCloudinarySrcSet(mobileImage, MOBILE_IMAGE_WIDTHS);
+
+  if (!fallbackImage) return null;
+
+  return (
+    <picture className="relative block h-full w-full">
+      {mobileImage && (
+        <source
+          media="(max-width: 767px)"
+          srcSet={mobileSrcSet || mobileImage}
+          sizes="(min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
+        />
+      )}
+      <Image
+        fill
+        src={fallbackImage}
+        sizes="(min-width: 1440px) 936px, (min-width: 1024px) 68vw, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
+        alt={banner.title || "ELENZO gadgets and electronics offers"}
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
+        decoding="async"
+        className="h-full w-full object-contain object-center"
+      />
+    </picture>
+  );
+}
 
 function FeaturedSpotlightCard({ product }) {
   if (!product) return null;
@@ -67,8 +121,8 @@ function FeaturedSpotlightCard({ product }) {
             <img
               src={imageUrl}
               alt={product.name}
-              loading="eager"
-              fetchPriority="high"
+              loading="lazy"
+              fetchPriority="auto"
               decoding="async"
               className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
             />
@@ -124,15 +178,16 @@ function FeaturedSpotlightCard({ product }) {
 }
 
 export default function HeroBanner({
+  initialBanners = [],
   featuredProducts = [],
   featuredLoading = false,
 }) {
   const dispatch = useDispatch();
 
-  const banners = useSelector(
+  const reduxBanners = useSelector(
     (state) => state.banners?.bannersByPlacement?.home_hero || []
   );
-  const loading = useSelector((state) => state.banners?.loading || false);
+  const banners = initialBanners.length > 0 ? initialBanners : reduxBanners;
 
   const [swiper, setSwiper] = useState(null);
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
@@ -143,13 +198,19 @@ export default function HeroBanner({
   );
 
   useEffect(() => {
-    dispatch(
-      fetchActiveBanners({
-        placement: "home",
-        position: "hero",
-      })
-    );
-  }, [dispatch]);
+    if (initialBanners.length > 0) {
+      dispatch(
+        hydrateActiveBanners({
+          placement: "home",
+          position: "hero",
+          banners: initialBanners,
+        }),
+      );
+      return;
+    }
+
+    dispatch(fetchActiveBanners({ placement: "home", position: "hero" }));
+  }, [dispatch, initialBanners]);
 
   const validBanners = useMemo(
     () =>
@@ -162,17 +223,7 @@ export default function HeroBanner({
 
   const spotlightProduct = featuredProducts[0] || null;
   const activeBanner = validBanners[activeSlideIndex] || validBanners[0] || null;
-
-  if (loading && validBanners.length === 0 && featuredLoading) {
-    return (
-      <section className="w-full bg-white pt-4 sm:pt-6">
-        <div className="mx-auto grid max-w-[1440px] gap-4 px-4 sm:px-6 lg:grid-cols-12 lg:gap-5 lg:px-8">
-          <div className="aspect-[16/9] w-full animate-pulse rounded-2xl bg-slate-100 lg:col-span-8 lg:aspect-auto lg:min-h-[420px]" />
-          <div className="hidden h-[420px] animate-pulse rounded-2xl bg-slate-100 lg:col-span-4 lg:block" />
-        </div>
-      </section>
-    );
-  }
+  const reserveSpotlightColumn = featuredLoading || Boolean(spotlightProduct);
 
   return (
     <section
@@ -182,7 +233,7 @@ export default function HeroBanner({
       <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <div
           className={`grid grid-cols-1 gap-4 lg:items-stretch lg:gap-5 ${
-            spotlightProduct
+            reserveSpotlightColumn
               ? "lg:grid-cols-[minmax(0,2.125fr)_minmax(0,1fr)]"
               : "lg:grid-cols-1"
           }`}
@@ -191,7 +242,7 @@ export default function HeroBanner({
           <div className="min-w-0">
             {validBanners.length > 0 ? (
               <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] shadow-xs">
-                <div className="relative bg-[#EFF6FF]">
+                <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#EFF6FF] md:aspect-[3/1]">
                   {isMounted && (
                     <Swiper
                       modules={[Autoplay, Pagination, A11y]}
@@ -215,6 +266,7 @@ export default function HeroBanner({
                       pagination={{ clickable: true }}
                       a11y={{ enabled: true }}
                       className="
+                        !absolute !inset-0 !h-full !w-full
                         w-full
                         [&_.swiper-pagination]:!bottom-3
                         [&_.swiper-pagination-bullet]:!h-2
@@ -228,40 +280,49 @@ export default function HeroBanner({
                       "
                     >
                       {validBanners.map((banner, index) => {
-                        const desktopImage = getImageUrl(banner.desktopImage);
-                        const mobileImage = getImageUrl(banner.mobileImage);
-                        const fallbackImage = desktopImage || mobileImage;
-                        const imageAlt =
-                          banner.title || "ELENZO gadgets and electronics offers";
-
+                        const isActiveSlide = index === activeSlideIndex;
                         return (
-                          <SwiperSlide key={banner._id || index} className="!h-auto">
-                            <Link
-                              href={banner.buttonLink || "/products"}
-                              aria-label={imageAlt}
-                              className="block w-full"
-                            >
-                              <picture className="block w-full">
-                                {mobileImage && (
-                                  <source
-                                    media="(max-width: 767px)"
-                                    srcSet={mobileImage}
-                                  />
-                                )}
-                                <img
-                                  src={fallbackImage}
-                                  alt={imageAlt}
-                                  loading={index === 0 ? "eager" : "lazy"}
-                                  fetchPriority={index === 0 ? "high" : "auto"}
-                                  decoding="async"
-                                  className="block h-auto w-full object-contain object-center"
+                          <SwiperSlide
+                            key={banner._id || index}
+                            className="!h-full"
+                          >
+                            {isActiveSlide ? (
+                              <Link
+                                href={banner.buttonLink || "/products"}
+                                aria-label={
+                                  banner.title ||
+                                  "ELENZO gadgets and electronics offers"
+                                }
+                                className="block h-full w-full"
+                              >
+                                <HeroBannerArtwork
+                                  banner={banner}
+                                  priority={index === 0}
                                 />
-                              </picture>
-                            </Link>
+                              </Link>
+                            ) : (
+                              <div
+                                aria-hidden="true"
+                                className="h-full w-full bg-[#EFF6FF]"
+                              />
+                            )}
                           </SwiperSlide>
                         );
                       })}
                     </Swiper>
+                  )}
+
+                  {!isMounted && activeBanner && (
+                    <Link
+                      href={activeBanner.buttonLink || "/products"}
+                      aria-label={
+                        activeBanner.title ||
+                        "ELENZO gadgets and electronics offers"
+                      }
+                      className="absolute inset-0 block"
+                    >
+                      <HeroBannerArtwork banner={activeBanner} priority />
+                    </Link>
                   )}
 
                   {validBanners.length > 1 && (
@@ -291,21 +352,17 @@ export default function HeroBanner({
 
                 {/* CLEAN EDITORIAL FOOTER BAR FOR ACTIVE BANNER */}
                 {activeBanner && (
-                  <div className="flex flex-col justify-between gap-3 border-t border-[#E2E8F0] bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:px-6 sm:py-4">
+                  <div className="flex min-h-[198px] flex-col justify-between gap-3 border-t border-[#E2E8F0] bg-white px-4 py-3.5 sm:min-h-[124px] sm:flex-row sm:items-center sm:px-6 sm:py-4">
                     <div className="min-w-0">
-                      {activeBanner.subtitle && (
-                        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#0755E9]">
-                          {activeBanner.subtitle}
-                        </p>
-                      )}
-                      <h1 className="break-words text-base font-extrabold leading-snug tracking-tight text-[#101828] sm:text-xl">
+                      <p className="h-4 truncate text-[11px] font-bold uppercase tracking-[0.14em] text-[#0755E9]">
+                        {activeBanner.subtitle || "\u00a0"}
+                      </p>
+                      <h1 className="mt-1 line-clamp-2 min-h-11 break-words text-base font-extrabold leading-snug tracking-tight text-[#101828] sm:text-xl">
                         {activeBanner.title}
                       </h1>
-                      {activeBanner.description && (
-                        <p className="mt-1 break-words text-xs leading-5 text-[#64748B] sm:text-sm">
-                          {activeBanner.description}
-                        </p>
-                      )}
+                      <p className="mt-1 line-clamp-2 min-h-10 break-words text-xs leading-5 text-[#64748B] sm:text-sm">
+                        {activeBanner.description || "\u00a0"}
+                      </p>
                     </div>
 
                     <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto sm:shrink-0">
@@ -367,9 +424,16 @@ export default function HeroBanner({
           </div>
 
           {/* RIGHT DESKTOP FEATURED SPOTLIGHT (shown whenever real featured products exist) */}
-          {spotlightProduct && (
+          {reserveSpotlightColumn && (
             <div className="min-w-0">
-              <FeaturedSpotlightCard product={spotlightProduct} />
+              {spotlightProduct ? (
+                <FeaturedSpotlightCard product={spotlightProduct} />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="hidden min-h-[420px] animate-pulse rounded-2xl bg-slate-100 lg:block"
+                />
+              )}
             </div>
           )}
         </div>

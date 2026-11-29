@@ -16,6 +16,7 @@ import {
   BRAND_SITE_URL,
   BRAND_TAGLINE,
 } from "@/config/brand";
+import { GoogleAnalytics } from "@next/third-parties/google";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -109,6 +110,7 @@ export default function RootLayout({ children }) {
     >
       <body>
         <JsonLd data={[organizationJsonLd, websiteJsonLd]} />
+
         <Suspense fallback={<GlobalPageSkeleton />}>
           <AntdRegistry>
             <StoreProvider>
@@ -125,6 +127,9 @@ export default function RootLayout({ children }) {
             </StoreProvider>
           </AntdRegistry>
         </Suspense>
+
+        {/* Google Analytics - ELENZO */}
+        <GoogleAnalytics gaId="G-64BRFBYZWW" />
       </body>
     </html>
   );

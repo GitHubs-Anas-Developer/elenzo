@@ -46,6 +46,19 @@ const bannerSlice = createSlice({
   initialState,
 
   reducers: {
+    hydrateActiveBanners: (state, action) => {
+      const {
+        placement = "all",
+        position = "all",
+        banners = [],
+      } = action.payload || {};
+      const cacheKey = `${placement}_${position}`;
+
+      state.bannersByPlacement[cacheKey] = banners;
+      state.banners = banners;
+      state.error = null;
+    },
+
     clearBannerError: (state) => {
       state.error = null;
     },
@@ -217,7 +230,11 @@ const bannerSlice = createSlice({
   },
 });
 
-export const { clearBannerError, clearSelectedBanner, resetBanners } =
-  bannerSlice.actions;
+export const {
+  hydrateActiveBanners,
+  clearBannerError,
+  clearSelectedBanner,
+  resetBanners,
+} = bannerSlice.actions;
 
 export default bannerSlice.reducer;

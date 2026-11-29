@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { useEffect, useState } from "react";
 
 import productService from "@/services/productService";
@@ -10,6 +11,7 @@ import TrustBar from "@/components/home/TrustBar";
 import CategorySection from "@/components/home/CategorySection";
 import BrandSection from "@/components/brands/BrandSection";
 import ProductSection from "@/components/home/ProductSection";
+import ProductSkeleton from "@/components/home/ProductSkeleton";
 import PromotionalBanners from "@/components/home/PromotionalBanners";
 import RecentlyViewed from "@/components/recently-viewed/RecentlyViewed";
 import ShopByVideos from "@/components/home/ShopByVideos";
@@ -18,7 +20,23 @@ import BottomPromotionalBanner from "@/components/home/BottomPromotionalBanner";
 import Newsletter from "@/components/home/Newsletter";
 import MiniCartDrawer from "@/components/cart/MiniCartDrawer";
 
-export default function Home() {
+function ProductSectionFallback() {
+  return (
+    <section className="w-full" aria-busy="true">
+      <div className="mb-5 space-y-2">
+        <div className="h-3 w-28 animate-pulse rounded bg-slate-200" />
+        <div className="h-6 w-48 animate-pulse rounded bg-slate-200" />
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <ProductSkeleton key={index} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default function Home({ initialHeroBanners = [] }) {
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [bestSellers, setBestSellers] = useState([]);
   const [newArrivals, setNewArrivals] = useState([]);
@@ -123,6 +141,7 @@ export default function Home() {
 
         {/* 02. EDITORIAL HERO & FEATURED SPOTLIGHT */}
         <HeroBanner
+          initialBanners={initialHeroBanners}
           featuredProducts={featuredProducts}
           featuredLoading={featuredLoading}
         />
@@ -151,16 +170,18 @@ export default function Home() {
         {/* 06. FEATURED & TRENDING PRODUCTS */}
         <div className="py-8 sm:py-12">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
-            <ProductSection
-              eyebrow="Trending Tech"
-              title="Featured Products"
-              subtitle="Handpicked flagship gadgets, cables, audio gear, and everyday essentials."
-              viewAllHref="/products?isFeatured=true"
-              products={featuredProducts}
-              loading={featuredLoading}
-              error={featuredError}
-              onAddedToCart={openCartDrawer}
-            />
+            <Suspense fallback={<ProductSectionFallback />}>
+              <ProductSection
+                eyebrow="Trending Tech"
+                title="Featured Products"
+                subtitle="Handpicked flagship gadgets, cables, audio gear, and everyday essentials."
+                viewAllHref="/products?isFeatured=true"
+                products={featuredProducts}
+                loading={featuredLoading}
+                error={featuredError}
+                onAddedToCart={openCartDrawer}
+              />
+            </Suspense>
           </div>
         </div>
 
@@ -174,33 +195,37 @@ export default function Home() {
         {/* 08. BEST SELLERS / TOP-RATED FAVORITES */}
         <div className="border-y border-[#E2E8F0]/70 bg-[#F8FAFC]/70 py-8 sm:py-12">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
-            <ProductSection
-              eyebrow="Customer Favorites"
-              title="Best Sellers & Top Picks"
-              subtitle="Most explored and highest-rated tech essentials across ELENZO."
-              viewAllHref="/products"
-              products={bestSellers}
-              loading={bestSellersLoading}
-              error={bestSellersError}
-              onAddedToCart={openCartDrawer}
-            />
+            <Suspense fallback={<ProductSectionFallback />}>
+              <ProductSection
+                eyebrow="Customer Favorites"
+                title="Best Sellers & Top Picks"
+                subtitle="Most explored and highest-rated tech essentials across ELENZO."
+                viewAllHref="/products"
+                products={bestSellers}
+                loading={bestSellersLoading}
+                error={bestSellersError}
+                onAddedToCart={openCartDrawer}
+              />
+            </Suspense>
           </div>
         </div>
 
         {/* 09. NEW ARRIVALS */}
         <div className="py-8 sm:py-12">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
-            <ProductSection
-              eyebrow="Latest Releases"
-              title="Latest Tech & New Arrivals"
-              subtitle="Discover the latest smartphones, audio accessories, gadgets and everyday technology."
-              viewAllHref="/products?isNewArrival=true&sort=newest"
-              products={newArrivals}
-              loading={newArrivalsLoading}
-              error={newArrivalsError}
-              onAddedToCart={openCartDrawer}
-              catalogHeader
-            />
+            <Suspense fallback={<ProductSectionFallback />}>
+              <ProductSection
+                eyebrow="Latest Releases"
+                title="Latest Tech & New Arrivals"
+                subtitle="Discover the latest smartphones, audio accessories, gadgets and everyday technology."
+                viewAllHref="/products?isNewArrival=true&sort=newest"
+                products={newArrivals}
+                loading={newArrivalsLoading}
+                error={newArrivalsError}
+                onAddedToCart={openCartDrawer}
+                catalogHeader
+              />
+            </Suspense>
           </div>
         </div>
 
