@@ -11,6 +11,7 @@ import {
   Descriptions,
   Input,
   InputNumber,
+  message,
   Select,
   Space,
   Spin,
@@ -22,7 +23,9 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock,
+  Copy,
   CreditCard,
+  ExternalLink,
   MapPin,
   Package,
   RefreshCw,
@@ -41,6 +44,10 @@ import {
   canCancelOrder,
   getRefundStatusMeta,
 } from "@/components/orders/orderTimelineUtils";
+import {
+  getValidAwb,
+  SHIPROCKET_TRACKING_URL,
+} from "@/components/orders/shipmentTrackingUtils";
 
 const ORDER_STATUS_FLOW = {
   Pending: ["Confirmed"],
@@ -407,6 +414,7 @@ export default function AdminOrderDetailsPage() {
   const items = order.items || [];
   const shipment = order.shipment || {};
   const trackingHistory = shipment.trackingHistory || [];
+  const validAwb = getValidAwb(shipment.awbCode);
   const availableStatuses = ORDER_STATUS_FLOW[order.orderStatus] || [];
   const refundStatus =
     order.refundSummary?.status || order.refundStatus || "NOT_REQUIRED";
@@ -433,6 +441,17 @@ export default function AdminOrderDetailsPage() {
     order.orderStatus === "Cancelled" &&
     isCOD &&
     order.paymentStatus === "Paid";
+
+  const handleCopyAwb = async () => {
+    if (!validAwb) return;
+
+    try {
+      await navigator.clipboard.writeText(validAwb);
+      message.success("AWB copied to clipboard.");
+    } catch {
+      message.error("Unable to copy AWB.");
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -604,6 +623,47 @@ export default function AdminOrderDetailsPage() {
               </span>
             }
           >
+            <Descriptions className="mb-4" column={1} size="small">
+              <Descriptions.Item label="AWB Number">
+                {validAwb ? (
+                  <Space wrap>
+                    <span className="font-mono font-semibold">{validAwb}</span>
+                    <Button
+                      size="small"
+                      icon={<Copy size={13} />}
+                      onClick={handleCopyAwb}
+                    >
+                      Copy AWB
+                    </Button>
+                  </Space>
+                ) : (
+                  "Not assigned"
+                )}
+              </Descriptions.Item>
+              <Descriptions.Item label="Courier Name">
+                {shipment.courierName || "Not assigned"}
+              </Descriptions.Item>
+              <Descriptions.Item label="Current Shipment Status">
+                {shipment.currentStatus ? (
+                  <Tag color="blue">{formatLabel(shipment.currentStatus)}</Tag>
+                ) : (
+                  "No status update yet"
+                )}
+              </Descriptions.Item>
+            </Descriptions>
+
+            {validAwb && (
+              <Button
+                className="mb-4"
+                icon={<ExternalLink size={14} />}
+                href={SHIPROCKET_TRACKING_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Track on Shiprocket
+              </Button>
+            )}
+
             <form onSubmit={handleShipmentUpdate} className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>

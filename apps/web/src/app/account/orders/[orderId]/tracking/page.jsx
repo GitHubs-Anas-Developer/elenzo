@@ -46,6 +46,10 @@ import {
   getOrderStatusBadgeClasses,
   resolveOrderTimeline,
 } from "@/components/orders/orderTimelineUtils";
+import {
+  getValidAwb,
+  SHIPROCKET_TRACKING_URL,
+} from "@/components/orders/shipmentTrackingUtils";
 
 function ShipmentDetailTile({ icon: Icon, label, value, copyable = false }) {
   const [copied, setCopied] = useState(false);
@@ -278,6 +282,7 @@ function TrackingContent() {
 
   const address = orderDetails?.shippingAddress || null;
   const trackingHistory = timeline?.chronologicalTrackingHistory || [];
+  const validAwb = getValidAwb(effectiveShipment?.awbCode);
   const supportSubject = encodeURIComponent(
     `${BRAND_NAME} Tracking Support - #${effectiveOrderNumber}`
   );
@@ -692,14 +697,14 @@ function TrackingContent() {
                 )}
             </div>
 
-            {effectiveShipment?.trackingUrl && (
+            {validAwb && (
               <a
-                href={effectiveShipment.trackingUrl}
+                href={SHIPROCKET_TRACKING_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0755E9] px-4 text-xs font-bold text-white transition hover:bg-[#0645C4]"
               >
-                Track Shipment on Courier Website
+                Track on Shiprocket
                 <ExternalLink size={14} />
               </a>
             )}
