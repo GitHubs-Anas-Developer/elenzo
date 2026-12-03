@@ -11,7 +11,6 @@ import { fetchProductBySlug } from "@/store/thunks/productThunks";
 import recentlyViewedService from "@/services/recentlyViewed.service";
 import { addToCart } from "@/store/thunks/cartThunks";
 import {
-  fetchWishlist,
   addToWishlist,
   removeFromWishlist,
 } from "@/store/thunks/wishlistThunks";
@@ -140,12 +139,6 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
   }, [fetchProduct, initialProduct]);
 
   useEffect(() => {
-    if (isAuthenticated && wishlistProducts.length === 0) {
-      dispatch(fetchWishlist());
-    }
-  }, [dispatch, isAuthenticated, wishlistProducts.length]);
-
-  useEffect(() => {
     if (!product?._id || !isAuthenticated) return;
 
     recentlyViewedService.addRecentlyViewed(product._id).catch(() => {});
@@ -204,10 +197,6 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
     [wishlistProducts, product?._id]
   );
 
-  const requireLogin = () => {
-    router.push(`/login?next=${encodeURIComponent(`/products/${slug}`)}`);
-  };
-
   const handleVariantChange = (variantId) => {
     setSelectedVariantId(variantId);
     setQuantity(1);
@@ -226,11 +215,6 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
   };
 
   const validatePurchase = () => {
-    if (!isAuthenticated) {
-      requireLogin();
-      return false;
-    }
-
     if (!product?._id || !selectedVariant?._id) {
       toast.error("Please select an available variant.");
       return false;
@@ -292,11 +276,6 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
   };
 
   const handleWishlist = async () => {
-    if (!isAuthenticated) {
-      requireLogin();
-      return;
-    }
-
     if (!product?._id) return;
 
     try {
@@ -459,7 +438,6 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           isAuthenticated={isAuthenticated}
-          onRequireLogin={requireLogin}
         />
 
         {/* Related Products */}

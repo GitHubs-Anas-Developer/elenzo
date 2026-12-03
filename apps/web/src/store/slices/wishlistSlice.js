@@ -37,6 +37,13 @@ const wishlistSlice = createSlice({
       state.error = null;
       state.successMessage = null;
     },
+
+    guestHydrated: (state, action) => {
+      state.wishlist = action.payload;
+      state.products = action.payload?.products || [];
+      state.isLoading = false;
+      state.error = null;
+    },
   },
 
   extraReducers: (builder) => {
@@ -110,7 +117,12 @@ const wishlistSlice = createSlice({
   },
 });
 
-export const { clearWishlistError, clearWishlistMessage, resetWishlist } =
+export const {
+  clearWishlistError,
+  clearWishlistMessage,
+  resetWishlist,
+  guestHydrated,
+} =
   wishlistSlice.actions;
 
 export default wishlistSlice.reducer;

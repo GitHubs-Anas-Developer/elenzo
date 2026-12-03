@@ -285,6 +285,13 @@ const orderSchema = new mongoose.Schema(
       index: true,
     },
 
+    checkoutRequestId: {
+      type: String,
+      trim: true,
+      maxlength: 64,
+      select: false,
+    },
+
     items: {
       type: [orderItemSchema],
       required: true,
@@ -455,6 +462,13 @@ const orderSchema = new mongoose.Schema(
 );
 
 orderSchema.index({ "shipment.awbCode": 1 });
+orderSchema.index(
+  { user: 1, checkoutRequestId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { checkoutRequestId: { $type: "string" } },
+  },
+);
 
 const Order = mongoose.model("Order", orderSchema);
 

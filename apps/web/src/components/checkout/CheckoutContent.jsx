@@ -28,9 +28,14 @@ import {
   subscribeToPendingCheckoutOrderId,
   writePendingCheckoutOrderId,
 } from "@/lib/pendingCheckoutPayment.mjs";
+import {
+  clearCheckoutRequestId,
+  getCheckoutRequestId,
+} from "@/lib/checkoutRequest.mjs";
 
 import { useAuth } from "@/hooks/useAuth";
 import { fetchCart } from "@/store/thunks/cartThunks";
+import { retryShoppingSync } from "@/store/thunks/shoppingThunks";
 
 import Breadcrumb from "@/components/common/Breadcrumb";
 import CheckoutProgress from "./CheckoutProgress";
@@ -102,6 +107,8 @@ export default function CheckoutContent() {
     isLoading: cartLoading,
     error: cartError,
   } = useSelector((state) => state.cart);
+  const shoppingState = useSelector((state) => state.shopping || {});
+  const shoppingReady = shoppingState.status === "ready";
 
   // Direct Checkout Product
   const [directProduct, setDirectProduct] = useState(null);
@@ -158,12 +165,6 @@ export default function CheckoutContent() {
       writePendingCheckoutOrderId(getSessionStorage(), userId, orderId),
     [userId],
   );
-
-  useEffect(() => {
-    if (!isDirectCheckout) {
-      dispatch(fetchCart());
-    }
-  }, [dispatch, isDirectCheckout]);
 
   useEffect(() => {
     if (!isDirectCheckout) {
@@ -301,8 +302,15 @@ export default function CheckoutContent() {
       : []
     : cartItems;
 
-  const checkoutLoading = isDirectCheckout ? directLoading : cartLoading;
-  const checkoutLoadError = isDirectCheckout ? directError : cartError;
+  const checkoutLoading =
+    shoppingState.status === "idle" ||
+    shoppingState.status === "loading" ||
+    (isDirectCheckout ? directLoading : cartLoading);
+  const checkoutLoadError = shoppingState.status === "failed"
+    ? shoppingState.error
+    : isDirectCheckout
+      ? directError
+      : cartError;
 
   const subtotal = checkoutItems.reduce((total, item) => {
     const { sellingPrice, quantity } = getCartItemDetails(item);
@@ -652,6 +660,15 @@ export default function CheckoutContent() {
   const handlePlaceOrder = async () => {
     if (isProcessing) return;
 
+    if (!shoppingReady) {
+      setCheckoutError(
+        shoppingState.status === "failed"
+          ? "Your saved shopping data must sync before you can check out. Use Retry to try again."
+          : "Preparing your saved shopping data. Please wait a moment.",
+      );
+      return;
+    }
+
     if (!selectedAddress) {
       setCheckoutError("Please select a delivery address before placing your order.");
       return;
@@ -686,6 +703,7 @@ export default function CheckoutContent() {
       const orderPayload = {
         addressId: selectedAddress,
         paymentMethod,
+        checkoutRequestId: getCheckoutRequestId(userId, getSessionStorage()),
       };
 
       if (isDirectCheckout) {
@@ -711,11 +729,21 @@ export default function CheckoutContent() {
       }
 
       if (paymentMethod === "COD") {
+        clearCheckoutRequestId(
+          userId,
+          orderPayload.checkoutRequestId,
+          getSessionStorage(),
+        );
         router.replace(`/order-success/${order._id}`);
         return;
       }
 
       setPendingOnlineOrderId(order._id);
+      clearCheckoutRequestId(
+        userId,
+        orderPayload.checkoutRequestId,
+        getSessionStorage(),
+      );
 
       const paymentResponse = await paymentService.initiatePayment(order._id);
 
@@ -740,7 +768,8 @@ export default function CheckoutContent() {
   const isActionDisabled =
     isProcessing ||
     (!pendingOnlineOrderId &&
-      (addressLoading ||
+      (!shoppingReady ||
+        addressLoading ||
         !selectedAddress ||
         checkoutItems.length === 0 ||
         checkoutLoading));
@@ -826,7 +855,9 @@ export default function CheckoutContent() {
             <button
               type="button"
               onClick={() => {
-                if (isDirectCheckout) {
+                if (shoppingState.status === "failed") {
+                  dispatch(retryShoppingSync());
+                } else if (isDirectCheckout) {
                   setDirectRetryKey((v) => v + 1);
                 } else {
                   dispatch(fetchCart());

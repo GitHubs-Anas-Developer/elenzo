@@ -63,11 +63,24 @@ export const googleAuthSuccess = async (req, res, next) => {
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
-    // Redirect to frontend after successful login
+    // Restore the safe internal destination requested before OAuth.
     const frontendUrl = getFrontendUrl();
+    const requestedPath = req.session?.authReturnTo;
+    if (req.session) delete req.session.authReturnTo;
 
-    frontendUrl.pathname = "/";
-    frontendUrl.search = "";
+    if (
+      typeof requestedPath === "string" &&
+      requestedPath.startsWith("/") &&
+      !requestedPath.startsWith("//") &&
+      !requestedPath.includes("\\")
+    ) {
+      const destination = new URL(requestedPath, frontendUrl.origin);
+      frontendUrl.pathname = destination.pathname;
+      frontendUrl.search = destination.search;
+    } else {
+      frontendUrl.pathname = "/";
+      frontendUrl.search = "";
+    }
     frontendUrl.searchParams.set("google", "success");
 
     return res.redirect(frontendUrl.toString());

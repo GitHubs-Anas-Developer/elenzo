@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import { ChevronRight, Package } from "lucide-react";
 import { toast } from "sonner";
@@ -39,12 +39,7 @@ export default function ProductSection({
 }) {
   const dispatch = useDispatch();
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
 
-  const isAuthenticated = useSelector(
-    (state) => state.auth?.isAuthenticated ?? false
-  );
   const wishlistProducts = useSelector(
     (state) => state.wishlist?.products || []
   );
@@ -57,10 +52,6 @@ export default function ProductSection({
 
   const [addingProductId, setAddingProductId] = useState(null);
 
-  const currentPath = `${pathname || "/"}${
-    searchParams.toString() ? `?${searchParams.toString()}` : ""
-  }`;
-
   const wishlistedIds = useMemo(
     () =>
       new Set(wishlistProducts.map(getWishlistId).filter(Boolean).map(String)),
@@ -68,12 +59,6 @@ export default function ProductSection({
   );
 
   const handleAddToCart = async (product, selectedVariant) => {
-    if (!isAuthenticated) {
-      toast.info("Please sign in to add items to your bag.");
-      router.push(`/login?next=${encodeURIComponent(currentPath)}`);
-      return;
-    }
-
     if (!product?._id || cartIsMutating || addingProductId) return;
 
     const activeVariants = (product.variants || []).filter(
@@ -128,12 +113,6 @@ export default function ProductSection({
   };
 
   const handleWishlistToggle = async (product) => {
-    if (!isAuthenticated) {
-      toast.info("Please sign in to save items to your wishlist.");
-      router.push(`/login?next=${encodeURIComponent(currentPath)}`);
-      return;
-    }
-
     if (!product?._id || wishlistIsMutating) return;
 
     const alreadyWishlisted = wishlistedIds.has(String(product._id));

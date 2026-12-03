@@ -62,6 +62,14 @@ function LoginPageContent() {
 
     const baseUrl = apiUrl.replace(/\/+$/, "");
     const googleAuthUrl = new URL(`${baseUrl}/auth/google`);
+    const next = searchParams.get("next") || searchParams.get("redirect");
+    if (
+      next?.startsWith("/") &&
+      !next.startsWith("//") &&
+      !next.includes("\\")
+    ) {
+      googleAuthUrl.searchParams.set("next", next);
+    }
     window.location.assign(googleAuthUrl.href);
   };
 

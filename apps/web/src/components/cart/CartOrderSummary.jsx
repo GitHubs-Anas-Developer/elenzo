@@ -22,6 +22,7 @@ export default function CartOrderSummary({
   totalItems = 0,
   hasStockIssue = false,
   isMutating = false,
+  checkoutBlockedMessage = "",
   couponCode = "",
   appliedCoupon = null,
   couponLoading = false,
@@ -287,7 +288,7 @@ export default function CartOrderSummary({
             ? "Your Cart Is Empty"
             : hasStockIssue
               ? "Resolve Stock Issues First"
-              : "Updating Cart..."}
+              : checkoutBlockedMessage || "Updating Cart..."}
         </button>
       ) : (
         <Link

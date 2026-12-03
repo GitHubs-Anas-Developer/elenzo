@@ -21,12 +21,24 @@ import { authenticate } from "../middlewares/auth.middleware.js";
 const router = Router();
 
 // Google Authentication
-router.get(
-  "/google",
-  passport.authenticate("google", {
-    scope: ["profile", "email"],
-  }),
-);
+router.get("/google", (req, res, next) => {
+  const nextPath = typeof req.query.next === "string" ? req.query.next : "";
+  if (
+    req.session &&
+    nextPath.startsWith("/") &&
+    !nextPath.startsWith("//") &&
+    !nextPath.includes("\\")
+  ) {
+    req.session.authReturnTo = nextPath;
+  }
+
+  req.session?.save((error) => {
+    if (error) return next(error);
+    return passport.authenticate("google", {
+      scope: ["profile", "email"],
+    })(req, res, next);
+  });
+});
 
 // Google Authentication Callback
 router.get("/google/callback", (req, res, next) => {

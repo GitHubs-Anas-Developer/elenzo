@@ -1,174 +1,80 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { useDispatch, useSelector } from "react-redux";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Autoplay, Pagination, A11y } from "swiper/modules";
-import { useReducedMotion } from "motion/react";
+import { ArrowRight } from "lucide-react";
 
-import { fetchActiveBanners } from "@/store/thunks/bannerThunks";
+import { fetchCategories } from "@/store/thunks/categoryThunks";
 
-import "swiper/css";
-import "swiper/css/pagination";
-
-function getImageUrl(image) {
-  if (typeof image === "string") {
-    return image.trim();
-  }
-  return image?.url || image?.secure_url || "";
-}
-
-function CategoriesBannerSkeleton() {
-  return (
-    <section className="w-full" aria-label="Loading category banners">
-      <div className="aspect-[16/7] w-full animate-pulse rounded-2xl border border-[#E2E8F0] bg-[#EFF6FF] sm:aspect-[21/6] lg:aspect-[21/5]" />
-    </section>
-  );
-}
-
-export default function AllCategoriesHeader() {
+export default function CategoriesBanner() {
   const dispatch = useDispatch();
-  const shouldReduceMotion = useReducedMotion();
-
-  const [swiper, setSwiper] = useState(null);
-  const [mounted, setMounted] = useState(false);
-
-  const banners = useSelector(
-    (state) => state.banners?.bannersByPlacement?.categories_hero || []
-  );
-
-  const loading = useSelector((state) => state.banners?.loading || false);
+  const categories = useSelector((state) => state.categories?.categories || []);
+  const loading = useSelector((state) => state.categories?.loading ?? false);
+  const error = useSelector((state) => state.categories?.error || "");
 
   useEffect(() => {
-    queueMicrotask(() => setMounted(true));
-    dispatch(
-      fetchActiveBanners({
-        placement: "categories",
-        position: "hero",
-      })
-    );
-  }, [dispatch]);
+    if (!categories.length && !loading && !error) {
+      dispatch(fetchCategories());
+    }
+  }, [dispatch, categories.length, loading, error]);
 
-  const validBanners = useMemo(() => {
-    if (!Array.isArray(banners)) return [];
-
-    return banners
-      .map((banner) => {
-        const desktopImage = getImageUrl(banner?.desktopImage);
-        const mobileImage = getImageUrl(banner?.mobileImage);
-
-        return {
-          ...banner,
-          desktopImage,
-          mobileImage,
-          fallbackImage: desktopImage || mobileImage,
-        };
-      })
-      .filter((banner) => banner.fallbackImage);
-  }, [banners]);
-
-  if (loading && validBanners.length === 0) {
-    return <CategoriesBannerSkeleton />;
-  }
-
-  if (validBanners.length === 0) {
-    return null;
-  }
-
-  const hasMultipleBanners = validBanners.length > 1;
+  const parentCount = (Array.isArray(categories) ? categories : []).filter(
+    (category) =>
+      category?._id &&
+      category.isActive !== false &&
+      !category.parentCategory
+  ).length;
 
   return (
-    <section className="w-full" aria-label="ELENZO category promotions">
-      <div className="group relative w-full overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#EFF6FF] shadow-xs">
-        {mounted && (
-          <Swiper
-            modules={[Autoplay, Pagination, A11y]}
-            onSwiper={setSwiper}
-            onBeforeDestroy={() => setSwiper(null)}
-            slidesPerView={1}
-            spaceBetween={0}
-            loop={hasMultipleBanners}
-            speed={shouldReduceMotion ? 0 : 700}
-            autoplay={
-              hasMultipleBanners && !shouldReduceMotion
-                ? {
-                    delay: 4800,
-                    disableOnInteraction: false,
-                    pauseOnMouseEnter: true,
-                  }
-                : false
-            }
-            pagination={hasMultipleBanners ? { clickable: true } : false}
-            a11y={{ enabled: true }}
-            className="
-              [&_.swiper-pagination]:!bottom-3
-              [&_.swiper-pagination-bullet]:!h-2
-              [&_.swiper-pagination-bullet]:!w-2
-              [&_.swiper-pagination-bullet]:!bg-white
-              [&_.swiper-pagination-bullet]:!opacity-75
-              [&_.swiper-pagination-bullet-active]:!w-7
-              [&_.swiper-pagination-bullet-active]:!rounded-full
-              [&_.swiper-pagination-bullet-active]:!bg-[#0755E9]
-              [&_.swiper-pagination-bullet-active]:!opacity-100
-            "
+    <section
+      aria-labelledby="categories-hero-heading"
+      className="relative mb-7 overflow-hidden rounded-2xl border border-[#DCE7F5] bg-gradient-to-r from-[#EFF6FF] via-white to-[#F8FBFF] shadow-[0_8px_24px_rgba(8,43,112,0.07)] sm:mb-8"
+    >
+      <div className="grid min-h-[310px] grid-cols-1 items-center md:min-h-[260px] md:grid-cols-[1fr_0.95fr]">
+        <div className="relative z-10 px-5 pb-0 pt-6 sm:px-8 sm:pt-8 md:py-8 lg:px-10">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0755E9]">
+            ELENZO
+          </p>
+          <h1
+            id="categories-hero-heading"
+            className="mt-2 max-w-xl text-[28px] font-bold leading-tight tracking-[-0.035em] text-[#101828] sm:text-3xl lg:text-4xl"
           >
-            {validBanners.map((banner, index) => (
-              <SwiperSlide key={banner._id || banner.id || index}>
-                <a
-                  href={banner.buttonLink || "/categories"}
-                  aria-label={banner.title || "Explore ELENZO categories"}
-                  className="block w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0755E9]"
-                >
-                  <picture className="block w-full">
-                    {banner.mobileImage && (
-                      <source
-                        media="(max-width: 767px)"
-                        srcSet={banner.mobileImage}
-                      />
-                    )}
+            Explore Our Categories
+          </h1>
+          <p className="mt-2 max-w-md text-sm leading-6 text-[#64748B] sm:text-base">
+            Discover the latest gadgets and accessories, all in one place.
+          </p>
 
-                    <img
-                      src={banner.fallbackImage}
-                      alt={
-                        banner.title ||
-                        "Explore electronics and gadgets at ELENZO"
-                      }
-                      loading={index === 0 ? "eager" : "lazy"}
-                      fetchPriority={index === 0 ? "high" : "auto"}
-                      decoding="async"
-                      className="block max-h-[260px] w-full object-cover sm:max-h-[300px]"
-                    />
-                  </picture>
-                </a>
-              </SwiperSlide>
-            ))}
-          </Swiper>
-        )}
-
-        {hasMultipleBanners && (
-          <div className="pointer-events-none absolute inset-y-0 left-3 right-3 z-20 flex items-center justify-between opacity-0 transition-opacity duration-200 group-hover:opacity-100 sm:left-4 sm:right-4">
-            <button
-              type="button"
-              onClick={() => swiper?.slidePrev()}
-              aria-label="Previous category banner"
-              disabled={!swiper}
-              className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E8F0] bg-white/95 text-[#082B70] shadow-sm backdrop-blur-xs transition hover:border-[#0755E9] hover:bg-[#0755E9] hover:text-white disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:w-10"
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
+            <Link
+              href="/products"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#0755E9] px-5 text-sm font-semibold text-white transition hover:bg-[#0645C4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0755E9] focus-visible:ring-offset-2"
             >
-              <ChevronLeft size={18} aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => swiper?.slideNext()}
-              aria-label="Next category banner"
-              disabled={!swiper}
-              className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E8F0] bg-white/95 text-[#082B70] shadow-sm backdrop-blur-xs transition hover:border-[#0755E9] hover:bg-[#0755E9] hover:text-white disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:w-10"
-            >
-              <ChevronRight size={18} aria-hidden="true" />
-            </button>
+              Shop Now
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+            <p className="text-sm font-medium text-[#475467]" aria-live="polite">
+              {loading && categories.length === 0
+                ? "Loading categories…"
+                : `${parentCount.toLocaleString("en-IN")} ${
+                    parentCount === 1 ? "category" : "categories"
+                  }`}
+            </p>
           </div>
-        )}
+        </div>
+
+        <div className="relative mx-auto h-[168px] w-full max-w-[500px] md:h-full md:min-h-[260px]">
+          <Image
+            src="/brand/categories-hero-visual.svg"
+            alt=""
+            fill
+            priority
+            sizes="(max-width: 767px) 100vw, 48vw"
+            className="object-contain object-center px-4 pb-1 md:px-2 md:py-3"
+          />
+        </div>
       </div>
     </section>
   );

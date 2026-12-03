@@ -1,77 +1,225 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
-import cartService from "@/services/cartService";
 
-// Fetch Cart
+import cartService from "@/services/cartService";
+import shoppingService from "@/services/shoppingService";
+import {
+  getGuestCartItemId,
+  getProductIdFromCartItem,
+  getVariantIdFromCartItem,
+  readGuestShopping,
+  writeGuestShopping,
+} from "@/lib/guestShopping.mjs";
+
+const errorMessage = (error, fallback) =>
+  error?.response?.data?.message || error?.message || fallback;
+
+const guestCart = (items = []) => ({
+  _id: "guest-cart",
+  isGuest: true,
+  items,
+});
+
+const toApiCart = (items) =>
+  items.map(({ productId, variantId, quantity }) => ({
+    productId,
+    variantId,
+    quantity,
+  }));
+
+const validateCart = async (cart) => {
+  const validated = await shoppingService.validateGuestShopping({ cart, wishlist: [] });
+  return validated.cart || [];
+};
+
+const assertAccountShoppingReady = (state) => {
+  if (
+    state.auth?.isAuthenticated &&
+    !["ready", "failed"].includes(state.shopping?.status)
+  ) {
+    throw new Error("Your saved cart is still being synchronized. Please try again shortly.");
+  }
+};
+
+const ensureGuestItemsAvailable = (items, cart) => {
+  for (const entry of cart) {
+    const validated = items.find(
+      (item) =>
+        getProductIdFromCartItem(item).toLowerCase() === entry.productId &&
+        getVariantIdFromCartItem(item).toLowerCase() === entry.variantId,
+    );
+    if (!validated?.isAvailable) {
+      throw new Error("This product option is no longer available.");
+    }
+    if (entry.quantity > Number(validated.availableStock || 0)) {
+      throw new Error(`Only ${validated.availableStock} item(s) are available.`);
+    }
+  }
+};
+
 export const fetchCart = createAsyncThunk(
   "cart/fetchCart",
-  async (_, { rejectWithValue }) => {
+  async (_, { getState, rejectWithValue }) => {
     try {
-      const response = await cartService.getCart();
-      return response.data;
+      if (
+        getState().auth?.isAuthenticated &&
+        getState().shopping?.status !== "failed"
+      ) {
+        const response = await cartService.getCart();
+        return response.data;
+      }
+
+      const snapshot = readGuestShopping();
+      const items = await validateCart(toApiCart(snapshot.cart));
+      return guestCart(items);
     } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.message || "Failed to fetch cart",
-      );
+      return rejectWithValue(errorMessage(error, "Failed to fetch cart"));
     }
   },
 );
 
-// Add Product to Cart
 export const addToCart = createAsyncThunk(
   "cart/addToCart",
-  async (itemData, { rejectWithValue }) => {
+  async (itemData, { getState, rejectWithValue }) => {
     try {
-      const response = await cartService.addToCart(itemData);
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.message || "Failed to add product to cart",
+      const state = getState();
+      assertAccountShoppingReady(state);
+      const { productId, variantId, quantity = 1 } = itemData || {};
+      if (
+        state.auth?.isAuthenticated &&
+        state.shopping?.status !== "failed"
+      ) {
+        const response = await cartService.addToCart({ productId, variantId, quantity });
+        return response.data;
+      }
+
+      const snapshot = readGuestShopping();
+      const normalizedProductId = String(productId || "").toLowerCase();
+      const normalizedVariantId = String(variantId || "").toLowerCase();
+      const line = snapshot.cart.find(
+        (item) => item.productId === normalizedProductId &&
+          item.variantId === normalizedVariantId,
       );
+      const nextQuantity = (line?.quantity || 0) + Number(quantity);
+      if (!Number.isInteger(nextQuantity) || nextQuantity < 1 || nextQuantity > 100) {
+        throw new Error("Quantity must be between 1 and 100.");
+      }
+
+      const nextCart = [
+        ...snapshot.cart.filter(
+          (item) => item.productId !== normalizedProductId ||
+            item.variantId !== normalizedVariantId,
+        ),
+        { productId: normalizedProductId, variantId: normalizedVariantId, quantity: nextQuantity },
+      ];
+      const items = await validateCart(toApiCart(nextCart));
+      ensureGuestItemsAvailable(items, nextCart);
+      writeGuestShopping({ cart: nextCart });
+      return guestCart(items);
+    } catch (error) {
+      return rejectWithValue(errorMessage(error, "Failed to add product to cart"));
     }
   },
 );
 
-// Update Cart Item Quantity
 export const updateCartItem = createAsyncThunk(
   "cart/updateCartItem",
-  async ({ itemId, quantity }, { rejectWithValue }) => {
+  async ({ itemId, quantity }, { getState, rejectWithValue }) => {
     try {
-      const response = await cartService.updateCartItem(itemId, quantity);
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.message || "Failed to update cart item",
+      const state = getState();
+      assertAccountShoppingReady(state);
+      if (
+        state.auth?.isAuthenticated &&
+        state.shopping?.status !== "failed"
+      ) {
+        const response = await cartService.updateCartItem(itemId, quantity);
+        return response.data;
+      }
+
+      const currentItem = getState().cart?.items?.find(
+        (item) => String(item?._id) === String(itemId),
       );
+      const productId = getProductIdFromCartItem(currentItem);
+      const variantId = getVariantIdFromCartItem(currentItem);
+      if (!productId || !variantId) throw new Error("Cart item could not be found.");
+
+      const snapshot = readGuestShopping();
+      const nextCart = snapshot.cart.map((item) =>
+        item.productId === productId.toLowerCase() && item.variantId === variantId.toLowerCase()
+          ? { ...item, quantity: Number(quantity) }
+          : item,
+      );
+      if (Number(quantity) > 100) throw new Error("Quantity cannot exceed 100.");
+
+      const items = await validateCart(toApiCart(nextCart));
+      ensureGuestItemsAvailable(items, nextCart);
+      writeGuestShopping({ cart: nextCart });
+      return guestCart(items);
+    } catch (error) {
+      return rejectWithValue(errorMessage(error, "Failed to update cart item"));
     }
   },
 );
 
-// Remove Cart Item
 export const removeCartItem = createAsyncThunk(
   "cart/removeCartItem",
-  async (itemId, { rejectWithValue }) => {
+  async (itemId, { getState, rejectWithValue }) => {
     try {
-      const response = await cartService.removeCartItem(itemId);
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.message || "Failed to remove cart item",
+      const state = getState();
+      assertAccountShoppingReady(state);
+      if (
+        state.auth?.isAuthenticated &&
+        state.shopping?.status !== "failed"
+      ) {
+        const response = await cartService.removeCartItem(itemId);
+        return response.data;
+      }
+
+      const currentItem = getState().cart?.items?.find(
+        (item) => String(item?._id) === String(itemId),
       );
+      const productId = getProductIdFromCartItem(currentItem);
+      const variantId = getVariantIdFromCartItem(currentItem);
+      const snapshot = readGuestShopping();
+      if (!productId || !variantId) throw new Error("Cart item could not be found.");
+      const nextCart = snapshot.cart.filter(
+        (item) => item.productId !== productId.toLowerCase() ||
+          item.variantId !== variantId.toLowerCase(),
+      );
+      writeGuestShopping({ cart: nextCart });
+      const items = getState().cart?.items?.filter(
+        (item) => String(item?._id) !== String(itemId),
+      ) || [];
+      return guestCart(items.map((item) => ({
+        ...item,
+        _id: getGuestCartItemId(
+          getProductIdFromCartItem(item),
+          getVariantIdFromCartItem(item),
+        ),
+      })));
+    } catch (error) {
+      return rejectWithValue(errorMessage(error, "Failed to remove cart item"));
     }
   },
 );
 
-// Clear Cart
 export const clearCart = createAsyncThunk(
   "cart/clearCart",
-  async (_, { rejectWithValue }) => {
+  async (_, { getState, rejectWithValue }) => {
     try {
-      const response = await cartService.clearCart();
-      return response.data;
+      const state = getState();
+      assertAccountShoppingReady(state);
+      if (
+        state.auth?.isAuthenticated &&
+        state.shopping?.status !== "failed"
+      ) {
+        const response = await cartService.clearCart();
+        return response.data;
+      }
+
+      writeGuestShopping({ cart: [] });
+      return guestCart([]);
     } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.message || "Failed to clear cart",
-      );
+      return rejectWithValue(errorMessage(error, "Failed to clear cart"));
     }
   },
 );

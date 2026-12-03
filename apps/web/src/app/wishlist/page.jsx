@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "sonner";
 import {
@@ -11,7 +11,6 @@ import {
   ShoppingCart,
 } from "lucide-react";
 
-import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import MiniCartDrawer from "@/components/cart/MiniCartDrawer";
 
 import WishlistHeader from "@/components/wishlist/WishlistHeader";
@@ -28,6 +27,7 @@ import {
   clearWishlist,
 } from "@/store/thunks/wishlistThunks";
 import { addToCart } from "@/store/thunks/cartThunks";
+import { retryShoppingSync } from "@/store/thunks/shoppingThunks";
 
 function getErrorMessage(error, fallback) {
   if (typeof error === "string") return error;
@@ -79,13 +79,18 @@ function WishlistPageContent() {
   const dispatch = useDispatch();
 
   const wishlistState = useSelector((state) => state.wishlist);
+  const isAuthenticated = useSelector((state) => state.auth?.isAuthenticated ?? false);
+  const shoppingState = useSelector((state) => state.shopping || {});
 
   const products = Array.isArray(wishlistState?.products)
     ? wishlistState.products
     : [];
 
   const isLoading =
-    wishlistState?.isLoading ?? wishlistState?.loading ?? false;
+    wishlistState?.isLoading ||
+    wishlistState?.loading ||
+    shoppingState.status === "idle" ||
+    shoppingState.status === "loading";
 
   const isMutating = wishlistState?.isMutating ?? false;
 
@@ -99,17 +104,17 @@ function WishlistPageContent() {
     setFetchError("");
 
     try {
-      await dispatch(fetchWishlist()).unwrap();
+      if (isAuthenticated && shoppingState.status === "failed") {
+        await dispatch(retryShoppingSync()).unwrap();
+      } else {
+        await dispatch(fetchWishlist()).unwrap();
+      }
     } catch (error) {
       setFetchError(
         getErrorMessage(error, "Unable to load your wishlist.")
       );
     }
-  }, [dispatch]);
-
-  useEffect(() => {
-    queueMicrotask(() => void loadWishlist());
-  }, [loadWishlist]);
+  }, [dispatch, isAuthenticated, shoppingState.status]);
 
   const handleRemove = async (productId) => {
     if (!productId || removingId || isClearing) return;
@@ -190,6 +195,21 @@ function WishlistPageContent() {
     return (
       <main className="min-h-screen w-full bg-[#F8FAFC] pb-24 xl:pb-12">
         <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+          {shoppingState.status === "failed" && (
+            <div className="mb-4 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+              <p role="alert">
+                Your saved wishlist is still on this device, but account sync could not finish.
+              </p>
+              <button
+                type="button"
+                onClick={loadWishlist}
+                className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-[#0755E9] px-4 text-xs font-bold text-white hover:bg-[#0645C4]"
+              >
+                Retry sync
+              </button>
+            </div>
+          )}
+
           <WishlistSkeleton />
         </div>
       </main>
@@ -304,9 +324,5 @@ function WishlistPageContent() {
 }
 
 export default function WishlistPage() {
-  return (
-    <ProtectedRoute>
-      <WishlistPageContent />
-    </ProtectedRoute>
-  );
+  return <WishlistPageContent />;
 }

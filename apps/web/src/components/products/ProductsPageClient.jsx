@@ -15,9 +15,8 @@ import { X, AlertCircle, RefreshCw } from "lucide-react";
 
 import { fetchProducts as fetchProductsThunk } from "@/store/thunks/productThunks";
 import { fetchCategories } from "@/store/thunks/categoryThunks";
-import { fetchCart, addToCart } from "@/store/thunks/cartThunks";
+import { addToCart } from "@/store/thunks/cartThunks";
 import {
-  fetchWishlist,
   addToWishlist,
   removeFromWishlist,
 } from "@/store/thunks/wishlistThunks";
@@ -101,10 +100,6 @@ function ProductsListingContent({ categoryId = "" }) {
     (state) => state.categories?.loading || false
   );
 
-  const isAuthenticated = useSelector(
-    (state) => state.auth?.isAuthenticated ?? false
-  );
-
   const wishlistState = useSelector((state) => state.wishlist);
   const wishlistProducts = useMemo(() => {
     const items =
@@ -169,13 +164,6 @@ function ProductsListingContent({ categoryId = "" }) {
     categoryRequestStartedRef.current = true;
     dispatch(fetchCategories());
   }, [allCategories.length, categoriesLoading, dispatch]);
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      dispatch(fetchWishlist());
-      dispatch(fetchCart());
-    }
-  }, [dispatch, isAuthenticated]);
 
   // ========================================
   // SYNC URL QUERY PARAMS & ROUTE CATEGORY
@@ -786,9 +774,7 @@ function ProductsListingContent({ categoryId = "" }) {
       ]
     : selectedSubCategory
       ? [
-          categoryId
-            ? { label: "Categories", href: "/categories" }
-            : { label: "Products", href: "/products" },
+          { label: "Products", href: "/products" },
           ...(selectedCategory
             ? [
                 {
@@ -803,9 +789,7 @@ function ProductsListingContent({ categoryId = "" }) {
         ]
       : selectedCategory
         ? [
-            categoryId
-              ? { label: "Categories", href: "/categories" }
-              : { label: "Products", href: "/products" },
+            { label: "Products", href: "/products" },
             { label: selectedCategory.name },
           ]
         : isFeatured
@@ -849,7 +833,7 @@ function ProductsListingContent({ categoryId = "" }) {
 
   return (
     <>
-      <main className="min-h-screen w-full bg-[#F8FAFC] pb-24 xl:pb-12">
+      <main className="min-h-screen w-full bg-white pb-24 xl:pb-12">
         <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
           <Breadcrumb items={breadcrumbItems} className="mb-4" />
 
@@ -858,13 +842,7 @@ function ProductsListingContent({ categoryId = "" }) {
             title={headerTitle}
             description={headerDescription}
             isSearch={Boolean(search)}
-            isFeatured={isFeatured}
-            isNewArrival={isNewArrival}
-            activeCategoryLabel={
-              selectedSubCategory?.name || selectedCategory?.name || ""
-            }
             discoveredCategories={discoveredCategories}
-            onClearSearch={handleClearSearch}
             onSelectDiscoveredCategory={handleCategoryChange}
           />
 
@@ -1041,7 +1019,7 @@ function ProductsListingContent({ categoryId = "" }) {
 
 function ProductsPageFallback() {
   return (
-    <main className="min-h-screen w-full bg-[#F8FAFC]">
+    <main className="min-h-screen w-full bg-white">
       <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
         <div className="mb-4 h-4 w-40 animate-pulse rounded bg-slate-200" />
         <div className="mb-6 rounded-2xl border border-[#E2E8F0] bg-white p-5">

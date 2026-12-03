@@ -1,18 +1,21 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-
 import {
+  ArrowRight,
+  Banknote,
+  ChevronDown,
+  CreditCard,
   Mail,
-  Phone,
   MapPin,
-  ArrowUpRight,
+  Phone,
+  Smartphone,
+  Wallet,
 } from "lucide-react";
 
-import { motion, useScroll, useSpring } from "framer-motion";
+import newsletterService from "@/services/newsletterService";
 import {
   BRAND_ASSETS,
   BRAND_NAME,
@@ -20,112 +23,156 @@ import {
   BRAND_TAGLINE,
 } from "@/config/brand";
 
-const footerLinks = {
-  Shop: [
-    { label: "All Products", href: "/products" },
-    { label: "Categories", href: "/categories" },
-    { label: "New Arrivals", href: "/products?isNewArrival=true&sort=newest" },
-    {
-      label: "Featured Products",
-      href: "/products?isFeatured=true",
-    },
-    { label: "About Us", href: "/about" },
-  ],
-
-  "Customer & Account": [
-    { label: "My Account", href: "/account" },
-    { label: "My Orders", href: "/account/orders" },
-    { label: "FAQ", href: "/faq" },
-    { label: "Return & Refund Policy", href: "/return-policy" },
-    { label: "Shipping & Delivery Policy", href: "/shipping-policy" },
-    { label: "Contact Us", href: "/contact" },
-  ],
-};
-
-const socialLinks = [
-  { label: "Facebook", href: "#" },
-  { label: "Instagram", href: "#" },
-  { label: "YouTube", href: "#" },
+const footerSections = [
+  {
+    title: "Quick Links",
+    links: [
+      { label: "All Products", href: "/products" },
+      { label: "Categories", href: "/categories" },
+      { label: "New Arrivals", href: "/products?isNewArrival=true&sort=newest" },
+      { label: "Featured Products", href: "/products?isFeatured=true" },
+      { label: "About Us", href: "/about" },
+    ],
+  },
+  {
+    title: "Customer Support",
+    links: [
+      { label: "Contact Us", href: "/contact" },
+      { label: "FAQ", href: "/faq" },
+      { label: "My Orders", href: "/account/orders" },
+      { label: "My Account", href: "/account" },
+    ],
+    contact: true,
+  },
+  {
+    title: "Legal Information",
+    links: [
+      { label: "Return & Refund Policy", href: "/return-policy" },
+      { label: "Shipping & Delivery Policy", href: "/shipping-policy" },
+      { label: "Privacy Policy", href: "/privacy-policy" },
+      { label: "Terms & Conditions", href: "/terms" },
+    ],
+  },
 ];
 
 const contactDetails = [
-  {
-    icon: Mail,
-    text: BRAND_SUPPORT_EMAIL,
-  },
-  {
-    icon: Phone,
-    text: "Contact support for assistance",
-  },
-  {
-    icon: MapPin,
-    text: "India",
-  },
+  { icon: Mail, text: BRAND_SUPPORT_EMAIL },
+  { icon: Phone, text: "Contact support for assistance" },
+  { icon: MapPin, text: "India" },
 ];
 
-const containerVariants = {
-  hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.1,
-    },
-  },
-};
+const socialLinks = [
+  { label: "Facebook", href: "#", icon: "facebook" },
+  { label: "Instagram", href: "#", icon: "instagram" },
+  { label: "YouTube", href: "#", icon: "youtube" },
+];
 
-const itemVariants = {
-  hidden: {
-    opacity: 0,
-    y: 16,
-  },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.45,
-      ease: [0.22, 1, 0.36, 1],
-    },
-  },
-};
+const paymentMethods = [
+  { label: "UPI", icon: Smartphone },
+  { label: "Credit / debit cards", icon: CreditCard },
+  { label: "Net banking", icon: Wallet },
+  { label: "Cash on delivery", icon: Banknote },
+];
+
+function SocialIcon({ type }) {
+  if (type === "facebook") {
+    return (
+      <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.4-.1-2.7-.1-2.7 0-4.5 1.6-4.5 4.7V10H6.7v3h2.9v8h3.9Z"
+        />
+      </svg>
+    );
+  }
+
+  if (type === "instagram") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        className="h-4 w-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        aria-hidden="true"
+      >
+        <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+        <circle cx="12" cy="12" r="3.7" />
+        <circle cx="17.7" cy="6.6" r=".8" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M23.2 7.1a3 3 0 0 0-2.1-2.2C19.2 4.4 12 4.4 12 4.4s-7.2 0-9.1.5A3 3 0 0 0 .8 7.1 31 31 0 0 0 .3 12c0 1.7.2 3.3.5 4.9a3 3 0 0 0 2.1 2.2c1.9.5 9.1.5 9.1.5s7.2 0 9.1-.5a3 3 0 0 0 2.1-2.2c.3-1.6.5-3.2.5-4.9s-.2-3.3-.5-4.9ZM9.7 15.6V8.4l6.3 3.6-6.3 3.6Z"
+      />
+    </svg>
+  );
+}
 
 export default function Footer() {
   const [currentYear, setCurrentYear] = useState("2026");
+  const [email, setEmail] = useState("");
+  const [isSubscribing, setIsSubscribing] = useState(false);
+  const [newsletterFeedback, setNewsletterFeedback] = useState(null);
 
   useEffect(() => {
     queueMicrotask(() => setCurrentYear(String(new Date().getFullYear())));
   }, []);
 
-  const { scrollYProgress } = useScroll();
+  const handleNewsletterSubmit = async (event) => {
+    event.preventDefault();
 
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 100,
-    damping: 30,
-    restDelta: 0.001,
-  });
+    const normalizedEmail = email.trim().toLowerCase();
+    if (normalizedEmail.length > 254) {
+      setNewsletterFeedback({
+        type: "error",
+        message: "Email address is too long.",
+      });
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setNewsletterFeedback({
+        type: "error",
+        message: "Please enter a valid email address.",
+      });
+      return;
+    }
+
+    setIsSubscribing(true);
+    setNewsletterFeedback(null);
+
+    try {
+      const response = await newsletterService.subscribeNewsletter(
+        normalizedEmail
+      );
+      setEmail("");
+      setNewsletterFeedback({
+        type: "success",
+        message: response?.message || "You are subscribed to ELENZO updates.",
+      });
+    } catch (error) {
+      setNewsletterFeedback({
+        type: "error",
+        message:
+          error?.response?.data?.message ||
+          error?.message ||
+          "Unable to subscribe. Please try again.",
+      });
+    } finally {
+      setIsSubscribing(false);
+    }
+  };
 
   return (
-    <footer className="elz-storefront__footer relative mt-auto w-full overflow-hidden border-t border-[#163a76] bg-[#071d48] pb-20 text-white sm:pb-0">
-
-      {/* Scroll Progress */}
-      <motion.div
-        style={{ scaleX }}
-        className="absolute left-0 top-0 z-20 h-[2px] w-full origin-left bg-[#5e9cff]"
-      />
-
-      {/* Main Footer */}
-      <div className="mh-container relative">
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.1 }}
-          className="grid grid-cols-2 gap-x-5 gap-y-8 py-9 sm:gap-x-8 sm:gap-y-9 sm:py-10 lg:grid-cols-4 lg:gap-8 lg:py-12"
-        >
-
-          {/* Brand */}
-          <motion.div
-            variants={itemVariants}
-            className="col-span-2 lg:col-span-1"
-          >
+    <footer className="elz-storefront__footer relative mt-auto w-full border-t border-[#E2E8F0] bg-white pb-20 text-[#101828] sm:pb-0">
+      <div className="mh-container">
+        <div className="grid grid-cols-1 gap-8 border-b border-[#E2E8F0] py-8 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-9 sm:py-10 lg:grid-cols-[1.35fr_repeat(3,minmax(0,1fr))] lg:gap-10 lg:py-11">
+          <div className="min-w-0 sm:col-span-2 lg:col-span-1">
             <Link
               href="/"
               aria-label={`${BRAND_NAME} Home`}
@@ -136,172 +183,172 @@ export default function Footer() {
                 alt={`${BRAND_NAME} - ${BRAND_TAGLINE}`}
                 width={856}
                 height={224}
-                className="h-10 w-auto object-contain sm:h-11"
+                className="h-9 w-auto object-contain sm:h-10"
               />
             </Link>
 
-            <p className="mt-4 max-w-sm text-[12px] leading-[1.8] text-blue-100/65 sm:text-[13px]">
-              Discover quality gadgets and electronics designed to make your everyday
-              digital life smarter, easier, and better.
+            <p className="mt-3 max-w-sm text-sm leading-6 text-[#64748B]">
+              Discover quality gadgets and electronics designed to make your
+              everyday digital life smarter, easier, and better.
             </p>
 
-            {/* Social Links */}
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              {socialLinks.map(({ label, href }) => (
-                <motion.a
+            <nav aria-label="Social media" className="mt-4 flex items-center gap-2">
+              {socialLinks.map(({ label, href, icon }) => (
+                <a
                   key={label}
                   href={href}
                   aria-label={label}
-                  whileHover={{ y: -3 }}
-                  whileTap={{ scale: 0.96 }}
-                  transition={{
-                    type: "spring",
-                    stiffness: 350,
-                    damping: 18,
-                  }}
-                  className="flex h-9 items-center justify-center rounded-full border border-white/15 bg-white/5 px-3.5 text-[11px] font-semibold text-blue-100/80 transition-colors hover:border-white/30 hover:bg-white/15 hover:text-white"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-[#475467] transition hover:border-[#0755E9]/40 hover:bg-[#EFF6FF] hover:text-[#0755E9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0755E9]"
                 >
-                  {label}
-                </motion.a>
+                  <SocialIcon type={icon} />
+                </a>
               ))}
-            </div>
-          </motion.div>
+            </nav>
+          </div>
 
-          {/* Shop & Customer Service */}
-          {Object.entries(footerLinks).map(([heading, links]) => (
-            <motion.div
-              key={heading}
-              variants={itemVariants}
-              className="min-w-0"
-            >
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-white sm:text-[13px]">
-                {heading}
-              </h3>
+          {footerSections.map(({ title, links, contact }) => (
+            <details key={title} open className="min-w-0">
+              <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#101828] marker:hidden [&::-webkit-details-marker]:hidden">
+                <span>{title}</span>
+                <ChevronDown
+                  size={16}
+                  className="shrink-0 text-[#64748B] transition-transform open:rotate-180"
+                  aria-hidden="true"
+                />
+              </summary>
 
-              <ul className="mt-4 space-y-3">
-                {links.map((link) => (
-                  <li key={link.label}>
+              <ul className="mt-2 space-y-2.5">
+                {links.map(({ label, href }) => (
+                  <li key={label}>
                     <Link
-                      href={link.href}
-                      className="group inline-flex max-w-full items-center gap-1 text-[12px] text-blue-100/65 transition-colors duration-200 hover:text-white sm:text-[13px]"
+                      href={href}
+                      className="inline-flex min-h-8 max-w-full items-center text-sm text-[#64748B] transition-colors hover:text-[#0755E9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0755E9]"
                     >
-                      <span>{link.label}</span>
-
-                      <ArrowUpRight
-                        size={13}
-                        className="shrink-0 opacity-0 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:opacity-100"
-                      />
+                      {label}
                     </Link>
                   </li>
                 ))}
               </ul>
-            </motion.div>
+
+              {contact && (
+                <ul className="mt-4 space-y-3 border-t border-[#E2E8F0] pt-3">
+                  {contactDetails.map(({ icon: Icon, text }) => (
+                    <li
+                      key={text}
+                      className="flex min-w-0 items-center gap-2.5 text-xs leading-5 text-[#64748B]"
+                    >
+                      <Icon
+                        size={15}
+                        className="shrink-0 text-[#0755E9]"
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0 break-words">{text}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </details>
           ))}
-
-          {/* Contact */}
-          <motion.div
-            variants={itemVariants}
-            className="col-span-2 lg:col-span-1"
-          >
-            <h3 className="text-[12px] font-bold uppercase tracking-[0.1em] text-white sm:text-[13px]">
-              Get In Touch
-            </h3>
-
-            <ul className="mt-4 space-y-4">
-              {contactDetails.map(({ icon: Icon, text }) => (
-                <li
-                  key={text}
-                  className="flex min-w-0 items-center gap-3"
-                >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-blue-200">
-                    <Icon size={16} strokeWidth={1.8} />
-                  </div>
-
-                  <span className="min-w-0 break-words text-[12px] leading-5 text-blue-100/65 sm:text-[13px]">
-                    {text}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </motion.div>
-
-        </motion.div>
-      </div>
-
-      {/* Bottom Footer */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.4 }}
-        className="relative border-t border-white/10 bg-[#06183c]"
-      >
-        <div className="mh-container">
-          <div className="flex flex-col items-center gap-3 py-5 text-center sm:flex-row sm:justify-between sm:text-left">
-
-            <p className="text-[11px] leading-5 text-blue-100/60 sm:text-xs">
-              © {currentYear}{" "}
-              <span className="font-semibold text-white">
-                {BRAND_NAME}.
-              </span>{" "}
-              All rights reserved.
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] text-blue-100/60 sm:justify-end sm:text-xs">
-              <Link
-                href="/about"
-                className="transition-colors hover:text-white"
-              >
-                About Us
-              </Link>
-
-              <Link
-                href="/contact"
-                className="transition-colors hover:text-white"
-              >
-                Contact Us
-              </Link>
-
-              <Link
-                href="/faq"
-                className="transition-colors hover:text-white"
-              >
-                FAQ
-              </Link>
-
-              <Link
-                href="/return-policy"
-                className="transition-colors hover:text-white"
-              >
-                Return &amp; Refund Policy
-              </Link>
-
-              <Link
-                href="/shipping-policy"
-                className="transition-colors hover:text-white"
-              >
-                Shipping &amp; Delivery Policy
-              </Link>
-
-              <Link
-                href="/privacy-policy"
-                className="transition-colors hover:text-white"
-              >
-                Privacy Policy
-              </Link>
-
-              <Link
-                href="/terms"
-                className="transition-colors hover:text-white"
-              >
-                Terms &amp; Conditions
-              </Link>
-            </div>
-
-          </div>
         </div>
-      </motion.div>
 
+        <section
+          aria-labelledby="footer-newsletter-heading"
+          className="grid gap-4 border-b border-[#E2E8F0] py-7 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] sm:items-center sm:gap-8 sm:py-8"
+        >
+          <div>
+            <h2
+              id="footer-newsletter-heading"
+              className="text-base font-semibold text-[#101828]"
+            >
+              Get ELENZO updates
+            </h2>
+            <p className="mt-1 text-sm leading-5 text-[#64748B]">
+              New arrivals and offers, delivered to your inbox.
+            </p>
+          </div>
+
+          <div className="min-w-0">
+            <form
+              onSubmit={handleNewsletterSubmit}
+              className="flex min-w-0 flex-col gap-2 sm:flex-row"
+            >
+              <label htmlFor="footer-newsletter-email" className="sr-only">
+                Email address
+              </label>
+              <input
+                id="footer-newsletter-email"
+                type="email"
+                name="email"
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  if (newsletterFeedback?.type === "error") {
+                    setNewsletterFeedback(null);
+                  }
+                }}
+                autoComplete="email"
+                maxLength={254}
+                required
+                disabled={isSubscribing}
+                placeholder="Enter your email address"
+                className="h-11 min-w-0 flex-1 rounded-lg border border-[#E2E8F0] bg-white px-3.5 text-sm text-[#101828] outline-none placeholder:text-[#98A2B3] focus:border-[#0755E9] focus:ring-2 focus:ring-[#0755E9]/15 disabled:opacity-60"
+              />
+              <button
+                type="submit"
+                disabled={isSubscribing}
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0755E9] px-4 text-sm font-semibold text-white transition hover:bg-[#0645C4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0755E9] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
+              >
+                {isSubscribing ? "Subscribing…" : "Subscribe"}
+                {!isSubscribing && <ArrowRight size={15} aria-hidden="true" />}
+              </button>
+            </form>
+
+            {newsletterFeedback && (
+              <p
+                role={newsletterFeedback.type === "error" ? "alert" : "status"}
+                className={`mt-2 text-xs ${
+                  newsletterFeedback.type === "error"
+                    ? "text-red-600"
+                    : "text-emerald-700"
+                }`}
+              >
+                {newsletterFeedback.message}
+              </p>
+            )}
+          </div>
+        </section>
+
+        <section
+          aria-label="Accepted payment methods"
+          className="flex flex-col gap-3 border-b border-[#E2E8F0] py-5 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <h2 className="shrink-0 text-sm font-semibold text-[#101828]">
+            Payments accepted
+          </h2>
+          <ul className="flex min-w-0 flex-wrap gap-2">
+            {paymentMethods.map(({ label, icon: Icon }) => (
+              <li
+                key={label}
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-medium text-[#64748B]"
+              >
+                <Icon size={14} className="text-[#0755E9]" aria-hidden="true" />
+                {label}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <div className="flex flex-col items-center gap-2 py-5 text-center sm:flex-row sm:justify-between sm:text-left">
+          <p className="text-xs leading-5 text-[#64748B]">
+            © {currentYear}{" "}
+            <span className="font-semibold text-[#101828]">{BRAND_NAME}.</span>{" "}
+            All rights reserved.
+          </p>
+          <p className="text-xs text-[#64748B]">
+            Secure online payments via Razorpay or Cash on Delivery.
+          </p>
+        </div>
+      </div>
     </footer>
   );
 }

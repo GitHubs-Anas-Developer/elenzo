@@ -14,6 +14,8 @@ export const createOrderSchema = z
   .object({
     addressId: objectIdSchema,
 
+    checkoutRequestId: z.string().uuid(),
+
     paymentMethod: z.enum(["COD", "Online"]),
 
     couponCode: z

@@ -15,6 +15,7 @@ import trackingReducer from "./slices/trackingSlice";
 import ordersReducer from "./slices/orderSlice";
 import adminReducer from "./slices/adminSlice";
 import productsReducer from "./slices/productSlice";
+import shoppingReducer from "./slices/shoppingSlice";
 
 export const store = configureStore({
   reducer: {
@@ -33,5 +34,6 @@ export const store = configureStore({
     orders: ordersReducer,
     admin: adminReducer,
     products: productsReducer,
+    shopping: shoppingReducer,
   },
 });

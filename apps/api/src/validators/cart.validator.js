@@ -7,11 +7,11 @@ const objectIdSchema = z
 export const addToCartSchema = z.object({
   productId: objectIdSchema,
   variantId: objectIdSchema,
-  quantity: z.coerce.number().int().min(1).default(1),
+  quantity: z.coerce.number().int().min(1).max(100).default(1),
 });
 
 export const updateCartItemSchema = z.object({
-  quantity: z.coerce.number().int().min(1),
+  quantity: z.coerce.number().int().min(1).max(100),
 });
 
 export const cartItemIdSchema = z.object({

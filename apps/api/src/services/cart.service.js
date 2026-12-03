@@ -58,7 +58,7 @@ export const getCart = async (userId) => {
 
 // Validate product and variant
 const validateProductVariant = async (productId, variantId, quantity) => {
-  if (!Number.isInteger(quantity) || quantity < 1) {
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
     throw createError("Quantity must be a positive whole number");
   }
   if (
@@ -118,7 +118,7 @@ export const addToCart = async (userId, itemData) => {
   if (existingItem) {
     const updatedQuantity = existingItem.quantity + quantity;
 
-    if (updatedQuantity > variant.stock) {
+    if (updatedQuantity > variant.stock || updatedQuantity > 100) {
       throw createError("Requested quantity exceeds available stock");
     }
 

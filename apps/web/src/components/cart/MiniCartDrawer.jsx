@@ -60,8 +60,11 @@ const getSelectedVariant = (item) => {
 // Get item price
 const getItemPrice = (item) => {
   const product = getProduct(item);
+  const variant = getSelectedVariant(item);
 
-  return Number(product?.basePrice || product?.sellingPrice || 0);
+  return Number(
+    variant?.sellingPrice ?? product?.basePrice ?? product?.sellingPrice ?? 0,
+  );
 };
 
 // Get variant attributes

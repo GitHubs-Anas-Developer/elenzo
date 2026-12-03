@@ -22,9 +22,8 @@ import {
   fetchCategoryById,
   fetchSubCategories,
 } from "@/store/thunks/categoryThunks";
-import { fetchCart, addToCart } from "@/store/thunks/cartThunks";
+import { addToCart } from "@/store/thunks/cartThunks";
 import {
-  fetchWishlist,
   addToWishlist,
   removeFromWishlist,
 } from "@/store/thunks/wishlistThunks";
@@ -127,9 +126,6 @@ export default function SubcategoryPageClient({
   );
   const categoryError = useSelector((state) => state.categories?.error || "");
 
-  const isAuthenticated = useSelector(
-    (state) => state.auth?.isAuthenticated ?? false
-  );
   const wishlistState = useSelector((state) => state.wishlist);
 
   const wishlistProducts = useMemo(() => {
@@ -196,13 +192,6 @@ export default function SubcategoryPageClient({
     dispatch(fetchCategoryById(categoryId));
     dispatch(fetchSubCategories(categoryId));
   }, [dispatch, categoryId]);
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      dispatch(fetchWishlist());
-      dispatch(fetchCart());
-    }
-  }, [dispatch, isAuthenticated]);
 
   const activeCategory = useMemo(() => {
     if (

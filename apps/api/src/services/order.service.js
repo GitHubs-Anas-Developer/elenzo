@@ -309,9 +309,25 @@ const sendOrderStatusEmail = async (order) => {
 };
 
 export const createOrder = async (userId, data) => {
+  const checkoutRequestId = data?.checkoutRequestId;
+  if (
+    typeof checkoutRequestId !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      checkoutRequestId,
+    )
+  ) {
+    throw createError("A valid checkout request ID is required", 400);
+  }
+
   const session = await mongoose.startSession();
 
   try {
+    const existingOrder = await Order.findOne({
+      user: userId,
+      checkoutRequestId,
+    });
+    if (existingOrder) return existingOrder;
+
     session.startTransaction();
 
     const {
@@ -594,6 +610,7 @@ export const createOrder = async (userId, data) => {
         {
           orderNumber: generateOrderNumber(),
           user: userId,
+          checkoutRequestId,
           items: orderItems,
 
           shippingAddress: {
@@ -681,6 +698,14 @@ export const createOrder = async (userId, data) => {
   } catch (error) {
     if (session.inTransaction()) {
       await session.abortTransaction();
+    }
+
+    if (error?.code === 11000 && checkoutRequestId) {
+      const existingOrder = await Order.findOne({
+        user: userId,
+        checkoutRequestId,
+      });
+      if (existingOrder) return existingOrder;
     }
 
     throw error;

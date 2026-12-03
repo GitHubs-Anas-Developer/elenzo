@@ -38,6 +38,13 @@ const cartSlice = createSlice({
       state.error = null;
       state.successMessage = null;
     },
+
+    guestHydrated: (state, action) => {
+      state.cart = action.payload;
+      state.items = action.payload?.items || [];
+      state.isLoading = false;
+      state.error = null;
+    },
   },
 
   extraReducers: (builder) => {
@@ -126,7 +133,7 @@ const cartSlice = createSlice({
   },
 });
 
-export const { clearCartError, clearCartMessage, resetCart } =
+export const { clearCartError, clearCartMessage, resetCart, guestHydrated } =
   cartSlice.actions;
 
 export default cartSlice.reducer;

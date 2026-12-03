@@ -11,6 +11,7 @@ import {
   removeCartItem,
   clearCart,
 } from "@/store/thunks/cartThunks";
+import { retryShoppingSync } from "@/store/thunks/shoppingThunks";
 import couponService from "@/services/couponService";
 
 import CartHeader from "./CartHeader";
@@ -79,13 +80,19 @@ export default function CartPageContent() {
   const dispatch = useDispatch();
 
   const cartState = useSelector((state) => state.cart || {});
+  const isAuthenticated = useSelector((state) => state.auth?.isAuthenticated ?? false);
+  const shoppingState = useSelector((state) => state.shopping || {});
   const items = useMemo(
     () => (Array.isArray(cartState.items) ? cartState.items : []),
     [cartState.items]
   );
 
-  const isLoading = cartState.isLoading ?? cartState.loading ?? false;
+  const isLoading =
+    cartState.isLoading ||
+    shoppingState.status === "idle" ||
+    shoppingState.status === "loading";
   const isMutating = cartState.isMutating ?? false;
+  const isSyncBlocked = isAuthenticated && shoppingState.status !== "ready";
 
   const [fetchError, setFetchError] = useState("");
   const [activeItemId, setActiveItemId] = useState("");
@@ -101,17 +108,17 @@ export default function CartPageContent() {
   const loadCart = useCallback(async () => {
     setFetchError("");
     try {
-      await dispatch(fetchCart()).unwrap();
+      if (isAuthenticated && shoppingState.status === "failed") {
+        await dispatch(retryShoppingSync()).unwrap();
+      } else {
+        await dispatch(fetchCart()).unwrap();
+      }
     } catch (error) {
       setFetchError(
         getErrorMessage(error, "Unable to load your cart.")
       );
     }
-  }, [dispatch]);
-
-  useEffect(() => {
-    queueMicrotask(() => void loadCart());
-  }, [loadCart]);
+  }, [dispatch, isAuthenticated, shoppingState.status]);
 
   const totalItems = useMemo(() => {
     return items.reduce((sum, item) => {
@@ -361,6 +368,21 @@ export default function CartPageContent() {
   return (
     <main className="min-h-screen w-full bg-[#F8FAFC] pb-40 lg:pb-24 xl:pb-12">
       <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+        {shoppingState.status === "failed" && (
+          <div className="mb-4 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+            <p role="alert">
+              Your saved shopping data remains on this device, but account sync could not finish. Checkout is paused until it syncs.
+            </p>
+            <button
+              type="button"
+              onClick={loadCart}
+              className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-[#0755E9] px-4 text-xs font-bold text-white hover:bg-[#0645C4]"
+            >
+              Retry sync
+            </button>
+          </div>
+        )}
+
         <CartHeader totalItems={totalItems} />
 
         {items.length === 0 ? (
@@ -386,8 +408,9 @@ export default function CartPageContent() {
                   totalItems={totalItems}
                   hasStockIssue={hasStockIssue}
                   isMutating={
-                    isMutating || Boolean(activeItemId) || isClearing
+                    isMutating || Boolean(activeItemId) || isClearing || isSyncBlocked
                   }
+                  checkoutBlockedMessage={isSyncBlocked ? "Syncing saved shopping data..." : ""}
                   couponCode={couponCode}
                   appliedCoupon={appliedCoupon}
                   couponLoading={couponLoading}
@@ -410,7 +433,7 @@ export default function CartPageContent() {
               totalItems={totalItems}
               savings={totalSavings}
               hasStockIssue={hasStockIssue}
-              isMutating={isMutating || Boolean(activeItemId) || isClearing}
+              isMutating={isMutating || Boolean(activeItemId) || isClearing || isSyncBlocked}
             />
           </>
         )}
