@@ -1,11 +1,11 @@
 import express from "express";
-import cors from "cors";
 import cookieParser from "cookie-parser";
 import session from "express-session";
 import MongoStore from "connect-mongo";
 import passport from "passport";
 
 import "./config/passport.js";
+import { createCorsMiddleware } from "./config/cors.js";
 
 import { errorMiddleware } from "./middlewares/error.middleware.js";
 
@@ -54,23 +54,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 // CORS configuration
-const allowedOrigins = (process.env.CLIENT_URL || "")
-  .split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
-
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-
-      return callback(new Error("Not allowed by CORS"));
-    },
-    credentials: true,
-  }),
-);
+app.use(createCorsMiddleware());
 
 // Validate Google OAuth session configuration
 if (!process.env.SESSION_SECRET) {

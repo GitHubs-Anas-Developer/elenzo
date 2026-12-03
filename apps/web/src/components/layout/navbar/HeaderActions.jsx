@@ -11,7 +11,7 @@ function HeaderAction({ href, label, count = 0, icon: Icon }) {
     <Link
       href={href}
       aria-label={`${label}${count > 0 ? `, ${count} items` : ""}`}
-      className="group inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-700 transition-all duration-200 hover:bg-[#EFF6FF] hover:text-[#0755E9] active:scale-95 sm:h-11 sm:w-11 lg:h-11 lg:w-auto lg:gap-2.5 lg:px-3"
+      className="group inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 transition-all duration-200 hover:bg-[#EFF6FF] hover:text-[#0755E9] active:scale-95 sm:h-11 sm:w-11 lg:h-11 lg:w-auto lg:gap-2.5 lg:px-3"
     >
       <span className="relative flex items-center justify-center">
         <Icon

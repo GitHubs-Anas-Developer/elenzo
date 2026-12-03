@@ -403,7 +403,7 @@ export default function SearchBar({
             activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined
           }
           aria-autocomplete="list"
-          className="h-11 w-full rounded-full border border-[#E2E8F0] bg-[#F8FAFC] pl-10 pr-24 text-sm font-medium text-[#101828] outline-none transition placeholder:font-normal placeholder:text-[#64748B] hover:border-slate-300 focus:border-[#0755E9] focus:bg-white focus:ring-4 focus:ring-[#0755E9]/12 [&::-webkit-search-cancel-button]:hidden"
+          className="h-12 w-full rounded-full border border-[#e1e8f2] bg-[#f7f9fc] pl-11 pr-28 text-sm font-medium text-[#101828] outline-none transition placeholder:font-normal placeholder:text-[#7b8799] hover:border-[#b8c8df] focus:border-[#0755E9] focus:bg-white focus:ring-4 focus:ring-[#0755E9]/10 [&::-webkit-search-cancel-button]:hidden"
         />
 
         <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
@@ -429,7 +429,7 @@ export default function SearchBar({
           <button
             type="submit"
             aria-label="Submit search"
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full bg-[#0755E9] px-3 text-xs font-bold text-white transition hover:bg-[#0645C4] active:scale-[0.98]"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#0755E9] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#0645C4] active:scale-[0.98]"
           >
             <Search size={14} aria-hidden="true" />
             <span className="hidden sm:inline">Search</span>

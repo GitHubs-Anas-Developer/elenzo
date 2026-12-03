@@ -20,6 +20,14 @@ const statusMessages = {
     title: "Your order is being processed!",
     message: "We are preparing your products for shipment.",
   },
+  Packed: {
+    title: "Your order has been packed!",
+    message: "Your products are packed and being prepared for dispatch.",
+  },
+  "Ready to Ship": {
+    title: "Your order is ready to ship!",
+    message: "Your packed order is ready for dispatch.",
+  },
   Shipped: {
     title: "Your order has been shipped!",
     message: "Your order is on its way to you.",
@@ -56,6 +64,16 @@ const orderStatusTemplate = (order) => {
         <p><strong>Order Number:</strong> ${escapeHtml(order.orderNumber)}</p>
         <p><strong>Order Status:</strong> ${escapeHtml(order.orderStatus)}</p>
         <p><strong>Total Amount:</strong> ₹${Number(order.totalAmount).toFixed(2)}</p>
+        ${
+          order.shipment?.courierName
+            ? `<p><strong>Courier:</strong> ${escapeHtml(order.shipment.courierName)}</p>`
+            : ""
+        }
+        ${
+          order.shipment?.awbCode
+            ? `<p><strong>AWB Number:</strong> ${escapeHtml(order.shipment.awbCode)}</p>`
+            : ""
+        }
       </div>
 
       <p>Thank you for choosing ELENZO!</p>

@@ -14,6 +14,8 @@ export default function ProductFilters({
   brand = "",
   minPrice = "",
   maxPrice = "",
+  minRating = "",
+  inStock = "",
   onApply,
   onClear,
   showFilters = false,
@@ -25,6 +27,8 @@ export default function ProductFilters({
   const [draftBrand, setDraftBrand] = useState(brand || "");
   const [draftMinPrice, setDraftMinPrice] = useState(normalizePrice(minPrice));
   const [draftMaxPrice, setDraftMaxPrice] = useState(normalizePrice(maxPrice));
+  const [draftMinRating, setDraftMinRating] = useState(minRating || "");
+  const [draftInStock, setDraftInStock] = useState(inStock || "");
 
   useEffect(() => {
     setDraftCategory(category || "");
@@ -41,6 +45,14 @@ export default function ProductFilters({
   useEffect(() => {
     setDraftMaxPrice(normalizePrice(maxPrice));
   }, [maxPrice]);
+
+  useEffect(() => {
+    setDraftMinRating(minRating || "");
+  }, [minRating]);
+
+  useEffect(() => {
+    setDraftInStock(inStock || "");
+  }, [inStock]);
 
   useEffect(() => {
     if (!showFilters) return;
@@ -83,7 +95,9 @@ export default function ProductFilters({
     draftCategory !== (category || "") ||
     draftBrand !== (brand || "") ||
     draftMinPrice !== normalizePrice(minPrice) ||
-    draftMaxPrice !== normalizePrice(maxPrice);
+    draftMaxPrice !== normalizePrice(maxPrice) ||
+    draftMinRating !== (minRating || "") ||
+    draftInStock !== (inStock || "");
 
   const handleApply = () => {
     let min = normalizePrice(draftMinPrice);
@@ -102,6 +116,8 @@ export default function ProductFilters({
       brand: draftBrand,
       minPrice: min,
       maxPrice: max,
+      minRating: draftMinRating,
+      inStock: draftInStock,
     });
 
     onClose?.();
@@ -112,6 +128,8 @@ export default function ProductFilters({
     setDraftBrand("");
     setDraftMinPrice("");
     setDraftMaxPrice("");
+    setDraftMinRating("");
+    setDraftInStock("");
     onClear?.();
   };
 
@@ -126,6 +144,10 @@ export default function ProductFilters({
     setMinPrice: setDraftMinPrice,
     maxPrice: draftMaxPrice,
     setMaxPrice: setDraftMaxPrice,
+    minRating: draftMinRating,
+    setMinRating: setDraftMinRating,
+    inStock: draftInStock,
+    setInStock: setDraftInStock,
     onApply: handleApply,
     onClear: handleReset,
     onClose,

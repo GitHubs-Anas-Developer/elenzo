@@ -19,16 +19,6 @@ import {
 } from "../controllers/order.controller.js";
 
 // ==========================================
-// Shiprocket Controllers
-// ==========================================
-
-import {
-  checkCourierServiceabilityController,
-  createMockShipmentController,
-  updateMockShipmentTrackingController,
-} from "../controllers/shiprocket.controller.js";
-
-// ==========================================
 // Middlewares
 // ==========================================
 
@@ -66,22 +56,6 @@ router.use(authenticate);
 // ==========================================
 // Admin Routes
 // ==========================================
-
-// Create Mock Shipment
-router.post(
-  "/admin/:orderId/mock-shipment",
-  authorize("admin"),
-  validate(orderIdSchema, "params"),
-  createMockShipmentController,
-);
-
-// Update Mock Shipment Tracking
-router.patch(
-  "/admin/:orderId/mock-tracking",
-  authorize("admin"),
-  validate(orderIdSchema, "params"),
-  updateMockShipmentTrackingController,
-);
 
 // Update Shipment Tracking (Manual Admin Update)
 router.patch(
@@ -133,16 +107,6 @@ router.patch(
   validate(orderIdSchema, "params"),
   validate(adminCancelOrderSchema, "body"),
   cancelAdminOrder,
-);
-
-// ==========================================
-// Shiprocket Routes
-// ==========================================
-
-// Check Courier Serviceability
-router.post(
-  "/shipping/courier-serviceability",
-  checkCourierServiceabilityController,
 );
 
 // ==========================================

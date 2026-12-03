@@ -124,7 +124,7 @@ export const FAQ_ITEMS = [
     category: "shipping",
     question: "How do I track my shipment?",
     answer:
-      "Once your order is assigned to a courier partner, visit your Order Tracking page to view the courier name, Shipment ID, AWB number, courier tracking link (when provided), and live scan history.",
+      "Visit your Order Tracking page to view manually entered order and shipping updates, the courier name, tracking number, shipping dates, and estimated delivery date. A courier tracking link appears only when our team has entered a valid URL.",
   },
   {
     id: "delivery-delayed",

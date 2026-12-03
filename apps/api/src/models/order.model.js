@@ -119,6 +119,8 @@ const orderStatusHistorySchema = new mongoose.Schema(
         "Pending",
         "Confirmed",
         "Processing",
+        "Packed",
+        "Ready to Ship",
         "Shipped",
         "Delivered",
         "Cancelled",
@@ -146,7 +148,7 @@ const orderStatusHistorySchema = new mongoose.Schema(
   { _id: true },
 );
 
-// Courier tracking event schema
+// Manually recorded shipment history
 const trackingEventSchema = new mongoose.Schema(
   {
     status: {
@@ -166,32 +168,18 @@ const trackingEventSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
+    updatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
     source: {
       type: String,
       enum: ["ADMIN", "SHIPROCKET", "SYSTEM"],
-      default: "SYSTEM",
-    },
-    externalEventId: {
-      type: String,
-      default: null,
+      default: "ADMIN",
     },
   },
   { _id: true },
-);
-
-// Shipment location schema
-const shipmentLocationSchema = new mongoose.Schema(
-  {
-    latitude: {
-      type: Number,
-      default: null,
-    },
-    longitude: {
-      type: Number,
-      default: null,
-    },
-  },
-  { _id: false },
 );
 
 // Shipment schema
@@ -199,12 +187,18 @@ const shipmentSchema = new mongoose.Schema(
   {
     provider: {
       type: String,
-      enum: ["SHIPROCKET", "SELF", "OTHER"],
+      enum: ["SHIPROCKET"],
       default: "SHIPROCKET",
+    },
+    shiprocketOrderId: {
+      type: String,
+      default: null,
+      trim: true,
     },
     shipmentId: {
       type: String,
       default: null,
+      trim: true,
     },
     awbCode: {
       type: String,
@@ -216,24 +210,36 @@ const shipmentSchema = new mongoose.Schema(
       default: null,
       trim: true,
     },
-    courierCompanyId: {
-      type: Number,
+    adminNotes: {
+      type: String,
+      default: null,
+      trim: true,
+      maxlength: 1000,
+    },
+    manualUpdatedAt: {
+      type: Date,
       default: null,
     },
     trackingUrl: {
       type: String,
       default: null,
+      trim: true,
     },
     currentStatus: {
       type: String,
+      enum: [
+        "PENDING",
+        "NEW",
+        "PICKUP SCHEDULED",
+        "PICKED UP",
+        "IN TRANSIT",
+        "OUT FOR DELIVERY",
+        "DELIVERED",
+      ],
       default: "PENDING",
       trim: true,
     },
     estimatedDeliveryDate: {
-      type: Date,
-      default: null,
-    },
-    pickupScheduledAt: {
       type: Date,
       default: null,
     },
@@ -248,15 +254,7 @@ const shipmentSchema = new mongoose.Schema(
     lastLocation: {
       type: String,
       default: null,
-    },
-    mode: {
-      type: String,
-      enum: ["MOCK", "LIVE"],
-      default: "MOCK",
-    },
-    lastLocationCoordinates: {
-      type: shipmentLocationSchema,
-      default: () => ({}),
+      trim: true,
     },
     trackingHistory: {
       type: [trackingEventSchema],
@@ -349,6 +347,8 @@ const orderSchema = new mongoose.Schema(
         "Pending",
         "Confirmed",
         "Processing",
+        "Packed",
+        "Ready to Ship",
         "Shipped",
         "Delivered",
         "Cancelled",
@@ -362,7 +362,7 @@ const orderSchema = new mongoose.Schema(
       default: [],
     },
 
-    // Shiprocket / courier shipment information
+    // Manually maintained shipment information
     shipment: {
       type: shipmentSchema,
       default: () => ({}),
@@ -448,6 +448,8 @@ const orderSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+orderSchema.index({ "shipment.awbCode": 1 });
 
 const Order = mongoose.model("Order", orderSchema);
 

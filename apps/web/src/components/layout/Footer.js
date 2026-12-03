@@ -103,12 +103,12 @@ export default function Footer() {
   });
 
   return (
-    <footer className="relative mt-auto w-full overflow-hidden border-t border-[#E2E8F0] bg-white pb-20 text-[#101828] sm:pb-0">
+    <footer className="relative mt-auto w-full overflow-hidden border-t border-[#163a76] bg-[#071d48] pb-20 text-white sm:pb-0">
 
       {/* Scroll Progress */}
       <motion.div
         style={{ scaleX }}
-        className="absolute left-0 top-0 z-20 h-[2px] w-full origin-left bg-[#0755E9]"
+        className="absolute left-0 top-0 z-20 h-[2px] w-full origin-left bg-[#5e9cff]"
       />
 
       {/* Main Footer */}
@@ -140,7 +140,7 @@ export default function Footer() {
               />
             </Link>
 
-            <p className="mt-3 max-w-sm text-[12px] leading-[1.8] text-[#64748B] sm:text-[13px]">
+            <p className="mt-4 max-w-sm text-[12px] leading-[1.8] text-blue-100/65 sm:text-[13px]">
               Discover quality gadgets and electronics designed to make your everyday
               digital life smarter, easier, and better.
             </p>
@@ -159,7 +159,7 @@ export default function Footer() {
                     stiffness: 350,
                     damping: 18,
                   }}
-                  className="flex h-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white px-3 text-[11px] font-semibold text-[#64748B] transition-colors hover:border-[#0755E9] hover:bg-[#0755E9] hover:text-white"
+                  className="flex h-9 items-center justify-center rounded-full border border-white/15 bg-white/5 px-3.5 text-[11px] font-semibold text-blue-100/80 transition-colors hover:border-white/30 hover:bg-white/15 hover:text-white"
                 >
                   {label}
                 </motion.a>
@@ -174,7 +174,7 @@ export default function Footer() {
               variants={itemVariants}
               className="min-w-0"
             >
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#101828] sm:text-[13px] sm:tracking-[0.08em]">
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-white sm:text-[13px]">
                 {heading}
               </h3>
 
@@ -183,7 +183,7 @@ export default function Footer() {
                   <li key={link.label}>
                     <Link
                       href={link.href}
-                      className="group inline-flex max-w-full items-center gap-1 text-[12px] text-[#64748B] transition-colors duration-200 hover:text-[#0755E9] sm:text-[13px]"
+                      className="group inline-flex max-w-full items-center gap-1 text-[12px] text-blue-100/65 transition-colors duration-200 hover:text-white sm:text-[13px]"
                     >
                       <span>{link.label}</span>
 
@@ -203,7 +203,7 @@ export default function Footer() {
             variants={itemVariants}
             className="col-span-2 lg:col-span-1"
           >
-            <h3 className="text-[12px] font-bold uppercase tracking-[0.08em] text-[#101828] sm:text-[13px]">
+            <h3 className="text-[12px] font-bold uppercase tracking-[0.1em] text-white sm:text-[13px]">
               Get In Touch
             </h3>
 
@@ -213,11 +213,11 @@ export default function Footer() {
                   key={text}
                   className="flex min-w-0 items-center gap-3"
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#0755E9]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-blue-200">
                     <Icon size={16} strokeWidth={1.8} />
                   </div>
 
-                  <span className="min-w-0 break-words text-[12px] leading-5 text-[#64748B] sm:text-[13px]">
+                  <span className="min-w-0 break-words text-[12px] leading-5 text-blue-100/65 sm:text-[13px]">
                     {text}
                   </span>
                 </li>
@@ -234,65 +234,65 @@ export default function Footer() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.4 }}
-        className="relative border-t border-[#E2E8F0] bg-white"
+        className="relative border-t border-white/10 bg-[#06183c]"
       >
         <div className="mh-container">
           <div className="flex flex-col items-center gap-3 py-5 text-center sm:flex-row sm:justify-between sm:text-left">
 
-            <p className="text-[11px] leading-5 text-[#64748B] sm:text-xs">
+            <p className="text-[11px] leading-5 text-blue-100/60 sm:text-xs">
               © {currentYear}{" "}
-              <span className="font-semibold text-[#101828]">
+              <span className="font-semibold text-white">
                 {BRAND_NAME}.
               </span>{" "}
               All rights reserved.
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] text-[#64748B] sm:justify-end sm:text-xs">
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] text-blue-100/60 sm:justify-end sm:text-xs">
               <Link
                 href="/about"
-                className="transition-colors hover:text-[#0755E9]"
+                className="transition-colors hover:text-white"
               >
                 About Us
               </Link>
 
               <Link
                 href="/contact"
-                className="transition-colors hover:text-[#0755E9]"
+                className="transition-colors hover:text-white"
               >
                 Contact Us
               </Link>
 
               <Link
                 href="/faq"
-                className="transition-colors hover:text-[#0755E9]"
+                className="transition-colors hover:text-white"
               >
                 FAQ
               </Link>
 
               <Link
                 href="/return-policy"
-                className="transition-colors hover:text-[#0755E9]"
+                className="transition-colors hover:text-white"
               >
                 Return &amp; Refund Policy
               </Link>
 
               <Link
                 href="/shipping-policy"
-                className="transition-colors hover:text-[#0755E9]"
+                className="transition-colors hover:text-white"
               >
                 Shipping &amp; Delivery Policy
               </Link>
 
               <Link
                 href="/privacy-policy"
-                className="transition-colors hover:text-[#0755E9]"
+                className="transition-colors hover:text-white"
               >
                 Privacy Policy
               </Link>
 
               <Link
                 href="/terms"
-                className="transition-colors hover:text-[#0755E9]"
+                className="transition-colors hover:text-white"
               >
                 Terms &amp; Conditions
               </Link>

@@ -1,5 +1,4 @@
 import {
-  Activity,
   BarChart3,
   Bell,
   Boxes,
@@ -68,10 +67,17 @@ export const ADMIN_NAV_GROUPS = [
         icon: CreditCard,
       },
       {
+        key: "/admin/returns",
+        href: "/admin/returns",
+        label: "Returns",
+        description: "Return requests, inspections, shipment notes and refunds",
+        icon: RotateCcw,
+      },
+      {
         key: "/admin/refunds",
         href: "/admin/refunds",
         label: "Refunds",
-        description: "Order cancellation refunds & customer return queue",
+        description: "Gateway refund transactions and order cancellation refunds",
         icon: RotateCcw,
       },
     ],
@@ -170,6 +176,13 @@ export const ADMIN_NAV_GROUPS = [
         icon: Users,
       },
       {
+        key: "/admin/notifications",
+        href: "/admin/notifications",
+        label: "Notifications",
+        description: "Order, inventory, and system alerts",
+        icon: Bell,
+      },
+      {
         key: "/admin/settings",
         href: "/admin/settings",
         label: "Settings",
@@ -182,20 +195,6 @@ export const ADMIN_NAV_GROUPS = [
 
 export const ALL_ADMIN_NAV_ITEMS = [
   ...ADMIN_NAV_GROUPS.flatMap((group) => group.items),
-  {
-    key: "/admin/notifications",
-    href: "/admin/notifications",
-    label: "Notifications",
-    description: "Order, inventory, and system alerts",
-    icon: Bell,
-  },
-  {
-    key: "/admin/customers",
-    href: "/admin/users",
-    label: "Customers",
-    description: "Customer directory",
-    icon: Activity,
-  },
 ];
 
 export const resolveAdminPageMeta = (pathname = "/admin") => {

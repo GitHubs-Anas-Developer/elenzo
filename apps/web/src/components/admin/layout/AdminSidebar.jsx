@@ -43,13 +43,13 @@ export default function AdminSidebar({ collapsed = false, onNavigate }) {
   };
 
   return (
-    <div className="flex h-full flex-col bg-white">
+    <div className="elz-admin-sidebar flex h-full flex-col bg-white">
       {/* Brand Header */}
       <Link
         href="/admin"
         onClick={() => onNavigate?.()}
         aria-label={`${BRAND_NAME} Admin Dashboard`}
-        className={`flex h-[68px] shrink-0 items-center border-b border-[#E2E8F0] transition-all ${
+        className={`elz-admin-brand flex h-[72px] shrink-0 items-center border-b border-[#E2E8F0] transition-all ${
           collapsed ? "justify-center px-2" : "justify-between gap-2 px-5"
         }`}
       >
@@ -82,7 +82,7 @@ export default function AdminSidebar({ collapsed = false, onNavigate }) {
       </Link>
 
       {/* Scrollable Navigation */}
-      <div className="flex-1 overflow-y-auto py-3">
+      <nav aria-label="Admin navigation" className="elz-admin-navigation min-h-0 flex-1 overflow-y-auto py-3">
         <Menu
           mode="inline"
           inlineCollapsed={collapsed}
@@ -91,18 +91,16 @@ export default function AdminSidebar({ collapsed = false, onNavigate }) {
           onClick={handleMenuClick}
           style={{ borderInlineEnd: 0 }}
         />
-      </div>
+      </nav>
 
       {/* Footer Card */}
       {!collapsed && (
-        <div className="shrink-0 border-t border-[#E2E8F0] p-3.5">
-          <div className="rounded-xl border border-[#0755E9]/15 bg-[#EFF6FF]/60 p-3">
-            <p className="text-xs font-bold text-[#082B70]">
-              {BRAND_NAME} Console
-            </p>
-            <p className="mt-0.5 text-[11px] text-[#64748B]">
-              Verified store operations hub
-            </p>
+        <div className="elz-admin-sidebar-footer shrink-0 border-t border-[#E2E8F0] px-5 py-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-[#64748B]">
+              {BRAND_NAME} workspace
+            </span>
+            <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" title="Workspace active" />
           </div>
         </div>
       )}

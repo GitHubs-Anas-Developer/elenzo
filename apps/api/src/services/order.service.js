@@ -10,12 +10,10 @@ import CouponUsage from "../models/coupon-usage.model.js";
 import { updateVariantStock } from "./inventory.service.js";
 import User from "../models/user.model.js";
 import { createNotification } from "./notification.service.js";
-import sendEmail from "./email.service.js";
+import { sendEmail } from "./email.service.js";
 import orderConfirmationTemplate from "../templates/emails/order-confirmation.template.js";
 import adminNewOrderTemplate from "../templates/emails/admin-new-order.template.js";
 import orderStatusTemplate from "../templates/emails/order-status.template.js";
-import { createShiprocketOrder } from "./shiprocket.service.js";
-import shiprocketConfig from "../config/shiprocket.config.js";
 import Payment from "../models/payment.model.js";
 import PaymentRefund from "../models/payment-refund.model.js";
 import {
@@ -55,7 +53,6 @@ export const isOrderCancellable = (order) => {
 
   if (
     order.shipment?.shippedAt ||
-    order.shipment?.pickupScheduledAt ||
     order.shipment?.deliveredAt ||
     order.shipment?.awbCode ||
     DISPATCHED_SHIPMENT_STATUSES.has(shipmentStatus)
@@ -726,7 +723,7 @@ export const getUserOrders = async (userId, query = {}) => {
   const enrichedOrders = await attachCustomerOrderSummaries(orders);
 
   return {
-    orders: enrichedOrders,
+    orders: enrichedOrders.map(sanitizeOrderShipment),
     pagination: {
       total,
       page,
@@ -748,7 +745,7 @@ export const getOrderById = async (orderId, userId) => {
   }
 
   const [enriched] = await attachCustomerOrderSummaries([order]);
-  return enriched;
+  return sanitizeOrderShipment(enriched);
 };
 
 export const getAdminOrderById = async (orderId) => {
@@ -813,7 +810,7 @@ export const getAdminOrderById = async (orderId) => {
     : null;
 
   return {
-    ...order,
+    ...sanitizeOrderShipment(order, { includeAdminFields: true }),
     cancellable: eligibility.cancellable,
     cancelIneligibleReason: eligibility.reason,
     paymentDetails,
@@ -882,12 +879,6 @@ export const cancelOrder = async (
             $or: [
               { "shipment.shippedAt": null },
               { "shipment.shippedAt": { $exists: false } },
-            ],
-          },
-          {
-            $or: [
-              { "shipment.pickupScheduledAt": null },
-              { "shipment.pickupScheduledAt": { $exists: false } },
             ],
           },
           {
@@ -1131,6 +1122,10 @@ export const getAllOrders = async (query = {}) => {
       { orderNumber: searchRegex },
       { "items.productName": searchRegex },
       { "items.sku": searchRegex },
+      { "shipment.shiprocketOrderId": searchRegex },
+      { "shipment.shipmentId": searchRegex },
+      { "shipment.awbCode": searchRegex },
+      { "shipment.courierName": searchRegex },
       { user: { $in: matchingUsers } },
     ];
   }
@@ -1156,7 +1151,9 @@ export const getAllOrders = async (query = {}) => {
   ]);
 
   return {
-    orders,
+    orders: orders.map((order) =>
+      sanitizeOrderShipment(order, { includeAdminFields: true }),
+    ),
     pagination: {
       totalOrders,
       currentPage: page,
@@ -1169,8 +1166,70 @@ export const getAllOrders = async (query = {}) => {
 const ORDER_STATUS_TRANSITIONS = {
   Pending: ["Confirmed"],
   Confirmed: ["Processing"],
-  Processing: ["Shipped"],
-  Shipped: ["Delivered"],
+  Processing: ["Packed"],
+  Packed: ["Ready to Ship"],
+  "Ready to Ship": [],
+  Shipped: [],
+  Delivered: [],
+  Cancelled: [],
+};
+
+const STATUS_NOTIFICATION_MAP = {
+  Confirmed: {
+    type: "ORDER_CONFIRMED",
+    title: "Order Confirmed",
+    getMessage: (order) =>
+      `Your order ${order.orderNumber} has been confirmed.`,
+  },
+  Processing: {
+    type: "SYSTEM",
+    title: "Order Processing",
+    getMessage: (order) =>
+      `Your order ${order.orderNumber} is being processed.`,
+  },
+  Packed: {
+    type: "SYSTEM",
+    title: "Order Packed",
+    getMessage: (order) => `Your order ${order.orderNumber} has been packed.`,
+  },
+  "Ready to Ship": {
+    type: "SYSTEM",
+    title: "Ready to Ship",
+    getMessage: (order) => `Your order ${order.orderNumber} is ready to ship.`,
+  },
+  Shipped: {
+    type: "ORDER_SHIPPED",
+    title: "Order Shipped",
+    getMessage: (order) =>
+      order.shipment?.awbCode
+        ? `Your order ${order.orderNumber} has been shipped${
+            order.shipment?.courierName
+              ? ` via ${order.shipment.courierName}`
+              : ""
+          }. AWB: ${order.shipment.awbCode}.`
+        : `Your order ${order.orderNumber} has been shipped.`,
+  },
+  Delivered: {
+    type: "ORDER_DELIVERED",
+    title: "Order Delivered",
+    getMessage: (order) =>
+      `Your order ${order.orderNumber} has been delivered.`,
+  },
+};
+
+const notifyOrderStatusChange = async (order, status) => {
+  await sendOrderStatusEmail(order);
+
+  const template = STATUS_NOTIFICATION_MAP[status];
+  if (template) {
+    await sendOrderNotifications({
+      customerId: order.user,
+      order,
+      type: template.type,
+      title: template.title,
+      message: template.getMessage(order),
+    });
+  }
 };
 
 export const updateOrderStatus = async (
@@ -1178,24 +1237,25 @@ export const updateOrderStatus = async (
   orderStatus,
   changedBy = null,
 ) => {
-  console.log("UPDATE ORDER STATUS STARTED:", {
-    orderId,
-    orderStatus,
-    changedBy,
-  });
-
   const order = await Order.findById(orderId);
 
   if (!order) {
     throw createError("Order not found", 404);
   }
 
-  const ORDER_STATUS_TRANSITIONS = {
-    Pending: ["Confirmed"],
-    Confirmed: ["Processing"],
-    Processing: ["Shipped"],
-    Shipped: ["Delivered"],
-  };
+  if (["Shipped", "Delivered"].includes(orderStatus)) {
+    throw createError(
+      "Please update shipment tracking to mark an order as Shipped or Delivered",
+      400,
+    );
+  }
+
+  if (order.paymentMethod === "Online" && order.paymentStatus !== "Paid") {
+    throw createError(
+      "Cannot confirm or fulfill an unpaid Online payment order",
+      400,
+    );
+  }
 
   const allowedStatuses = ORDER_STATUS_TRANSITIONS[order.orderStatus];
 
@@ -1206,64 +1266,21 @@ export const updateOrderStatus = async (
     );
   }
 
-  // Update order status
+  const now = new Date();
+
   order.orderStatus = orderStatus;
 
-  if (orderStatus === "Delivered") {
-    order.deliveredAt = new Date();
-  }
-
-  // Add order status history
   order.orderStatusHistory.push({
     status: orderStatus,
     note: `Order status updated to ${orderStatus}`,
     changedBy,
     source: "ADMIN",
-    timestamp: new Date(),
+    timestamp: now,
   });
 
   await order.save();
 
-  console.log("ORDER STATUS SAVED:", order.orderNumber, orderStatus);
-
-  // Send customer email
-  await sendOrderStatusEmail(order);
-
-  // In-app notification
-  const notificationByStatus = {
-    Confirmed: {
-      type: "ORDER_CONFIRMED",
-      title: "Order Confirmed",
-      message: `Your order ${order.orderNumber} has been confirmed.`,
-    },
-    Processing: {
-      type: "SYSTEM",
-      title: "Order Processing",
-      message: `Your order ${order.orderNumber} is being processed.`,
-    },
-    Shipped: {
-      type: "ORDER_SHIPPED",
-      title: "Order Shipped",
-      message: `Your order ${order.orderNumber} has been shipped.`,
-    },
-    Delivered: {
-      type: "ORDER_DELIVERED",
-      title: "Order Delivered",
-      message: `Your order ${order.orderNumber} has been delivered.`,
-    },
-  };
-
-  const notification = notificationByStatus[orderStatus];
-
-  if (notification) {
-    await sendOrderNotifications({
-      customerId: order.user,
-      order,
-      ...notification,
-    });
-  }
-
-  console.log("UPDATE ORDER STATUS COMPLETED:", order.orderNumber);
+  await notifyOrderStatusChange(order, orderStatus);
 
   return order;
 };
@@ -1345,7 +1362,8 @@ export const updatePaymentStatus = async (
           status: "Processed",
           idempotencyKey: `cod-manual-refund-${orderDoc._id}-${Date.now()}`,
           reason:
-            orderDoc.cancellationReason || "Manual COD refund recorded by admin",
+            orderDoc.cancellationReason ||
+            "Manual COD refund recorded by admin",
           initiatedBy: adminId,
           initiatedByRole: "ADMIN",
           processedAt: now,
@@ -1374,154 +1392,6 @@ export const updatePaymentStatus = async (
   return order;
 };
 
-export const createMockShipment = async (orderId, adminId = null) => {
-  if (!shiprocketConfig.testMode) {
-    throw createError(
-      "Mock shipment creation is available only in test mode",
-      403,
-    );
-  }
-
-  const order = await Order.findById(orderId);
-
-  if (!order) {
-    throw createError("Order not found", 404);
-  }
-
-  if (order.orderStatus === "Cancelled") {
-    throw createError("Cannot create shipment for a cancelled order", 400);
-  }
-
-  if (order.shipment?.shipmentId) {
-    throw createError("Shipment already exists for this order", 409);
-  }
-
-  if (!["Confirmed", "Processing"].includes(order.orderStatus)) {
-    throw createError(
-      "Order must be Confirmed or Processing before shipment creation",
-      400,
-    );
-  }
-
-  const mockResponse = await createShiprocketOrder({
-    order_id: order.orderNumber,
-  });
-
-  if (!mockResponse?.mock || !mockResponse.shipment_id) {
-    throw createError("Mock shipment was not created", 500);
-  }
-
-  order.shipment.provider = "SHIPROCKET";
-  order.shipment.mode = "MOCK";
-  order.shipment.shipmentId = String(mockResponse.shipment_id);
-  order.shipment.currentStatus = "NEW";
-
-  order.shipment.trackingHistory.push({
-    status: "NEW",
-    description: "Mock shipment created for testing",
-    source: "SYSTEM",
-    timestamp: new Date(),
-  });
-
-  await order.save();
-
-  return order;
-};
-
-const MOCK_TRACKING_STEPS = [
-  "NEW",
-  "PICKUP SCHEDULED",
-  "PICKED UP",
-  "IN TRANSIT",
-  "OUT FOR DELIVERY",
-  "DELIVERED",
-];
-
-export const updateMockShipmentTracking = async (
-  orderId,
-  { status, description, location = "" } = {},
-) => {
-  // Test mode validation
-  if (!shiprocketConfig.testMode) {
-    throw createError("Mock tracking is available only in test mode", 403);
-  }
-
-  // Validate request body
-  if (!status) {
-    throw createError("Tracking status is required", 400);
-  }
-
-  if (!description?.trim()) {
-    throw createError("Tracking description is required", 400);
-  }
-
-  // Find order
-  const order = await Order.findById(orderId);
-
-  if (!order) {
-    throw createError("Order not found", 404);
-  }
-
-  // Validate shipment
-  if (!order.shipment?.shipmentId) {
-    throw createError("Shipment not found for this order", 404);
-  }
-
-  // Validate cancelled order
-  if (order.orderStatus === "Cancelled") {
-    throw createError("Cannot update tracking for a cancelled order", 400);
-  }
-
-  // Normalize status
-  const normalizedStatus = String(status).trim().toUpperCase();
-
-  // Validate tracking sequence
-  const currentIndex = MOCK_TRACKING_STEPS.indexOf(
-    order.shipment.currentStatus,
-  );
-
-  const nextIndex = MOCK_TRACKING_STEPS.indexOf(normalizedStatus);
-
-  if (nextIndex === -1) {
-    throw createError("Invalid tracking status", 400);
-  }
-
-  if (currentIndex === -1) {
-    throw createError("Current shipment status is invalid", 400);
-  }
-
-  if (nextIndex !== currentIndex + 1) {
-    throw createError(
-      `Invalid tracking transition. Next status must be ${
-        MOCK_TRACKING_STEPS[currentIndex + 1] || "none"
-      }`,
-      400,
-    );
-  }
-
-  // Update shipment status
-  order.shipment.currentStatus = normalizedStatus;
-
-  // Add tracking history
-  order.shipment.trackingHistory.push({
-    status: normalizedStatus,
-    description: description.trim(),
-    location: String(location || "").trim(),
-    source: "SYSTEM",
-    timestamp: new Date(),
-  });
-
-  // Delivered timestamp
-  if (normalizedStatus === "DELIVERED") {
-    order.shipment.deliveredAt = new Date();
-  }
-
-  // Save order
-  await order.save();
-
-  return order;
-};
-
 const ADMIN_TRACKING_STEPS = [
   "NEW",
   "PICKUP SCHEDULED",
@@ -1531,9 +1401,155 @@ const ADMIN_TRACKING_STEPS = [
   "DELIVERED",
 ];
 
-// ==========================================
-// Update Shipment Tracking (Admin)
-// ==========================================
+const DEFAULT_SHIPMENT_DESCRIPTIONS = {
+  NEW: "Shipment details recorded by the admin",
+  "PICKUP SCHEDULED": "Pickup scheduled by the admin",
+  "PICKED UP": "Shipment marked as picked up by the admin",
+  "IN TRANSIT": "Shipment marked in transit by the admin",
+  "OUT FOR DELIVERY": "Shipment marked out for delivery by the admin",
+  DELIVERED: "Delivery confirmed by the admin",
+};
+
+const normalizeNullableString = (value) => {
+  if (value === null || value === undefined) return null;
+  const trimmed = String(value).trim();
+  return trimmed || null;
+};
+
+const normalizeNullableDate = (value, label) => {
+  if (value === null || value === undefined || value === "") return null;
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    throw createError("Invalid " + label, 400);
+  }
+  return date;
+};
+
+const MANUAL_SHIPMENT_FIELDS = [
+  "_id",
+  "provider",
+  "courierName",
+  "awbCode",
+  "trackingUrl",
+  "currentStatus",
+  "estimatedDeliveryDate",
+  "shippedAt",
+  "deliveredAt",
+  "lastLocation",
+  "trackingHistory",
+];
+
+const ADMIN_SHIPMENT_FIELDS = ["shiprocketOrderId", "shipmentId", "adminNotes"];
+
+const MANUAL_TRACKING_EVENT_FIELDS = [
+  "_id",
+  "status",
+  "description",
+  "location",
+  "timestamp",
+  "updatedBy",
+  "source",
+];
+
+const sanitizeManualShipment = (
+  shipment,
+  { includeAdminFields = false } = {},
+) => {
+  if (!shipment || typeof shipment !== "object") return shipment;
+  const plainShipment =
+    typeof shipment.toObject === "function" ? shipment.toObject() : shipment;
+  const sanitized = {};
+
+  for (const field of MANUAL_SHIPMENT_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(plainShipment, field)) {
+      sanitized[field] = plainShipment[field];
+    }
+  }
+
+  if (includeAdminFields) {
+    for (const field of ADMIN_SHIPMENT_FIELDS) {
+      if (Object.prototype.hasOwnProperty.call(plainShipment, field)) {
+        sanitized[field] = plainShipment[field];
+      }
+    }
+  }
+
+  if (Array.isArray(plainShipment.trackingHistory)) {
+    const manualHistory = plainShipment.trackingHistory.filter(
+      (event) =>
+        event?.source === "ADMIN" || (!event?.source && event?.updatedBy),
+    );
+    const legacyAutomatedShipment = Boolean(
+      (plainShipment.provider || plainShipment.mode) &&
+      !plainShipment.manualUpdatedAt &&
+      manualHistory.length === 0,
+    );
+    sanitized.trackingHistory = manualHistory.map((event) => {
+      const sanitizedEvent = {};
+      for (const field of MANUAL_TRACKING_EVENT_FIELDS) {
+        if (Object.prototype.hasOwnProperty.call(event || {}, field)) {
+          sanitizedEvent[field] = event[field];
+        }
+      }
+      return sanitizedEvent;
+    });
+
+    if (manualHistory.length) {
+      sanitized.currentStatus = manualHistory[manualHistory.length - 1].status;
+    } else {
+      sanitized.currentStatus = "PENDING";
+      if (legacyAutomatedShipment) {
+        for (const field of [
+          "shiprocketOrderId",
+          "shipmentId",
+          "awbCode",
+          "courierName",
+          "trackingUrl",
+          "estimatedDeliveryDate",
+          "shippedAt",
+          "deliveredAt",
+          "lastLocation",
+        ]) {
+          delete sanitized[field];
+        }
+      }
+    }
+  } else if (
+    (plainShipment.provider || plainShipment.mode) &&
+    !plainShipment.manualUpdatedAt
+  ) {
+    sanitized.currentStatus = "PENDING";
+    for (const field of [
+      "shiprocketOrderId",
+      "shipmentId",
+      "awbCode",
+      "courierName",
+      "trackingUrl",
+      "estimatedDeliveryDate",
+      "shippedAt",
+      "deliveredAt",
+      "lastLocation",
+    ]) {
+      delete sanitized[field];
+    }
+  }
+
+  return sanitized;
+};
+
+const sanitizeOrderShipment = (order, options = {}) => {
+  if (!order || typeof order !== "object") return order;
+  const plainOrder =
+    typeof order.toObject === "function" ? order.toObject() : order;
+  return {
+    ...plainOrder,
+    ...(plainOrder.shipment
+      ? { shipment: sanitizeManualShipment(plainOrder.shipment, options) }
+      : {}),
+  };
+};
+
+// Update manually maintained shipment details and tracking history (Admin).
 
 export const updateShipmentTracking = async (
   orderId,
@@ -1550,74 +1566,146 @@ export const updateShipmentTracking = async (
     throw createError("Cannot update shipment for a cancelled order", 400);
   }
 
-  // Ensure shipment object exists
+  if (order.orderStatus === "Delivered") {
+    throw createError(
+      "Cannot update shipment for an already delivered order",
+      400,
+    );
+  }
+
+  if (order.orderStatus === "Pending") {
+    throw createError(
+      "Order must be confirmed by admin before updating shipment details",
+      400,
+    );
+  }
+
+  if (order.paymentMethod === "Online" && order.paymentStatus !== "Paid") {
+    throw createError("Cannot update shipment for an unpaid Online order", 400);
+  }
+
   if (!order.shipment) {
     order.shipment = {};
   }
 
+  if (!Array.isArray(order.shipment.trackingHistory)) {
+    order.shipment.trackingHistory = [];
+  }
+
+  if (!Array.isArray(order.orderStatusHistory)) {
+    order.orderStatusHistory = [];
+  }
+
   const shipment = order.shipment;
 
+  const hasManualHistory = shipment.trackingHistory.some(
+    (event) =>
+      event?.source === "ADMIN" || (!event?.source && event?.updatedBy),
+  );
+
+  // Reset legacy automated shipment data when switching to manual tracking.
+  if (
+    (shipment.provider || shipment.mode) &&
+    !shipment.manualUpdatedAt &&
+    !hasManualHistory
+  ) {
+    for (const field of [
+      "shiprocketOrderId",
+      "shipmentId",
+      "awbCode",
+      "courierName",
+      "adminNotes",
+      "trackingUrl",
+      "estimatedDeliveryDate",
+      "shippedAt",
+      "deliveredAt",
+      "lastLocation",
+    ]) {
+      shipment[field] = null;
+    }
+
+    shipment.currentStatus = "PENDING";
+    shipment.trackingHistory.splice(0, shipment.trackingHistory.length);
+  }
+
+  const previousAwb = shipment.awbCode || null;
+  const now = new Date();
+
   const {
-    provider,
+    shiprocketOrderId,
     shipmentId,
     awbCode,
     courierName,
+    adminNotes,
     trackingUrl,
     estimatedDeliveryDate,
+    shippedAt,
     status,
     description,
     location,
   } = data;
 
-  // ==========================================
-  // Update Courier Details
-  // ==========================================
+  // Manual shipment provider.
+  shipment.provider = "SHIPROCKET";
+  shipment.manualUpdatedAt = now;
 
-  if (provider !== undefined) {
-    shipment.provider = provider;
+  if (shiprocketOrderId !== undefined) {
+    shipment.shiprocketOrderId = normalizeNullableString(shiprocketOrderId);
   }
 
   if (shipmentId !== undefined) {
-    shipment.shipmentId = shipmentId.trim();
+    shipment.shipmentId = normalizeNullableString(shipmentId);
   }
 
   if (awbCode !== undefined) {
-    shipment.awbCode = awbCode.trim();
+    shipment.awbCode = normalizeNullableString(awbCode);
   }
 
   if (courierName !== undefined) {
-    shipment.courierName = courierName.trim();
+    shipment.courierName = normalizeNullableString(courierName);
+  }
+
+  if (adminNotes !== undefined) {
+    shipment.adminNotes = normalizeNullableString(adminNotes);
   }
 
   if (trackingUrl !== undefined) {
-    shipment.trackingUrl = trackingUrl;
+    shipment.trackingUrl = normalizeNullableString(trackingUrl);
   }
 
   if (estimatedDeliveryDate !== undefined) {
-    const date = new Date(estimatedDeliveryDate);
-
-    if (Number.isNaN(date.getTime())) {
-      throw createError("Invalid estimated delivery date", 400);
-    }
-
-    shipment.estimatedDeliveryDate = date;
+    shipment.estimatedDeliveryDate = normalizeNullableDate(
+      estimatedDeliveryDate,
+      "estimated delivery date",
+    );
   }
 
-  // ==========================================
-  // Update Tracking Status
-  // ==========================================
+  if (shippedAt !== undefined) {
+    shipment.shippedAt = normalizeNullableDate(shippedAt, "shipping date");
+  }
 
+  if (location !== undefined) {
+    shipment.lastLocation = normalizeNullableString(location);
+  }
+
+  let syncedOrderStatus = null;
+
+  // Update shipment tracking status.
   if (status !== undefined) {
     const normalizedStatus = String(status).trim().toUpperCase();
 
-    const currentStatus = String(
-      shipment.currentStatus || "PENDING",
-    ).toUpperCase();
+    const currentStatus = String(shipment.currentStatus || "PENDING")
+      .trim()
+      .toUpperCase();
+
+    // Backward compatibility for old SHIPPED tracking records.
+    const normalizedCurrentStatus =
+      currentStatus === "SHIPPED" ? "PICKED UP" : currentStatus;
 
     const currentIndex =
-      currentStatus === "PENDING"
+      normalizedCurrentStatus === "PENDING"
         ? -1
-        : ADMIN_TRACKING_STEPS.indexOf(currentStatus);
+        : ADMIN_TRACKING_STEPS.indexOf(normalizedCurrentStatus);
 
     const nextIndex = ADMIN_TRACKING_STEPS.indexOf(normalizedStatus);
 
@@ -1625,110 +1713,170 @@ export const updateShipmentTracking = async (
       throw createError("Invalid shipment status", 400);
     }
 
-    if (currentIndex === -1 && currentStatus !== "PENDING") {
+    if (currentIndex === -1 && normalizedCurrentStatus !== "PENDING") {
       throw createError("Current shipment status is invalid", 400);
     }
 
-    if (nextIndex !== currentIndex + 1) {
+    if (normalizedCurrentStatus === "DELIVERED") {
+      throw createError("Shipment is already marked as DELIVERED", 400);
+    }
+
+    // Prevent moving backwards or saving the same status.
+    if (nextIndex <= currentIndex) {
       throw createError(
-        `Next tracking status must be ${
-          ADMIN_TRACKING_STEPS[currentIndex + 1] || "none"
-        }`,
+        `Shipment status must advance beyond ${normalizedCurrentStatus}`,
         400,
       );
     }
 
-    if (!description?.trim()) {
-      throw createError("Tracking description is required", 400);
+    if (
+      ["PICKED UP", "IN TRANSIT", "OUT FOR DELIVERY", "DELIVERED"].includes(
+        normalizedStatus,
+      ) &&
+      !["Ready to Ship", "Shipped"].includes(order.orderStatus)
+    ) {
+      throw createError(
+        "Mark the order Ready to Ship before recording courier progress",
+        400,
+      );
     }
 
-    const now = new Date();
+    if (!shipment.awbCode || !shipment.courierName) {
+      throw createError(
+        "Enter the courier name and AWB before recording a shipment status",
+        400,
+      );
+    }
+
+    const cleanLocation = normalizeNullableString(location) || "";
 
     shipment.currentStatus = normalizedStatus;
 
     shipment.trackingHistory.push({
       status: normalizedStatus,
-      description: description.trim(),
-      location: String(location || "").trim(),
+      description:
+        normalizeNullableString(description) ||
+        DEFAULT_SHIPMENT_DESCRIPTIONS[normalizedStatus],
+      location: cleanLocation,
+      updatedBy: adminId,
       source: "ADMIN",
       timestamp: now,
     });
 
-    if (normalizedStatus === "PICKUP SCHEDULED") {
-      shipment.pickupScheduledAt = now;
+    // Sync order status when shipment starts moving.
+    if (
+      ["PICKED UP", "IN TRANSIT", "OUT FOR DELIVERY"].includes(normalizedStatus)
+    ) {
+      shipment.shippedAt = shipment.shippedAt || now;
+
+      if (order.orderStatus === "Ready to Ship") {
+        order.orderStatus = "Shipped";
+
+        order.orderStatusHistory.push({
+          status: "Shipped",
+          note: "Order marked as shipped by the admin",
+          changedBy: adminId,
+          source: "ADMIN",
+          timestamp: now,
+        });
+
+        syncedOrderStatus = "Shipped";
+      }
     }
 
-    if (normalizedStatus === "PICKED UP") {
-      shipment.shippedAt = now;
-    }
-
+    // Sync order status when delivery is completed.
     if (normalizedStatus === "DELIVERED") {
-      shipment.deliveredAt = now;
-    }
+      shipment.shippedAt = shipment.shippedAt || now;
 
-    if (location?.trim()) {
-      shipment.lastLocation = location.trim();
+      shipment.deliveredAt = shipment.deliveredAt || now;
+
+      order.deliveredAt = order.deliveredAt || shipment.deliveredAt;
+
+      order.orderStatus = "Delivered";
+
+      order.orderStatusHistory.push({
+        status: "Delivered",
+        note: "Delivery confirmed by the admin",
+        changedBy: adminId,
+        source: "ADMIN",
+        timestamp: now,
+      });
+
+      syncedOrderStatus = "Delivered";
     }
   }
 
-  // ==========================================
-  // Validate Shipment Identifier
-  // ==========================================
-
-  if (!shipment.shipmentId && !shipment.awbCode) {
-    throw createError("Shipment ID or AWB number is required", 400);
+  // Validate estimated delivery date.
+  if (
+    shipment.shippedAt &&
+    shipment.estimatedDeliveryDate &&
+    shipment.estimatedDeliveryDate < shipment.shippedAt
+  ) {
+    throw createError(
+      "Estimated delivery must be on or after the shipping date",
+      400,
+    );
   }
-
-  // ==========================================
-  // Save Shipment
-  // ==========================================
 
   await order.save();
+
+  // Send notification when order status is synchronized.
+  if (syncedOrderStatus) {
+    await notifyOrderStatusChange(order, syncedOrderStatus);
+  } else if (!previousAwb && shipment.awbCode) {
+    await sendOrderNotifications({
+      customerId: order.user,
+      order,
+      type: "SYSTEM",
+      title: "Tracking Number Added",
+      message:
+        "A tracking number has been added for order " +
+        order.orderNumber +
+        (shipment.courierName ? " (" + shipment.courierName + ")" : "."),
+    });
+  }
 
   return order;
 };
 
-// ==========================================
-// Get User Order Tracking
-// ==========================================
-
+// Return manually maintained tracking details for the authenticated order owner.
 export const getUserOrderTracking = async (orderId, userId) => {
   const order = await Order.findOne({
     _id: orderId,
     user: userId,
   })
-    .select("orderNumber orderStatus createdAt shipment")
+    .select(
+      "orderNumber orderStatus orderStatusHistory createdAt deliveredAt shipment",
+    )
     .lean();
 
   if (!order) {
     throw createError("Order not found", 404);
   }
 
-  const shipment = order.shipment;
+  const shipment = sanitizeManualShipment(order.shipment || {});
+  const hasTrackingData = Boolean(
+    shipment.awbCode ||
+    shipment.courierName ||
+    shipment.trackingUrl ||
+    shipment.estimatedDeliveryDate ||
+    shipment.shippedAt ||
+    shipment.deliveredAt ||
+    shipment.lastLocation ||
+    (shipment.currentStatus && shipment.currentStatus !== "PENDING") ||
+    shipment.trackingHistory?.length,
+  );
 
-  if (!shipment?.shipmentId && !shipment?.awbCode) {
+  if (!hasTrackingData) {
     throw createError("Shipment tracking is not available yet", 404);
   }
 
   return {
     orderNumber: order.orderNumber,
     orderStatus: order.orderStatus,
+    orderStatusHistory: order.orderStatusHistory || [],
     createdAt: order.createdAt,
-
-    shipment: {
-      provider: shipment.provider,
-      mode: shipment.mode,
-      shipmentId: shipment.shipmentId,
-      awbCode: shipment.awbCode,
-      courierName: shipment.courierName,
-      trackingUrl: shipment.trackingUrl,
-      currentStatus: shipment.currentStatus,
-      estimatedDeliveryDate: shipment.estimatedDeliveryDate,
-      pickupScheduledAt: shipment.pickupScheduledAt,
-      shippedAt: shipment.shippedAt,
-      deliveredAt: shipment.deliveredAt,
-      lastLocation: shipment.lastLocation,
-      trackingHistory: shipment.trackingHistory || [],
-    },
+    deliveredAt: order.deliveredAt || shipment.deliveredAt || null,
+    shipment,
   };
 };

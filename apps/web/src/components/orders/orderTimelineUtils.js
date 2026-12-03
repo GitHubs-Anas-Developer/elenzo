@@ -12,32 +12,42 @@ export const ORDER_TIMELINE_STAGES = [
   {
     key: "PROCESSING",
     title: "Processing",
-    description: "Your items are being prepared and packed.",
+    description: "Your items are being prepared.",
+  },
+  {
+    key: "PACKED",
+    title: "Packed",
+    description: "Your order was marked as packed.",
+  },
+  {
+    key: "READY_TO_SHIP",
+    title: "Ready to Ship",
+    description: "Your order was marked ready for dispatch.",
   },
   {
     key: "PICKUP_SCHEDULED",
     title: "Pickup Scheduled",
-    description: "Courier pickup has been scheduled.",
+    description: "Pickup was marked as scheduled.",
   },
   {
     key: "SHIPPED",
     title: "Shipped",
-    description: "Package has been handed over to the courier.",
+    description: "Your order was marked as shipped.",
   },
   {
     key: "IN_TRANSIT",
     title: "In Transit",
-    description: "Shipment is moving toward your destination hub.",
+    description: "Your order was marked as in transit.",
   },
   {
     key: "OUT_FOR_DELIVERY",
     title: "Out for Delivery",
-    description: "Courier partner is on the way to deliver your package.",
+    description: "Your order was marked as out for delivery.",
   },
   {
     key: "DELIVERED",
     title: "Delivered",
-    description: "Package has been delivered.",
+    description: "Delivery was confirmed.",
   },
 ];
 
@@ -156,6 +166,8 @@ export const getOrderStatusBadgeClasses = (status) => {
     [
       "CONFIRMED",
       "PROCESSING",
+      "PACKED",
+      "READY TO SHIP",
       "NEW",
       "PICKUP SCHEDULED",
       "PICKUP REQUESTED",
@@ -191,7 +203,6 @@ export const canCancelOrder = (order) => {
 
   if (
     shipment.shippedAt ||
-    shipment.pickupScheduledAt ||
     shipment.deliveredAt ||
     shipment.awbCode ||
     DISPATCHED_SHIPMENT_TOKENS.has(shipmentStatus)
@@ -353,20 +364,22 @@ const ORDER_STATUS_TO_STAGE = {
   PENDING: 0,
   CONFIRMED: 1,
   PROCESSING: 2,
-  SHIPPED: 4,
-  DELIVERED: 7,
+  PACKED: 3,
+  "READY TO SHIP": 4,
+  SHIPPED: 6,
+  DELIVERED: 9,
 };
 
 const SHIPMENT_STATUS_TO_STAGE = {
   PENDING: -1,
   NEW: 2,
-  "PICKUP REQUESTED": 3,
-  "PICKUP SCHEDULED": 3,
-  "PICKED UP": 4,
-  SHIPPED: 4,
-  "IN TRANSIT": 5,
-  "OUT FOR DELIVERY": 6,
-  DELIVERED: 7,
+  "PICKUP REQUESTED": 5,
+  "PICKUP SCHEDULED": 5,
+  "PICKED UP": 6,
+  SHIPPED: 6,
+  "IN TRANSIT": 7,
+  "OUT FOR DELIVERY": 8,
+  DELIVERED: 9,
 };
 
 export const sortEventsChronologically = (events = []) => {
@@ -445,14 +458,11 @@ export const resolveOrderTimeline = ({
     }
   }
 
-  if (shipment?.pickupScheduledAt) {
-    recordStage(3, { timestamp: shipment.pickupScheduledAt });
-  }
   if (shipment?.shippedAt) {
-    recordStage(4, { timestamp: shipment.shippedAt });
+    recordStage(6, { timestamp: shipment.shippedAt });
   }
   if (shipment?.deliveredAt || deliveredAt) {
-    recordStage(7, { timestamp: shipment?.deliveredAt || deliveredAt });
+    recordStage(9, { timestamp: shipment?.deliveredAt || deliveredAt });
   }
 
   const orderIdx =

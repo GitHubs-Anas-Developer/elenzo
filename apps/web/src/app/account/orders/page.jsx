@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   Clock3,
   XCircle,
+  ExternalLink,
 } from "lucide-react";
 
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
@@ -27,8 +28,17 @@ import CancelOrderModal from "@/components/orders/CancelOrderModal";
 import {
   canCancelOrder,
   formatCurrencyINR,
+  formatDateShort,
+  formatLabelText,
+  getOrderStatusBadgeClasses,
   getRefundStatusMeta,
 } from "@/components/orders/orderTimelineUtils";
+import {
+  getValidAwb,
+  hasShipmentSummary,
+  hasTrackingInfo,
+  resolveShipmentTrackingUrl,
+} from "@/components/orders/shipmentTrackingUtils";
 import {
   clearCancelError,
   selectCancellingOrderId,
@@ -46,6 +56,8 @@ const ORDER_FILTERS = [
   "Pending",
   "Confirmed",
   "Processing",
+  "Packed",
+  "Ready to Ship",
   "Shipped",
   "Delivered",
   "Cancelled",
@@ -130,7 +142,8 @@ const getStatusIcon = (status) => {
   const value = String(status || "").toLowerCase();
   if (["delivered", "completed", "paid"].includes(value)) return CheckCircle2;
   if (["cancelled", "failed", "refunded"].includes(value)) return XCircle;
-  if (["shipped", "processing"].includes(value)) return Truck;
+  if (["shipped", "processing", "packed", "ready to ship"].includes(value))
+    return Truck;
   return Clock3;
 };
 
@@ -174,6 +187,8 @@ function OrdersContent() {
       Pending: 0,
       Confirmed: 0,
       Processing: 0,
+      Packed: 0,
+      "Ready to Ship": 0,
       Shipped: 0,
       Delivered: 0,
       Cancelled: 0,
@@ -232,12 +247,17 @@ function OrdersContent() {
         title="My Orders"
         description="Track deliveries, view order invoices, or manage pending orders."
         headerRight={
-          !loading && !error && orders.length > 0 ? (
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 text-xs font-bold text-[#101828] tabular-nums">
-              <Package size={15} className="text-[#0755E9]" aria-hidden="true" />
-              {orders.length} Total {orders.length === 1 ? "Order" : "Orders"}
-            </span>
-          ) : null
+          <div className="flex flex-wrap items-center gap-2">
+            {!loading && !error && orders.length > 0 && (
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 text-xs font-bold text-[#101828] tabular-nums">
+                <Package size={15} className="text-[#0755E9]" aria-hidden="true" />
+                {orders.length} Total {orders.length === 1 ? "Order" : "Orders"}
+              </span>
+            )}
+            <Link href="/account/returns" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#0755E9]/25 bg-[#EFF6FF] px-3.5 text-xs font-bold text-[#0755E9] transition hover:bg-[#0755E9] hover:text-white">
+              <ClipboardList size={14} /> My Returns
+            </Link>
+          </div>
         }
       >
         {loading ? (
@@ -550,6 +570,89 @@ function OrdersContent() {
                             </p>
                           </div>
                         </div>
+
+                        {/* Shipment Summary Strip */}
+                        {hasShipmentSummary(order.shipment) && (
+                          <div className="mt-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <Truck
+                                  size={14}
+                                  className="text-[#0755E9]"
+                                  aria-hidden="true"
+                                />
+                                <span className="text-xs font-bold text-[#101828]">
+                                  {order.shipment?.courierName || "Shiprocket Shipment"}
+                                </span>
+                              </div>
+
+                              {order.shipment?.currentStatus && (
+                                <span
+                                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold capitalize ${getOrderStatusBadgeClasses(
+                                    order.shipment.currentStatus
+                                  )}`}
+                                >
+                                  {formatLabelText(order.shipment.currentStatus)}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="mt-2.5 grid grid-cols-1 gap-2 text-xs text-[#64748B] sm:grid-cols-3">
+                              <div>
+                                <span className="font-medium">AWB: </span>
+                                <span className="font-mono font-bold text-[#101828]">
+                                  {getValidAwb(order.shipment?.awbCode) ||
+                                    "Awaiting AWB"}
+                                </span>
+                              </div>
+
+                              <div>
+                                <span className="font-medium">
+                                  {order.orderStatus === "Delivered"
+                                    ? "Delivered: "
+                                    : "Est. Delivery: "}
+                                </span>
+                                <span className="font-semibold text-[#101828]">
+                                  {order.orderStatus === "Delivered" &&
+                                  (order.shipment?.deliveredAt ||
+                                    order.deliveredAt)
+                                    ? formatDateShort(
+                                        order.shipment?.deliveredAt ||
+                                          order.deliveredAt
+                                      )
+                                    : order.shipment?.estimatedDeliveryDate
+                                      ? formatDateShort(
+                                          order.shipment.estimatedDeliveryDate
+                                        )
+                                      : "Pending update"}
+                                </span>
+                              </div>
+
+                              {resolveShipmentTrackingUrl(order.shipment) && (
+                                <div className="sm:text-right">
+                                  <a
+                                    href={resolveShipmentTrackingUrl(
+                                      order.shipment
+                                    )}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 font-bold text-[#0755E9] hover:underline"
+                                  >
+                                    <span>Track on Courier</span>
+                                    <ExternalLink size={12} aria-hidden="true" />
+                                  </a>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                        {!hasShipmentSummary(order.shipment) &&
+                          order.orderStatus !== "Cancelled" &&
+                          order.orderStatus !== "Delivered" && (
+                            <div className="mt-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs leading-5 text-[#64748B]">
+                              Shipment details will be available after dispatch.
+                            </div>
+                          )}
                       </div>
 
                       {/* Footer Actions */}
@@ -562,7 +665,7 @@ function OrdersContent() {
                           <ChevronRight size={14} aria-hidden="true" />
                         </Link>
 
-                        {order.shipment?.shipmentId && (
+                        {hasTrackingInfo(order.shipment) && (
                           <Link
                             href={`/account/orders/${orderId}/tracking`}
                             className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#0755E9] bg-[#EFF6FF] px-4 text-xs font-bold text-[#0755E9] transition hover:bg-[#0755E9] hover:text-white"

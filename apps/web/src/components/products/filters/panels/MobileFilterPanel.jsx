@@ -8,12 +8,16 @@ import {
   Layers3,
   Tag,
   IndianRupee,
+  Star,
+  PackageCheck,
 } from "lucide-react";
 
 import CategoryOptions from "../CategoryOptions";
 import MobileSection from "../MobileSection";
 import BrandOptions from "../BrandOptions";
 import PriceOptions from "../PriceOptions";
+import RatingOptions from "../RatingOptions";
+import AvailabilityOptions from "../AvailabilityOptions";
 import { getActiveFilterCount } from "../utils/filterHelpers";
 
 export default function MobileFilterPanel({
@@ -27,6 +31,10 @@ export default function MobileFilterPanel({
   setMinPrice,
   maxPrice,
   setMaxPrice,
+  minRating,
+  setMinRating,
+  inStock,
+  setInStock,
   onApply,
   onClear,
   onClose,
@@ -36,6 +44,8 @@ export default function MobileFilterPanel({
     brand,
     minPrice,
     maxPrice,
+    minRating,
+    inStock,
   });
 
   return (
@@ -119,6 +129,14 @@ export default function MobileFilterPanel({
             setMaxPrice={setMaxPrice}
             mobile
           />
+        </MobileSection>
+
+        <MobileSection title="Customer rating" subtitle="Minimum product rating" icon={Star}>
+          <RatingOptions minRating={minRating} setMinRating={setMinRating} mobile />
+        </MobileSection>
+
+        <MobileSection title="Availability" subtitle="Show products by stock status" icon={PackageCheck}>
+          <AvailabilityOptions inStock={inStock} setInStock={setInStock} mobile />
         </MobileSection>
       </div>
 

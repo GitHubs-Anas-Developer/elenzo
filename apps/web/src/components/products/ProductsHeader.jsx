@@ -34,11 +34,12 @@ export default function ProductsHeader({
       : Layers3;
 
   return (
-    <header className="mb-5 rounded-2xl border border-[#E2E8F0] bg-white px-4 py-4 sm:mb-6 sm:px-6 sm:py-5">
+    <header className="relative mb-6 overflow-hidden rounded-[28px] border border-[#DCE7F5] bg-gradient-to-br from-white via-white to-[#EFF6FF] px-5 py-6 shadow-[0_12px_36px_rgba(8,43,112,0.06)] sm:mb-7 sm:px-8 sm:py-8 lg:px-10 lg:py-9">
+      <div className="pointer-events-none absolute -right-14 -top-20 h-56 w-56 rounded-full bg-[#0755E9]/[0.045] blur-2xl" />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 flex-1">
+        <div className="relative min-w-0 flex-1">
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#0755E9]/15 bg-[#EFF6FF] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#0755E9]">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#0755E9]/15 bg-white/80 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#0755E9] shadow-sm">
               <BadgeIcon size={13} aria-hidden="true" />
               <span>{badgeLabel}</span>
             </div>
@@ -51,11 +52,11 @@ export default function ProductsHeader({
             )}
           </div>
 
-          <h1 className="break-words text-xl font-extrabold tracking-tight text-[#101828] sm:text-2xl lg:text-[28px]">
+          <h1 className="break-words text-[28px] font-extrabold leading-tight tracking-[-0.04em] text-[#101828] sm:text-4xl lg:text-[42px]">
             {title}
           </h1>
 
-          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#64748B] sm:text-sm">
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#64748B] sm:text-base">
             {description}
           </p>
 
@@ -78,7 +79,7 @@ export default function ProductsHeader({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 self-start sm:shrink-0 sm:self-center">
+        <div className="relative flex flex-wrap items-center gap-2.5 self-start sm:shrink-0 sm:self-center">
           {isSearch && onClearSearch && (
             <button
               type="button"
@@ -90,16 +91,16 @@ export default function ProductsHeader({
             </button>
           )}
 
-          <div className="flex items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#0755E9]">
+          <div className="flex items-center gap-3 rounded-2xl border border-[#082B70] bg-[#082B70] px-4 py-3 text-white shadow-lg shadow-[#082B70]/15">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white">
               <Package size={18} strokeWidth={2} aria-hidden="true" />
             </div>
 
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-blue-100/75">
                 {isSearch ? "Matches" : "Catalog"}
               </p>
-              <p className="text-sm font-bold text-[#101828] tabular-nums">
+              <p className="text-sm font-extrabold text-white tabular-nums">
                 {safeTotal.toLocaleString("en-IN")}{" "}
                 {safeTotal === 1 ? "Product" : "Products"}
               </p>

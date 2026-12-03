@@ -8,7 +8,6 @@ import Link from "next/link";
 import {
   Loader2,
   ImagePlus,
-  ArrowLeft,
   Save,
 } from "lucide-react";
 
@@ -21,6 +20,7 @@ import {
   fetchAdminCategories,
   fetchSubCategories,
 } from "@/store/thunks/categoryThunks";
+import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 
 const initialFormData = {
   title: "",
@@ -97,6 +97,9 @@ export default function EditBannerPage() {
   }, [dispatch, bannerId]);
 
   // Populate form when banner loads
+  // The selected banner arrives asynchronously from Redux. This effect hydrates
+  // an editable local form once the matching record is available.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!selectedBanner || selectedBanner._id !== bannerId) return;
 
@@ -126,6 +129,7 @@ export default function EditBannerPage() {
     setDesktopImage(null);
     setMobileImage(null);
   }, [selectedBanner, bannerId]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Fetch subcategories for selected category
   useEffect(() => {
@@ -346,26 +350,13 @@ export default function EditBannerPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Link
-          href="/admin/banners"
-          className="rounded-lg border border-slate-200 p-2 hover:bg-slate-50"
-        >
-          <ArrowLeft size={18} />
-        </Link>
-
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Edit Banner
-          </h1>
-
-          <p className="text-sm text-slate-500">
-            Update your promotional banner.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Edit Banner"
+        subtitle="Update your promotional banner."
+        backHref="/admin/banners"
+        backLabel="Back to Banners"
+      />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Banner Information */}

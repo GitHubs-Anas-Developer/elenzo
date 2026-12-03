@@ -98,7 +98,7 @@ function FeaturedSpotlightCard({ product }) {
     getImageUrl(product.thumbnail) || getImageUrl(product.images?.[0]);
 
   return (
-    <div className="flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E8F0] bg-gradient-to-br from-[#EFF6FF] via-white to-[#F8FAFC] p-4 shadow-xs sm:p-5">
+    <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-[28px] border border-white bg-[linear-gradient(145deg,#e8f1ff_0%,#ffffff_52%,#f5f8ff_100%)] p-4 shadow-[0_20px_60px_rgba(25,66,130,0.10)] sm:p-5">
       <div>
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#0755E9] shadow-xs">
@@ -115,7 +115,7 @@ function FeaturedSpotlightCard({ product }) {
 
         <Link
           href={`/products/${product.slug}`}
-          className="group mt-3 flex aspect-[5/4] w-full items-center justify-center overflow-hidden rounded-xl border border-[#E2E8F0]/70 bg-white p-2 transition-colors duration-200 hover:border-[#0755E9]/30"
+          className="group mt-4 flex aspect-[5/4] w-full items-center justify-center overflow-hidden rounded-[22px] border border-[#e6edf8] bg-white p-3 shadow-[0_8px_30px_rgba(16,24,40,0.04)] transition-colors duration-200 hover:border-[#0755E9]/30"
         >
           {imageUrl ? (
             <img
@@ -228,11 +228,13 @@ export default function HeroBanner({
   return (
     <section
       aria-label="Featured technology hero"
-      className="w-full bg-white pt-4 sm:pt-6"
+      className="relative isolate w-full overflow-hidden bg-[linear-gradient(180deg,#f4f8ff_0%,#ffffff_82%)] pb-5 pt-5 sm:pb-8 sm:pt-8"
     >
-      <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
+      <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-40 h-[480px] w-[480px] rounded-full bg-[#dbeafe]/65 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -left-32 top-1/3 h-[340px] w-[340px] rounded-full bg-[#eef4ff] blur-3xl" />
+      <div className="relative z-10 mx-auto w-full max-w-[1536px] px-3 sm:px-6 lg:px-8">
         <div
-          className={`grid grid-cols-1 gap-4 lg:items-stretch lg:gap-5 ${
+          className={`grid grid-cols-1 gap-5 lg:items-stretch lg:gap-6 ${
             reserveSpotlightColumn
               ? "lg:grid-cols-[minmax(0,2.125fr)_minmax(0,1fr)]"
               : "lg:grid-cols-1"
@@ -241,8 +243,8 @@ export default function HeroBanner({
           {/* MAIN HERO STAGE */}
           <div className="min-w-0">
             {validBanners.length > 0 ? (
-              <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] shadow-xs">
-                <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#EFF6FF] md:aspect-[3/1]">
+              <div className="flex h-full flex-col overflow-hidden rounded-[28px] border border-white bg-white shadow-[0_22px_64px_rgba(15,40,90,0.12)]">
+                <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#eff5ff] sm:aspect-[16/9] md:aspect-[2.18/1]">
                   {isMounted && (
                     <Swiper
                       modules={[Autoplay, Pagination, A11y]}
@@ -352,12 +354,12 @@ export default function HeroBanner({
 
                 {/* CLEAN EDITORIAL FOOTER BAR FOR ACTIVE BANNER */}
                 {activeBanner && (
-                  <div className="flex min-h-[198px] flex-col justify-between gap-3 border-t border-[#E2E8F0] bg-white px-4 py-3.5 sm:min-h-[124px] sm:flex-row sm:items-center sm:px-6 sm:py-4">
+                  <div className="flex min-h-[190px] flex-col justify-between gap-4 border-t border-[#e8edf5] bg-white px-5 py-5 sm:min-h-[152px] sm:flex-row sm:items-center sm:px-7 sm:py-5">
                     <div className="min-w-0">
                       <p className="h-4 truncate text-[11px] font-bold uppercase tracking-[0.14em] text-[#0755E9]">
                         {activeBanner.subtitle || "\u00a0"}
                       </p>
-                      <h1 className="mt-1 line-clamp-2 min-h-11 break-words text-base font-extrabold leading-snug tracking-tight text-[#101828] sm:text-xl">
+                      <h1 className="mt-1 line-clamp-2 min-h-11 break-words text-xl font-bold leading-[1.2] tracking-[-0.035em] text-[#101828] sm:text-2xl">
                         {activeBanner.title}
                       </h1>
                       <p className="mt-1 line-clamp-2 min-h-10 break-words text-xs leading-5 text-[#64748B] sm:text-sm">
@@ -386,18 +388,18 @@ export default function HeroBanner({
               </div>
             ) : (
               /* EDITORIAL FALLBACK WHEN NO HERO BANNERS ARE CONFIGURED */
-              <div className="relative flex h-full min-h-[320px] flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E8F0] bg-gradient-to-br from-[#082B70] via-[#0A358A] to-[#0755E9] p-6 text-white shadow-sm sm:min-h-[380px] sm:p-9 lg:p-11">
+              <div className="relative flex h-full min-h-[420px] flex-col justify-between overflow-hidden rounded-[28px] border border-white/15 bg-[radial-gradient(circle_at_82%_22%,rgba(100,157,255,.38),transparent_26%),linear-gradient(125deg,#061d50_0%,#082b70_50%,#0755e9_100%)] p-6 text-white shadow-[0_22px_64px_rgba(15,40,90,0.18)] sm:min-h-[460px] sm:p-10 lg:p-12">
                 <div className="relative z-10 max-w-xl">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-100">
                     <Sparkles size={13} />
                     ELENZO Tech Store
                   </span>
 
-                  <h1 className="mt-4 text-2xl font-extrabold tracking-tight sm:text-4xl lg:text-[44px] lg:leading-[1.12]">
+                  <h1 className="mt-5 max-w-2xl text-4xl font-bold leading-[1.05] tracking-[-0.055em] text-white sm:text-5xl lg:text-[64px]">
                     Smart Gadgets &amp; Everyday Electronics.
                   </h1>
 
-                  <p className="mt-3 max-w-md text-sm leading-relaxed text-blue-100/85 sm:text-base">
+                  <p className="mt-5 max-w-lg text-sm leading-7 text-blue-100/85 sm:text-base sm:leading-8">
                     Explore curated mobile accessories, audio gear, fast
                     chargers, and smart tech delivered reliably across India.
                   </p>

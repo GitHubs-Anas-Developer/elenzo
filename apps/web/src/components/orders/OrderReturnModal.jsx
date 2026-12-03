@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { X, RotateCcw, LoaderCircle, AlertCircle, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
 import axiosInstance from "@/lib/axios";
+import returnService from "@/services/returnService";
 import {
   RETURN_REASONS,
   formatCurrencyINR,
@@ -36,6 +38,7 @@ export default function OrderReturnModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [submittedReturn, setSubmittedReturn] = useState(null);
+  const [selectedImages, setSelectedImages] = useState([]);
 
   if (!open || !order) return null;
 
@@ -98,7 +101,25 @@ export default function OrderReturnModal({
         items: selectedItems,
       });
 
-      const createdReturn = response?.data?.data?.return || null;
+      let createdReturn = response?.data?.data?.return || null;
+      if (createdReturn && selectedImages.length) {
+        try {
+          const imageResponse = await returnService.uploadImages(
+            createdReturn._id,
+            selectedImages,
+          );
+          createdReturn = imageResponse?.data?.return || createdReturn;
+        } catch (imageError) {
+          setSubmittedReturn(createdReturn);
+          setError(
+            imageError?.response?.data?.message ||
+              "Your return was submitted, but the images did not upload. Open return details to retry later.",
+          );
+          toast.error("Return submitted; image upload needs a retry.");
+          if (onSuccess) onSuccess(createdReturn);
+          return;
+        }
+      }
       setSubmittedReturn(createdReturn);
       toast.success("Return request submitted.");
       if (onSuccess) onSuccess(createdReturn);
@@ -188,13 +209,23 @@ export default function OrderReturnModal({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-[#0755E9] px-5 text-sm font-bold text-white transition hover:bg-[#0645C4]"
-            >
-              Done
-            </button>
+            {error && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-800">{error}</p>}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <Link
+                href={`/account/returns/${submittedReturn._id}`}
+                onClick={onClose}
+                className="inline-flex h-11 items-center justify-center rounded-xl bg-[#0755E9] px-5 text-sm font-bold text-white transition hover:bg-[#0645C4]"
+              >
+                Track Return
+              </Link>
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-5 text-sm font-bold text-[#101828] transition hover:bg-[#F8FAFC]"
+              >
+                Done
+              </button>
+            </div>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4 p-5 sm:p-6">
@@ -282,6 +313,37 @@ export default function OrderReturnModal({
                   );
                 })}
               </div>
+            </div>
+
+            <div>
+              <label htmlFor="return-images" className="mb-1.5 block text-xs font-bold text-[#101828]">
+                Photos <span className="font-normal text-[#64748B]">(Optional · up to 7 images)</span>
+              </label>
+              <input
+                id="return-images"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                disabled={submitting}
+                onChange={(event) => {
+                  const files = Array.from(event.target.files || []);
+                  if (files.length > 7) {
+                    setError("Choose up to 7 images.");
+                    event.target.value = "";
+                    return;
+                  }
+                  const oversized = files.some((file) => file.size > 5 * 1024 * 1024);
+                  if (oversized) {
+                    setError("Each image must be 5 MB or smaller.");
+                    event.target.value = "";
+                    return;
+                  }
+                  setError("");
+                  setSelectedImages(files);
+                }}
+                className="block w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs text-[#64748B] file:mr-3 file:rounded-lg file:border-0 file:bg-[#EFF6FF] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#0755E9]"
+              />
+              {selectedImages.length > 0 && <p className="mt-1 text-[11px] text-[#64748B]">{selectedImages.length} image{selectedImages.length === 1 ? "" : "s"} selected · {selectedImages.map((file) => file.name).join(", ")}</p>}
             </div>
 
             <div>

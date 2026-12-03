@@ -187,6 +187,14 @@ export const getAllProducts = async (filters = {}) => {
   if (filters.inStock === true || filters.inStock === "true") query.totalStock = { $gt: 0 };
   if (filters.inStock === false || filters.inStock === "false") query.totalStock = 0;
 
+  if (filters.minRating !== undefined) {
+    const minRating = Number(filters.minRating);
+    if (!Number.isFinite(minRating) || minRating < 0 || minRating > 5) {
+      throw createError("Minimum rating must be between 0 and 5");
+    }
+    query["ratings.average"] = { $gte: minRating };
+  }
+
   if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
     query.basePrice = {};
 

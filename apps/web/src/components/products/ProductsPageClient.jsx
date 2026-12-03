@@ -134,6 +134,8 @@ function ProductsListingContent({ categoryId = "" }) {
   const [brand, setBrand] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
+  const [minRating, setMinRating] = useState("");
+  const [inStock, setInStock] = useState("");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("newest");
   const [isFeatured, setIsFeatured] = useState(false);
@@ -187,6 +189,8 @@ function ProductsListingContent({ categoryId = "" }) {
       const urlBrand = params.get("brand") || "";
       const urlMinPrice = params.get("minPrice") || "";
       const urlMaxPrice = params.get("maxPrice") || "";
+      const urlMinRating = params.get("minRating") || "";
+      const urlInStock = params.get("inStock") || "";
       const urlSort = params.get("sort") || "newest";
       const urlFeatured = params.get("isFeatured") === "true";
       const urlNewArrival = params.get("isNewArrival") === "true";
@@ -213,6 +217,8 @@ function ProductsListingContent({ categoryId = "" }) {
       setBrand(urlBrand);
       setMinPrice(urlMinPrice);
       setMaxPrice(urlMaxPrice);
+      setMinRating(["2", "3", "4"].includes(urlMinRating) ? urlMinRating : "");
+      setInStock(["true", "false"].includes(urlInStock) ? urlInStock : "");
       setSearch(urlSearch);
       setSort(ALLOWED_SORTS.has(urlSort) ? urlSort : "newest");
       setIsFeatured(urlFeatured);
@@ -250,6 +256,8 @@ function ProductsListingContent({ categoryId = "" }) {
         brand,
         minPrice,
         maxPrice,
+        minRating,
+        inStock,
         search,
         sort,
         isFeatured,
@@ -274,6 +282,12 @@ function ProductsListingContent({ categoryId = "" }) {
       }
       if (nextState.maxPrice !== "") {
         params.set("maxPrice", String(nextState.maxPrice));
+      }
+      if (nextState.minRating !== "") {
+        params.set("minRating", String(nextState.minRating));
+      }
+      if (nextState.inStock !== "") {
+        params.set("inStock", String(nextState.inStock));
       }
       if (nextState.search && String(nextState.search).trim()) {
         params.set("search", String(nextState.search).trim());
@@ -304,6 +318,8 @@ function ProductsListingContent({ categoryId = "" }) {
       brand,
       minPrice,
       maxPrice,
+      minRating,
+      inStock,
       search,
       sort,
       isFeatured,
@@ -372,6 +388,8 @@ function ProductsListingContent({ categoryId = "" }) {
       if (brand) params.brand = brand;
       if (minPrice !== "") params.minPrice = minPrice;
       if (maxPrice !== "") params.maxPrice = maxPrice;
+      if (minRating !== "") params.minRating = minRating;
+      if (inStock !== "") params.inStock = inStock;
       if (search.trim()) params.search = search.trim();
       if (isFeatured) params.isFeatured = true;
       if (isNewArrival) params.isNewArrival = true;
@@ -414,6 +432,8 @@ function ProductsListingContent({ categoryId = "" }) {
     brand,
     minPrice,
     maxPrice,
+    minRating,
+    inStock,
     search,
     isFeatured,
     isNewArrival,
@@ -453,6 +473,8 @@ function ProductsListingContent({ categoryId = "" }) {
     brand: nextBrand,
     minPrice: nextMinPrice,
     maxPrice: nextMaxPrice,
+    minRating: nextMinRating,
+    inStock: nextInStock,
   }) => {
     const nextSub = nextCategory !== category ? "" : subCategory;
     if (nextCategory !== category) {
@@ -462,6 +484,8 @@ function ProductsListingContent({ categoryId = "" }) {
     setBrand(nextBrand || "");
     setMinPrice(nextMinPrice || "");
     setMaxPrice(nextMaxPrice || "");
+    setMinRating(nextMinRating || "");
+    setInStock(nextInStock || "");
     setPage(1);
     syncBrowserUrl({
       category: nextCategory || "",
@@ -469,6 +493,8 @@ function ProductsListingContent({ categoryId = "" }) {
       brand: nextBrand || "",
       minPrice: nextMinPrice || "",
       maxPrice: nextMaxPrice || "",
+      minRating: nextMinRating || "",
+      inStock: nextInStock || "",
       page: 1,
     });
   };
@@ -493,6 +519,8 @@ function ProductsListingContent({ categoryId = "" }) {
     setBrand("");
     setMinPrice("");
     setMaxPrice("");
+    setMinRating("");
+    setInStock("");
     setSearch("");
     setIsFeatured(false);
     setIsNewArrival(false);
@@ -504,6 +532,8 @@ function ProductsListingContent({ categoryId = "" }) {
       brand: "",
       minPrice: "",
       maxPrice: "",
+      minRating: "",
+      inStock: "",
       search: "",
       sort: "newest",
       isFeatured: false,
@@ -614,8 +644,10 @@ function ProductsListingContent({ categoryId = "" }) {
     if (category) count += 1;
     if (brand) count += 1;
     if (minPrice !== "" || maxPrice !== "") count += 1;
+    if (minRating !== "") count += 1;
+    if (inStock !== "") count += 1;
     return count;
-  }, [category, brand, minPrice, maxPrice]);
+  }, [category, brand, minPrice, maxPrice, minRating, inStock]);
 
   const activeChips = useMemo(() => {
     const chips = [];
@@ -681,6 +713,30 @@ function ProductsListingContent({ categoryId = "" }) {
       });
     }
 
+    if (minRating) {
+      chips.push({
+        key: "rating",
+        label: `${minRating}+ stars`,
+        onRemove: () => {
+          setMinRating("");
+          setPage(1);
+          syncBrowserUrl({ minRating: "", page: 1 });
+        },
+      });
+    }
+
+    if (inStock !== "") {
+      chips.push({
+        key: "availability",
+        label: inStock === "true" ? "In stock" : "Out of stock",
+        onRemove: () => {
+          setInStock("");
+          setPage(1);
+          syncBrowserUrl({ inStock: "", page: 1 });
+        },
+      });
+    }
+
     if (isFeatured) {
       chips.push({
         key: "featured",
@@ -713,6 +769,8 @@ function ProductsListingContent({ categoryId = "" }) {
     brand,
     minPrice,
     maxPrice,
+    minRating,
+    inStock,
     isFeatured,
     isNewArrival,
     handleClearSearch,
@@ -845,6 +903,8 @@ function ProductsListingContent({ categoryId = "" }) {
                   brand={brand}
                   minPrice={minPrice}
                   maxPrice={maxPrice}
+                  minRating={minRating}
+                  inStock={inStock}
                   onApply={handleApplyFilters}
                   onClear={handleClearAllFilters}
                   showFilters={showFilters}

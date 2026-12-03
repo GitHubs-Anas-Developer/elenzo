@@ -28,6 +28,7 @@ import MiniCartDrawer from "@/components/cart/MiniCartDrawer";
 import orderService from "@/services/orderService";
 import addressService from "@/services/addressService";
 import notificationService from "@/services/notificationService";
+import { hasTrackingInfo } from "@/components/orders/shipmentTrackingUtils";
 import {
   fetchWishlist,
   removeFromWishlist,
@@ -58,7 +59,7 @@ const getStatusBadgeClass = (status) => {
   if (["cancelled", "failed", "refunded"].includes(value)) {
     return "border-red-200 bg-red-50 text-red-700";
   }
-  if (["shipped", "processing"].includes(value)) {
+  if (["shipped", "processing", "packed", "ready to ship"].includes(value)) {
     return "border-[#0755E9]/25 bg-[#EFF6FF] text-[#0755E9]";
   }
   return "border-amber-200 bg-amber-50 text-amber-700";
@@ -399,7 +400,7 @@ function AccountOverviewContent() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-                          {order.shipment?.shipmentId && (
+                          {hasTrackingInfo(order.shipment) && (
                             <Link
                               href={`/account/orders/${orderId}/tracking`}
                               className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#0755E9] bg-[#EFF6FF] px-3 text-xs font-bold text-[#0755E9] transition hover:bg-[#0755E9] hover:text-white"

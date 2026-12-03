@@ -6,6 +6,11 @@ import {
   inspectReturnProduct,
   restoreReturnStock,
   processReturnRefund,
+  getAdminReturnById,
+  getCustomerReturns,
+  getCustomerReturnById,
+  addReturnImages,
+  updateReturnShipment,
 } from "../services/return.service.js";
 
 export const createReturnRequest = async (req, res, next) => {
@@ -38,6 +43,79 @@ export const getAdminReturnsList = async (req, res, next) => {
   }
 };
 
+export const getAdminReturnDetails = async (req, res, next) => {
+  try {
+    const returnRequest = await getAdminReturnById(req.params.id);
+    return res.status(200).json({
+      success: true,
+      message: "Return details fetched successfully",
+      data: { return: returnRequest },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getCustomerReturnsList = async (req, res, next) => {
+  try {
+    const result = await getCustomerReturns(req.user._id, req.query);
+    return res.status(200).json({
+      success: true,
+      message: "Your return requests fetched successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getCustomerReturnDetails = async (req, res, next) => {
+  try {
+    const returnRequest = await getCustomerReturnById(req.user._id, req.params.id);
+    return res.status(200).json({
+      success: true,
+      message: "Return details fetched successfully",
+      data: { return: returnRequest },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const addCustomerReturnImages = async (req, res, next) => {
+  try {
+    const returnRequest = await addReturnImages(
+      req.user._id,
+      req.params.id,
+      req.files || [],
+    );
+    return res.status(200).json({
+      success: true,
+      message: "Return images uploaded successfully",
+      data: { return: returnRequest },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateCustomerReturnShipment = async (req, res, next) => {
+  try {
+    const returnRequest = await updateReturnShipment(
+      req.user._id,
+      req.params.id,
+      req.body,
+    );
+    return res.status(200).json({
+      success: true,
+      message: "Return shipment details saved successfully",
+      data: { return: returnRequest },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const reviewReturnRequestController = async (req, res, next) => {
   try {
     const updatedReturn = await reviewReturnRequest(
@@ -60,7 +138,11 @@ export const reviewReturnRequestController = async (req, res, next) => {
 
 export const markReturnProductReceivedController = async (req, res, next) => {
   try {
-    const updatedReturn = await markReturnProductReceived(req.params.id);
+    const updatedReturn = await markReturnProductReceived(
+      req.params.id,
+      req.user._id,
+      req.body,
+    );
 
     return res.status(200).json({
       success: true,

@@ -7,12 +7,12 @@ const ADMIN_COLORS = {
   primaryHover: "#0645C4",
   primaryActive: "#0539A3",
   primaryLight: "#EFF6FF",
-  page: "#F8FAFC",
+  page: "#F4F7FB",
   surface: "#FFFFFF",
   text: "#101828",
   textSecondary: "#64748B",
-  border: "#E2E8F0",
-  borderHover: "#CBD5E1",
+  border: "#E4EAF2",
+  borderHover: "#C9D3E0",
 };
 
 const ADMIN_FOCUS_SHADOW = "0 0 0 3px rgba(7, 85, 233, 0.16)";
@@ -62,29 +62,31 @@ const ELENZO_ADMIN_THEME = {
       itemColor: "#475569",
       itemBorderRadius: 10,
       itemMarginInline: 8,
-      itemHeight: 40,
+      itemMarginBlock: 3,
+      itemHeight: 42,
       groupTitleColor: "#94A3B8",
-      groupTitleFontSize: 11,
+      groupTitleFontSize: 10,
     },
     Card: {
       borderRadiusLG: 14,
       headerBg: ADMIN_COLORS.surface,
-      paddingLG: 20,
+      paddingLG: 22,
     },
     Table: {
-      headerBg: ADMIN_COLORS.page,
+      headerBg: "#F7F9FC",
       headerColor: "#475569",
       headerSplitColor: "transparent",
       rowHoverBg: ADMIN_COLORS.page,
       borderColor: ADMIN_COLORS.border,
-      cellPaddingBlock: 13,
-      cellPaddingInline: 14,
+      cellPaddingBlock: 14,
+      cellPaddingInline: 16,
     },
     Button: {
       primaryShadow: "0 2px 6px rgba(7, 85, 233, 0.18)",
       defaultBorderColor: ADMIN_COLORS.border,
       defaultColor: ADMIN_COLORS.text,
       fontWeight: 600,
+      borderRadius: 9,
     },
     Input: {
       hoverBorderColor: ADMIN_COLORS.borderHover,
@@ -112,6 +114,15 @@ const ELENZO_ADMIN_THEME = {
     },
     Tag: {
       borderRadiusSM: 9999,
+    },
+    Modal: {
+      borderRadiusLG: 16,
+      titleFontSize: 16,
+    },
+    Form: {
+      itemMarginBottom: 18,
+      labelColor: "#475569",
+      labelFontSize: 12,
     },
   },
 };

@@ -34,7 +34,7 @@ test("ORDER_CANCELLATION_REASONS and canCancelOrder enforce cancellation rules",
   assert.equal(
     canCancelOrder({
       orderStatus: "Confirmed",
-      shipment: { currentStatus: "NEW", shipmentId: "SHP123" },
+      shipment: { currentStatus: "NEW" },
     }),
     true,
   );

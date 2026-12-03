@@ -6,25 +6,40 @@ const adminReturnService = {
     return response.data;
   },
 
-  reviewReturn: async (returnId, { decision, adminNote = "" }) => {
+  getReturn: async (returnId) => {
+    const response = await axiosInstance.get(`/returns/admin/${returnId}`);
+    return response.data;
+  },
+
+  reviewReturn: async (
+    returnId,
+    { decision, status, adminNote = "", returnInstructions = "" },
+  ) => {
     const response = await axiosInstance.patch(
       `/returns/admin/${returnId}/review`,
-      { decision, adminNote },
+      { status: status || decision, adminNote, returnInstructions },
     );
     return response.data;
   },
 
-  markReceived: async (returnId) => {
-    const response = await axiosInstance.patch(
-      `/returns/admin/${returnId}/received`,
-    );
+  markReceived: async (returnId, parcelNote = "") => {
+    const response = await axiosInstance.patch(`/returns/admin/${returnId}/received`, {
+      parcelNote,
+    });
     return response.data;
   },
 
-  inspectReturn: async (returnId, { inspectionStatus, adminNote = "" }) => {
+  inspectReturn: async (
+    returnId,
+    { inspectionStatus, status, adminNote = "", restockEligible = false },
+  ) => {
     const response = await axiosInstance.patch(
       `/returns/admin/${returnId}/inspect`,
-      { inspectionStatus, adminNote },
+      {
+        status: status || (inspectionStatus === "Passed" ? "InspectionPassed" : inspectionStatus === "Failed" ? "InspectionFailed" : inspectionStatus),
+        adminNote,
+        restockEligible,
+      },
     );
     return response.data;
   },
@@ -41,6 +56,13 @@ const adminReturnService = {
       `/returns/admin/${returnId}/refund`,
       payload,
     );
+    return response.data;
+  },
+
+  syncRefund: async (returnId) => {
+    const response = await axiosInstance.post("/payments/admin/return-refund/sync", {
+      returnId,
+    });
     return response.data;
   },
 };

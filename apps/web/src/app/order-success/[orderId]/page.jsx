@@ -30,6 +30,7 @@ import {
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import orderService from "@/services/orderService";
 import OrderDetailsSkeleton from "@/components/loading/skeletons/OrderDetailsSkeleton";
+import { hasTrackingInfo } from "@/components/orders/shipmentTrackingUtils";
 
 /* ---------------------------------
    Helpers
@@ -695,7 +696,7 @@ function OrderSuccessContent() {
           variants={itemVariants}
           className="flex flex-col justify-center gap-3 pt-2 sm:flex-row sm:flex-wrap"
         >
-          {!isCancelled && order.shipment?.shipmentId && (
+          {!isCancelled && hasTrackingInfo(order.shipment) && (
             <Link
               href={`/account/orders/${order._id}/tracking`}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0755E9] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0645C4]"

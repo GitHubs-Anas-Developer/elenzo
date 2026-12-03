@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import {
   ArrowLeft,
   ArrowRight,
+  CalendarDays,
   Truck,
   MapPin,
   House,
@@ -17,7 +18,6 @@ import {
   RefreshCw,
   ExternalLink,
   ShieldCheck,
-  MapPinned,
   Package,
   AlertCircle,
   Copy,
@@ -48,7 +48,8 @@ import {
 } from "@/components/orders/orderTimelineUtils";
 import {
   getValidAwb,
-  SHIPROCKET_TRACKING_URL,
+  hasTrackingInfo,
+  resolveShipmentTrackingUrl,
 } from "@/components/orders/shipmentTrackingUtils";
 
 function ShipmentDetailTile({ icon: Icon, label, value, copyable = false }) {
@@ -266,16 +267,14 @@ function TrackingContent() {
     );
   }
 
-  const hasShipmentTracking = Boolean(
-    effectiveShipment?.shipmentId || effectiveShipment?.awbCode
-  );
+  const hasShipmentTracking = hasTrackingInfo(effectiveShipment);
   const trackingUnavailableYet =
     !tracking &&
     !hasShipmentTracking &&
     Boolean(orderDetails);
 
   const isDelivered =
-    timeline?.activeStageIndex === 7 ||
+    timeline?.activeStageIndex === 9 ||
     String(effectiveOrderStatus).toLowerCase() === "delivered" ||
     String(effectiveShipment?.currentStatus || "").toUpperCase() ===
       "DELIVERED";
@@ -283,6 +282,7 @@ function TrackingContent() {
   const address = orderDetails?.shippingAddress || null;
   const trackingHistory = timeline?.chronologicalTrackingHistory || [];
   const validAwb = getValidAwb(effectiveShipment?.awbCode);
+  const resolvedTrackingUrl = resolveShipmentTrackingUrl(effectiveShipment);
   const supportSubject = encodeURIComponent(
     `${BRAND_NAME} Tracking Support - #${effectiveOrderNumber}`
   );
@@ -336,8 +336,8 @@ function TrackingContent() {
           </h1>
 
           <p className="mt-1 text-sm text-[#64748B]">
-            Real-time courier milestones and shipment progress for Order #
-            {effectiveOrderNumber}.
+            Manual shipping updates recorded by our team for Order #
+            {effectiveOrderNumber} after checking the Shiprocket dashboard.
           </p>
         </div>
 
@@ -408,8 +408,8 @@ function TrackingContent() {
                 : isDelivered
                   ? "Your package has been delivered to your shipping address."
                   : trackingUnavailableYet
-                    ? "Your order is confirmed in our system and waiting for courier pickup assignment."
-                    : "Your package is progressing through the courier network."}
+                  ? "Shipment details will be available after dispatch. Our team will add them after booking the shipment in the Shiprocket dashboard."
+                    : "Our team records shipment progress here after checking the Shiprocket dashboard."}
             </p>
           </div>
 
@@ -450,7 +450,7 @@ function TrackingContent() {
                   ? `Delivered ${formatDateShort(
                       effectiveShipment?.deliveredAt || orderDetails?.deliveredAt
                     )}`
-                  : "Awaiting courier update"}
+                  : "Awaiting manual update"}
             </p>
           </div>
         </div>
@@ -465,11 +465,11 @@ function TrackingContent() {
             </div>
             <div>
               <h3 className="text-sm font-extrabold text-[#082B70]">
-                Courier tracking details are not assigned yet
+                Shipment details are not available yet
               </h3>
               <p className="mt-1 text-xs leading-5 text-[#101828]/80">
                 {trackingError ||
-                  "Once a courier partner picks up your package and issues an AWB number, live scans and courier tracking links will appear here automatically."}
+                  "Shipment details will be available after dispatch. Our team records updates here after checking the Shiprocket dashboard. A courier tracking link appears only when a valid URL has been entered."}
               </p>
             </div>
           </div>
@@ -546,7 +546,7 @@ function TrackingContent() {
                   Tracking History
                 </h2>
                 <p className="mt-0.5 text-xs text-[#64748B]">
-                  Chronological shipment scan activity (earliest to latest)
+                  Manually recorded shipping updates (oldest to newest)
                 </p>
               </div>
             </div>
@@ -613,11 +613,11 @@ function TrackingContent() {
               <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-8 text-center">
                 <Clock3 size={28} className="mx-auto text-[#64748B]/40" />
                 <p className="mt-3 text-sm font-bold text-[#101828]">
-                  No courier scan events yet
+                  No manual status updates yet
                 </p>
                 <p className="mt-1 text-xs text-[#64748B]">
-                  Carrier scan updates with timestamps and hubs will appear here
-                  in chronological order.
+                  Our team will add a dated status update here after checking the
+                  latest milestone in the Shiprocket dashboard.
                 </p>
               </div>
             )}
@@ -632,17 +632,23 @@ function TrackingContent() {
               Shipment Information
             </h2>
             <p className="mt-0.5 text-xs text-[#64748B]">
-              Verified courier and consignment identifiers
+              Shipping details entered by our team
             </p>
 
             <div className="mt-4 space-y-3">
-              {(effectiveShipment?.courierName || effectiveShipment?.provider) && (
+              {effectiveShipment?.provider && (
+                <ShipmentDetailTile
+                  icon={Truck}
+                  label="Shipping Provider"
+                  value="Shiprocket"
+                />
+              )}
+
+              {effectiveShipment?.courierName && (
                 <ShipmentDetailTile
                   icon={Truck}
                   label="Courier Partner"
-                  value={
-                    effectiveShipment.courierName || effectiveShipment.provider
-                  }
+                  value={effectiveShipment.courierName}
                 />
               )}
 
@@ -655,12 +661,19 @@ function TrackingContent() {
                 />
               )}
 
-              {effectiveShipment?.shipmentId && (
+              {effectiveShipment?.shippedAt && (
                 <ShipmentDetailTile
-                  icon={MapPinned}
-                  label="Shipment ID"
-                  value={effectiveShipment.shipmentId}
-                  copyable
+                  icon={CalendarDays}
+                  label="Shipping Date"
+                  value={formatDateShort(effectiveShipment.shippedAt)}
+                />
+              )}
+
+              {effectiveShipment?.estimatedDeliveryDate && (
+                <ShipmentDetailTile
+                  icon={Clock3}
+                  label="Estimated Delivery"
+                  value={formatDateShort(effectiveShipment.estimatedDeliveryDate)}
                 />
               )}
 
@@ -687,24 +700,21 @@ function TrackingContent() {
                 </div>
               )}
 
-              {!effectiveShipment?.courierName &&
-                !effectiveShipment?.provider &&
-                !effectiveShipment?.awbCode &&
-                !effectiveShipment?.shipmentId && (
+              {!hasShipmentTracking && (
                   <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-xs leading-5 text-[#64748B]">
-                    Courier details will appear once this order is dispatched.
+                    Shipment details will be available after dispatch.
                   </div>
                 )}
             </div>
 
-            {validAwb && (
+            {resolvedTrackingUrl && (
               <a
-                href={SHIPROCKET_TRACKING_URL}
+                href={resolvedTrackingUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0755E9] px-4 text-xs font-bold text-white transition hover:bg-[#0645C4]"
               >
-                Track on Shiprocket
+                Track on Courier Site
                 <ExternalLink size={14} />
               </a>
             )}

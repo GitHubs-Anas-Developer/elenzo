@@ -49,6 +49,12 @@ import {
   resolveOrderTimeline,
 } from "@/components/orders/orderTimelineUtils";
 import {
+  getValidAwb,
+  hasShipmentSummary,
+  hasTrackingInfo,
+  resolveShipmentTrackingUrl,
+} from "@/components/orders/shipmentTrackingUtils";
+import {
   clearCancelError,
   clearSelectedOrder,
   selectCancellingOrderId,
@@ -178,6 +184,7 @@ function OrderDetailsContent() {
 
   const [refreshing, setRefreshing] = useState(false);
   const [copiedOrderNumber, setCopiedOrderNumber] = useState(false);
+  const [copiedAwb, setCopiedAwb] = useState(false);
 
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showReturnModal, setShowReturnModal] = useState(false);
@@ -230,6 +237,17 @@ function OrderDetailsContent() {
       setTimeout(() => setCopiedOrderNumber(false), 1800);
     } catch {
       toast.error("Unable to copy order number.");
+    }
+  };
+
+  const handleCopyAwb = async (value) => {
+    try {
+      await navigator.clipboard.writeText(String(value));
+      setCopiedAwb(true);
+      toast.success("AWB number copied.");
+      setTimeout(() => setCopiedAwb(false), 1800);
+    } catch {
+      toast.error("Unable to copy AWB number.");
     }
   };
 
@@ -304,9 +322,12 @@ function OrderDetailsContent() {
   );
   const address = order.shippingAddress || {};
   const shipment = order.shipment || {};
-  const hasShipmentTracking = Boolean(
-    shipment?.shipmentId || shipment?.awbCode
-  );
+  const validAwb = getValidAwb(shipment.awbCode);
+  const resolvedTrackingUrl = resolveShipmentTrackingUrl(shipment);
+  const hasShipmentTracking = hasTrackingInfo(shipment);
+  const showShipmentCard =
+    hasShipmentSummary(shipment) ||
+    order.orderStatus !== "Cancelled";
 
   const isCOD = String(order.paymentMethod || "").toUpperCase() === "COD";
   const paymentStatusLower = String(order.paymentStatus || "").toLowerCase();
@@ -439,6 +460,12 @@ function OrderDetailsContent() {
               </p>
             </div>
           </div>
+          <Link
+            href={`/account/returns/${submittedReturn._id}`}
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
+          >
+            Track return <ArrowRight size={13} />
+          </Link>
         </section>
       )}
 
@@ -710,7 +737,7 @@ function OrderDetailsContent() {
                       href={`/account/orders/${order._id}/tracking`}
                       className="inline-flex items-center gap-1 text-xs font-bold text-[#0755E9] hover:underline"
                     >
-                      Live Tracking
+                      Shipping Updates
                       <ArrowRight size={13} />
                     </Link>
                   )}
@@ -940,10 +967,7 @@ function OrderDetailsContent() {
           </InfoCard>
 
           {/* Shipment Snapshot */}
-          {(hasShipmentTracking ||
-            shipment?.courierName ||
-            shipment?.estimatedDeliveryDate ||
-            shipment?.trackingUrl) && (
+          {showShipmentCard && (
             <InfoCard>
               <SectionHeading
                 icon={Truck}
@@ -951,42 +975,80 @@ function OrderDetailsContent() {
                 subtitle="Courier and tracking details"
               />
 
-              <div className="space-y-3">
-                {(shipment.courierName || shipment.provider) && (
-                  <InfoRow
-                    label="Courier"
-                    value={shipment.courierName || shipment.provider}
-                  />
-                )}
-                {shipment.shipmentId && (
-                  <InfoRow
-                    label="Shipment ID"
-                    value={shipment.shipmentId}
-                    valueClass="break-all"
-                  />
-                )}
-                {shipment.awbCode && (
-                  <InfoRow
-                    label="AWB Number"
-                    value={shipment.awbCode}
-                    valueClass="break-all"
-                  />
-                )}
-                {shipment.currentStatus && (
-                  <div className="flex items-center justify-between gap-4 text-sm">
-                    <span className="text-[#64748B]">Shipment status</span>
-                    <StatusPill status={shipment.currentStatus}>
-                      {formatLabelText(shipment.currentStatus)}
-                    </StatusPill>
-                  </div>
-                )}
-                {shipment.estimatedDeliveryDate && (
-                  <InfoRow
-                    label="Estimated delivery"
-                    value={formatDateShort(shipment.estimatedDeliveryDate)}
-                  />
-                )}
-              </div>
+              {hasShipmentSummary(shipment) ? (
+                <div className="space-y-3">
+                  <InfoRow label="Shipping provider" value="Shiprocket" />
+                  {shipment.courierName && (
+                    <InfoRow
+                      label="Courier"
+                      value={shipment.courierName}
+                    />
+                  )}
+                  {validAwb && (
+                    <div className="flex items-start justify-between gap-4 text-sm">
+                      <span className="text-[#64748B]">AWB Number</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="break-all font-mono font-semibold text-[#101828]">
+                          {validAwb}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyAwb(validAwb)}
+                          aria-label="Copy AWB number"
+                          className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-1 text-[#64748B] transition hover:border-[#0755E9]/40 hover:text-[#0755E9]"
+                        >
+                          {copiedAwb ? (
+                            <Check size={12} className="text-emerald-600" />
+                          ) : (
+                            <Copy size={12} />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {shipment.currentStatus && (
+                    <div className="flex items-center justify-between gap-4 text-sm">
+                      <span className="text-[#64748B]">Shipment status</span>
+                      <StatusPill status={shipment.currentStatus}>
+                        {formatLabelText(shipment.currentStatus)}
+                      </StatusPill>
+                    </div>
+                  )}
+                  {shipment.lastLocation && (
+                    <InfoRow
+                      label="Last location"
+                      value={shipment.lastLocation}
+                    />
+                  )}
+                  {shipment.estimatedDeliveryDate && (
+                    <InfoRow
+                      label="Estimated delivery"
+                      value={formatDateShort(shipment.estimatedDeliveryDate)}
+                    />
+                  )}
+                  {shipment.shippedAt && (
+                    <InfoRow
+                      label="Shipping date"
+                      value={formatDateShort(shipment.shippedAt)}
+                    />
+                  )}
+                  {(shipment.deliveredAt || order.deliveredAt) && (
+                    <InfoRow
+                      label="Delivered on"
+                      value={formatDateShort(
+                        shipment.deliveredAt || order.deliveredAt
+                      )}
+                      valueClass="text-emerald-700"
+                    />
+                  )}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-[#0755E9]/15 bg-[#EFF6FF]/60 p-3.5 text-xs leading-5 text-[#082B70]">
+                  Shipment details will be available after dispatch. Our team will
+                  enter the courier and AWB information after booking it in the
+                  Shiprocket dashboard.
+                </div>
+              )}
 
               <div className="mt-5 space-y-2.5">
                 {hasShipmentTracking && (
@@ -999,9 +1061,9 @@ function OrderDetailsContent() {
                   </Link>
                 )}
 
-                {shipment.trackingUrl && (
+                {resolvedTrackingUrl && (
                   <a
-                    href={shipment.trackingUrl}
+                    href={resolvedTrackingUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#0755E9]/25 bg-[#EFF6FF] px-4 text-xs font-bold text-[#0755E9] transition hover:bg-[#0755E9] hover:text-white"

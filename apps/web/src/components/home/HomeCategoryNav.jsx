@@ -42,21 +42,21 @@ export default function HomeCategoryNav() {
     <nav
       aria-label="Shop categories"
       aria-busy={loading}
-      className="w-full border-b border-[#E2E8F0] bg-white"
+      className="w-full border-b border-[#e9eef5] bg-white"
     >
-      <div className="flex w-full items-center gap-3 py-3 pl-4 pr-4 sm:pl-6 sm:pr-6 lg:pl-16 lg:pr-6">
+      <div className="mx-auto flex w-full max-w-[1536px] items-center gap-3 px-3 py-3 sm:px-6 lg:px-8">
         {/* Scrollable Category Strip */}
         <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overscroll-x-contain py-1 scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <Link
             href="/products"
-            className="inline-flex h-9 shrink-0 items-center rounded-full border border-[#D7E7FF] bg-[#EFF6FF] px-4 text-sm font-medium text-[#0755E9] transition-colors duration-150 hover:bg-[#E4EFFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0755E9]/30"
+            className="inline-flex h-9 shrink-0 items-center rounded-full bg-[#0755E9] px-4 text-xs font-bold text-white transition-colors duration-150 hover:bg-[#082B70] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0755E9]/30 sm:text-sm"
           >
             All Gadgets
           </Link>
 
           <Link
             href="/products?isNewArrival=true&sort=newest"
-            className="inline-flex h-9 shrink-0 items-center rounded-full px-4 text-sm font-medium text-[#344054] transition-colors duration-150 hover:bg-[#F8FAFC] hover:text-[#0755E9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0755E9]/30"
+            className="inline-flex h-9 shrink-0 items-center rounded-full px-4 text-xs font-semibold text-[#475467] transition-colors duration-150 hover:bg-[#f3f7fd] hover:text-[#0755E9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0755E9]/30 sm:text-sm"
           >
             New Arrivals
           </Link>
@@ -79,7 +79,7 @@ export default function HomeCategoryNav() {
               <Link
                 key={category._id}
                 href={`/products?category=${category._id}`}
-                className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium text-[#344054] transition-colors duration-150 hover:bg-[#F8FAFC] hover:text-[#0755E9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0755E9]/30"
+                className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-xs font-semibold text-[#475467] transition-colors duration-150 hover:bg-[#f3f7fd] hover:text-[#0755E9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0755E9]/30 sm:text-sm"
               >
                 {category.name}
               </Link>
@@ -90,7 +90,7 @@ export default function HomeCategoryNav() {
         {/* Desktop View All Categories */}
         <Link
           href="/categories"
-          className="hidden h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-4 text-sm font-medium text-[#344054] transition-colors duration-150 hover:border-[#D7E7FF] hover:bg-[#EFF6FF] hover:text-[#0755E9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0755E9]/30 md:inline-flex"
+          className="hidden h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-[#e1e8f2] bg-white px-4 text-xs font-bold text-[#344054] transition-colors duration-150 hover:border-[#D7E7FF] hover:bg-[#EFF6FF] hover:text-[#0755E9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0755E9]/30 md:inline-flex sm:text-sm"
         >
           All Categories
         </Link>

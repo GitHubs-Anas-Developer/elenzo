@@ -12,29 +12,9 @@ import {
   updateShipmentTracking,
 } from "../services/order.service.js";
 
-import sendEmail from "../services/email.service.js";
-import orderConfirmationTemplate from "../templates/emails/order-confirmation.template.js";
-
 export const placeOrder = async (req, res, next) => {
   try {
     const order = await createOrder(req.user._id, req.validatedData.body);
-
-    // Send order confirmation email
-    try {
-      await sendEmail({
-        to: order.email,
-        subject: `Order Confirmed - ${order.orderNumber}`,
-        html: orderConfirmationTemplate({
-          customerName: order.customerName,
-          orderNumber: order.orderNumber,
-          items: order.items,
-          totalAmount: order.totalAmount,
-        }),
-        text: `Your ELENZO order ${order.orderNumber} has been confirmed.`,
-      });
-    } catch (emailError) {
-      console.error("Order confirmation email failed:", emailError.message);
-    }
 
     return res.status(201).json({
       success: true,
@@ -135,7 +115,6 @@ export const fetchAllOrders = async (req, res, next) => {
 
 export const changeOrderStatus = async (req, res, next) => {
   try {
-    console.log("CHANGE ORDER STATUS CONTROLLER CALLED");
 
     const order = await updateOrderStatus(
       req.validatedData.params.orderId,
@@ -189,8 +168,6 @@ export const fetchAdminOrderById = async (req, res, next) => {
 
 export const fetchUserOrderTracking = async (req, res, next) => {
   try {
-    console.log("TRACKING ORDER ID:", req.validatedData.params.orderId);
-    console.log("LOGGED IN USER ID:", req.user._id);
 
     const tracking = await getUserOrderTracking(
       req.validatedData.params.orderId,

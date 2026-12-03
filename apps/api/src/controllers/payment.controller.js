@@ -4,6 +4,7 @@ import {
   handleRazorpayWebhook,
   refundPayment,
   syncOrderCancellationRefund,
+  syncReturnRefund as syncReturnRefundService,
   getAdminOrderPaymentDetails,
   getAdminPaymentsList,
   getAdminRefundsList,
@@ -106,6 +107,22 @@ export const syncOrderRefund = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "Refund status synchronized with payment gateway",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const syncReturnRefund = async (req, res, next) => {
+  try {
+    const { returnId } = req.validatedData.body;
+    const result = await syncReturnRefundService(returnId, {
+      adminId: req.user._id,
+    });
+    res.status(200).json({
+      success: true,
+      message: "Return refund status synchronized with Razorpay",
       data: result,
     });
   } catch (error) {

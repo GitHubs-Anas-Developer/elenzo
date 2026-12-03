@@ -136,7 +136,7 @@ export const PRIVACY_POLICY_SECTIONS = [
     number: "11",
     title: "Third-Party Services",
     paragraphs: [
-      "Depending on the features you use, our platform integrates with external infrastructure and service partners including Razorpay (online payments and refunds), Google OAuth (optional sign-in), Shiprocket and courier partners (shipping and tracking), Cloudinary (product image/media hosting), and configured email delivery providers. Each third-party provider processes data under its own privacy practices.",
+      "Depending on the features you use, our platform integrates with external infrastructure for Razorpay payments and refunds, optional Google sign-in, product media hosting, and email delivery. ELENZO staff manually enter and maintain shipping details on each order.",
     ],
   },
   {
@@ -332,7 +332,7 @@ export const TERMS_CONDITIONS_SECTIONS = [
     number: "18",
     title: "Third-Party Services",
     paragraphs: [
-      "Checkout payments, authentication, and shipment tracking rely in part on external providers such as Razorpay, Google, Shiprocket, and courier partners, whose services remain subject to their respective terms.",
+      "Checkout payments and optional Google sign-in rely in part on external providers such as Razorpay and Google, whose services remain subject to their respective terms. Shipping status and tracking details shown on an order are entered manually by ELENZO staff. Any courier tracking link provided opens the courier's external website.",
     ],
   },
   {
@@ -509,7 +509,7 @@ export const SHIPPING_DELIVERY_SECTIONS = [
     number: "03",
     title: "Shipping Partners",
     paragraphs: [
-      "ELENZO integrates with Shiprocket as our primary logistics provider (along with supported courier partners or direct delivery options configured on an order). Assigned courier partner details become visible on Order Details and Order Tracking once the shipment is created.",
+      "ELENZO staff manage shipping manually. The courier name, tracking number, tracking URL, shipping date, estimated delivery date, and status updates appear on Order Details and Order Tracking after staff enter them. A courier tracking link is shown only when a valid URL has been entered.",
     ],
   },
   {
@@ -549,7 +549,7 @@ export const SHIPPING_DELIVERY_SECTIONS = [
     number: "08",
     title: "Tracking Information",
     paragraphs: [
-      "The Order Tracking page shows milestone stages (Order Placed, Order Confirmed, Processing, Pickup Scheduled, Shipped, In Transit, Out for Delivery, Delivered), Shipment ID, AWB / Tracking Number, courier partner name, chronological scan updates with locations/timestamps when available, and an external courier tracking link when provided.",
+      "The Order Tracking page shows order milestones, courier name, tracking number, shipping and estimated delivery dates, and manually entered shipping updates with timestamps. An external courier tracking link appears only when a valid URL has been entered.",
     ],
   },
   {

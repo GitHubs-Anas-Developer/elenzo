@@ -4,10 +4,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ImagePlus, Loader2, Save, X } from "lucide-react";
+import { ImagePlus, Loader2, Save, X } from "lucide-react";
 
 import brandService from "@/services/brandService";
 import adminProductService from "@/services/adminProductService";
+import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 
 export default function CreateBrandPage() {
   const router = useRouter();
@@ -104,24 +105,12 @@ export default function CreateBrandPage() {
 
   return (
     <div className="mx-auto w-full space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Link
-          href="/admin/brands"
-          className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
-        >
-          <ArrowLeft size={20} />
-        </Link>
-
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Create Brand
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Add a new brand to your store.
-          </p>
-        </div>
-      </div>
+      <AdminPageHeader
+        title="Create Brand"
+        subtitle="Add a new brand to your store."
+        backHref="/admin/brands"
+        backLabel="Back to Brands"
+      />
 
       {/* Form */}
       <form

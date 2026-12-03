@@ -67,6 +67,18 @@ test("ADMIN_NAV_GROUPS and resolveAdminPageMeta resolve routes and breadcrumbs",
     editProductMeta.breadcrumbs.map((b) => b.label),
     ["Dashboard", "Products", "Edit Details"],
   );
+
+  const notificationsMeta = resolveAdminPageMeta("/admin/notifications");
+  assert.equal(notificationsMeta.activeKey, "/admin/notifications");
+  assert.ok(
+    ADMIN_NAV_GROUPS.some((group) =>
+      group.items.some((item) => item.href === "/admin/notifications"),
+    ),
+  );
+  assert.equal(
+    new Set(ALL_ADMIN_NAV_ITEMS.map((item) => item.href)).size,
+    ALL_ADMIN_NAV_ITEMS.length,
+  );
 });
 
 test("Redux admin slice and thunks aggregate dashboard data, handle quick orders, and propagate errors", async () => {

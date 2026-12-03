@@ -59,7 +59,9 @@ const adminOrderService = {
   },
 
   getOrderPaymentDetails: async (orderId) => {
-    const response = await axiosInstance.get(`/payments/admin/order/${orderId}`);
+    const response = await axiosInstance.get(
+      `/payments/admin/order/${orderId}`,
+    );
     return response.data;
   },
 
@@ -82,7 +84,10 @@ const adminOrderService = {
       ...(manualRefundConfirmed !== undefined ? { manualRefundConfirmed } : {}),
     };
 
-    const response = await axiosInstance.post("/payments/admin/refund", payload);
+    const response = await axiosInstance.post(
+      "/payments/admin/refund",
+      payload,
+    );
     return response.data;
   },
 

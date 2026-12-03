@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Inter } from "next/font/google";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
@@ -16,8 +15,6 @@ import {
 
 import ProductCard from "./ProductCard";
 import ProductSkeleton from "./ProductSkeleton";
-
-const inter = Inter({ subsets: ["latin"], display: "swap" });
 
 const getWishlistId = (item) => {
   if (typeof item === "string") return item;
@@ -163,7 +160,7 @@ export default function ProductSection({
       {/* Header */}
       {catalogHeader ? (
         <div
-          className={`${inter.className} mb-5 flex min-w-0 flex-col items-start gap-4 sm:mb-6 md:flex-row md:items-end md:justify-between`}
+          className="mb-6 flex min-w-0 flex-col items-start gap-4 sm:mb-8 md:flex-row md:items-end md:justify-between"
         >
           <div className="min-w-0">
             {eyebrow && (
@@ -172,12 +169,12 @@ export default function ProductSection({
               </span>
             )}
 
-            <h2 className="mt-2 text-xl font-semibold leading-tight tracking-tight text-[#101828] sm:text-2xl">
+            <h2 className="mt-2 text-2xl font-bold leading-tight tracking-[-0.04em] text-[#101828] sm:text-3xl">
               {title}
             </h2>
 
             {subtitle && (
-              <p className="mt-1.5 max-w-2xl text-sm leading-5 text-[#64748B] sm:text-[15px] sm:leading-6">
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-[#64748B] sm:text-[15px]">
                 {subtitle}
               </p>
             )}

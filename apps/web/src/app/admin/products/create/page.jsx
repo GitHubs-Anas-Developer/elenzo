@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import { Alert, App, Button, Card, Spin, Tag } from "antd";
@@ -30,6 +29,7 @@ import ProductSpecifications from "@/components/admin/products/create/ProductSpe
 import ProductVariantsSection from "@/components/admin/products/create/ProductVariantsSection";
 import ProductStatusSection from "@/components/admin/products/create/ProductStatusSection";
 import ProductFormActions from "@/components/admin/products/create/ProductFormActions";
+import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -903,70 +903,46 @@ export default function CreateProductPage() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E2E8F0] pb-5 lg:flex-row lg:items-center">
-        <div className="min-w-0 space-y-1.5">
-          <nav
-            aria-label="Breadcrumb"
-            className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#64748B]"
-          >
-            <Link href="/admin" className="hover:text-[#0755E9]">
-              Admin
-            </Link>
-            <span>/</span>
-            <Link href="/admin/products" className="hover:text-[#0755E9]">
-              Products
-            </Link>
-            <span>/</span>
-            <span className="font-semibold text-[#101828]">Add New Product</span>
-          </nav>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="!m-0 text-xl font-extrabold tracking-tight text-[#101828] sm:text-2xl">
-              Add New Product
-            </h1>
+      <AdminPageHeader
+        title="Add New Product"
+        subtitle="Create a complete ELENZO gadget listing with media, dependent categories, variants, and technical specifications."
+        extra={
+          <>
             <Tag
               color={formData.isActive ? "blue" : "default"}
               className="!m-0 !font-semibold"
             >
               {formData.isActive ? "Publish Mode" : "Draft Mode"}
             </Tag>
-          </div>
+              <Button
+                icon={<ArrowLeft size={15} />}
+                onClick={() => router.push("/admin/products")}
+                disabled={loading}
+              >
+                Back to Products
+              </Button>
 
-          <p className="text-xs leading-relaxed text-[#64748B] sm:text-sm">
-            Create a complete ELENZO gadget listing with media, dependent categories, variants, and technical specifications.
-          </p>
-        </div>
+              <Button
+                icon={<FileText size={15} />}
+                onClick={() => submitProduct(false)}
+                loading={loading && loadingAction === "draft"}
+                disabled={loading || initialDataLoading}
+              >
+                Save as Draft
+              </Button>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <Button
-            icon={<ArrowLeft size={15} />}
-            onClick={() => router.push("/admin/products")}
-            disabled={loading}
-          >
-            Back to Products
-          </Button>
-
-          <Button
-            icon={<FileText size={15} />}
-            onClick={() => submitProduct(false)}
-            loading={loading && loadingAction === "draft"}
-            disabled={loading || initialDataLoading}
-          >
-            Save as Draft
-          </Button>
-
-          <Button
-            type="primary"
-            icon={<Rocket size={15} />}
-            onClick={() => submitProduct(true)}
-            loading={loading && loadingAction === "publish"}
-            disabled={loading || initialDataLoading}
-          >
-            Publish Product
-          </Button>
-        </div>
-      </div>
+              <Button
+                type="primary"
+                icon={<Rocket size={15} />}
+                onClick={() => submitProduct(true)}
+                loading={loading && loadingAction === "publish"}
+                disabled={loading || initialDataLoading}
+              >
+                Publish Product
+              </Button>
+          </>
+        }
+      />
 
       {/* API / Validation Alerts */}
       {(error || categoriesError || brandsError) && (
@@ -1151,7 +1127,7 @@ export default function CreateProductPage() {
                       <Sparkles size={12} className="text-[#0755E9]" />
                     </div>
                     <p className="text-xs leading-relaxed text-[#475569]">
-                      ELENZO calculates base catalog pricing from active variants automatically and manages courier AWB allocation & delivery charges at order fulfillment.
+                      ELENZO calculates base catalog pricing from active variants automatically and applies the configured delivery charges at order fulfillment.
                     </p>
                   </div>
                 </div>

@@ -15,7 +15,7 @@ export default function AdminPageHeader({
   const router = useRouter();
 
   return (
-    <div className="flex flex-col justify-between gap-4 border-b border-[#E2E8F0] pb-5 sm:flex-row sm:items-center">
+    <header className="elz-admin-page-header flex flex-col justify-between gap-4 border-b border-[#E1E7F0] pb-5 sm:flex-row sm:items-center">
       <div className="min-w-0">
         {backHref && (
           <Button
@@ -29,7 +29,7 @@ export default function AdminPageHeader({
         )}
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="!m-0 text-xl font-extrabold tracking-tight text-[#101828] sm:text-2xl">
+          <h1 className="elz-admin-page-title !m-0 text-xl font-extrabold tracking-tight text-[#101828] sm:text-2xl">
             {title}
           </h1>
 
@@ -44,18 +44,18 @@ export default function AdminPageHeader({
         </div>
 
         {subtitle && (
-          <p className="mt-1 text-xs leading-relaxed text-[#64748B] sm:text-sm">
+          <p className="elz-admin-page-subtitle mt-1 text-xs leading-relaxed text-[#64748B] sm:text-sm">
             {subtitle}
           </p>
         )}
       </div>
 
       {extra && (
-        <Space wrap size="small" className="shrink-0">
+        <Space wrap size="small" className="elz-admin-page-actions shrink-0">
           {extra}
         </Space>
       )}
-    </div>
+    </header>
   );
 }
 

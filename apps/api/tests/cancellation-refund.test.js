@@ -640,7 +640,7 @@ test("isOrderCancellable blocks Processing/Shipped/Delivered/Cancelled & dispatc
   assert.equal(
     isOrderCancellable({
       orderStatus: "Confirmed",
-      shipment: { currentStatus: "NEW", shipmentId: "123" },
+      shipment: { currentStatus: "NEW" },
     }).cancellable,
     true,
   );

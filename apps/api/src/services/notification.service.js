@@ -16,6 +16,7 @@ export const createNotification = async ({
   type,
   relatedId = null,
   relatedModel = null,
+  dedupeKey = undefined,
 }) => {
   if (!mongoose.isValidObjectId(recipient)) {
     throw createError("Invalid notification recipient");
@@ -28,6 +29,7 @@ export const createNotification = async ({
     type,
     relatedId,
     relatedModel,
+    ...(dedupeKey ? { dedupeKey } : {}),
   });
 
   return notification;

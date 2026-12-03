@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import adminProductService from "@/services/adminProductService";
 import categoryService from "@/services/categoryService";
@@ -18,6 +18,7 @@ import ProductSpecifications from "@/components/admin/products/create/ProductSpe
 import ProductVariantsSection from "@/components/admin/products/create/ProductVariantsSection";
 import ProductStatusSection from "@/components/admin/products/create/ProductStatusSection";
 import ProductFormActions from "@/components/admin/products/create/ProductFormActions";
+import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 
 const initialFormData = {
   name: "",
@@ -738,28 +739,13 @@ export default function EditProductPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-10">
-      {/* Header */}
-      <div className="flex flex-wrap items-center gap-4">
-        <button
-          type="button"
-          onClick={() => router.push("/admin/products")}
-          className="rounded-lg border border-slate-200 p-2.5 text-slate-600 transition hover:bg-slate-50"
-        >
-          <ArrowLeft size={19} />
-        </button>
-
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Edit Product
-          </h1>
-
-          <p className="mt-1 text-sm text-slate-500">
-            Update product information, images, specifications
-            and variants.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Edit Product"
+        subtitle="Update product information, images, specifications and variants."
+        backHref="/admin/products"
+        backLabel="Back to Products"
+      />
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

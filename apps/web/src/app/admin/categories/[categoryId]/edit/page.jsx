@@ -9,6 +9,7 @@ import categoryService from "@/services/categoryService";
 import adminProductService from "@/services/adminProductService";
 
 import CategoryImageUpload from "@/components/admin/categories/CategoryImageUpload";
+import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 
 export default function EditCategoryPage() {
   const router = useRouter();
@@ -190,25 +191,12 @@ export default function EditCategoryPage() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div>
-        <button
-          type="button"
-          onClick={() => router.push("/admin/categories")}
-          className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-blue-600"
-        >
-          <ArrowLeft size={16} />
-          Back to Categories
-        </button>
-
-        <h1 className="text-2xl font-bold text-slate-900">
-          Edit Category
-        </h1>
-
-        <p className="mt-1 text-sm text-slate-500">
-          Update category information.
-        </p>
-      </div>
+      <AdminPageHeader
+        title="Edit Category"
+        subtitle="Update category information."
+        backHref="/admin/categories"
+        backLabel="Back to Categories"
+      />
 
       {/* Error Message */}
       {error && (

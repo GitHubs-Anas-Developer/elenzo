@@ -7,7 +7,6 @@ import {
   Button,
   Card,
   Checkbox,
-  DatePicker,
   Descriptions,
   Input,
   InputNumber,
@@ -42,18 +41,23 @@ import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 import CancelOrderModal from "@/components/orders/CancelOrderModal";
 import {
   canCancelOrder,
+  formatDateShort,
+  getOrderThumbnailUrl,
   getRefundStatusMeta,
 } from "@/components/orders/orderTimelineUtils";
 import {
+  getNextShipmentStatuses,
   getValidAwb,
-  SHIPROCKET_TRACKING_URL,
+  resolveShipmentTrackingUrl,
 } from "@/components/orders/shipmentTrackingUtils";
 
 const ORDER_STATUS_FLOW = {
   Pending: ["Confirmed"],
   Confirmed: ["Processing"],
-  Processing: ["Shipped"],
-  Shipped: ["Delivered"],
+  Processing: ["Packed"],
+  Packed: ["Ready to Ship"],
+  "Ready to Ship": [],
+  Shipped: [],
   Delivered: [],
   Cancelled: [],
 };
@@ -62,6 +66,8 @@ const ORDER_STATUS_COLORS = {
   Pending: "gold",
   Confirmed: "blue",
   Processing: "geekblue",
+  Packed: "cyan",
+  "Ready to Ship": "orange",
   Shipped: "purple",
   Delivered: "green",
   Cancelled: "red",
@@ -118,13 +124,14 @@ export default function AdminOrderDetailsPage() {
   const [manualRefundConfirmed, setManualRefundConfirmed] = useState(false);
 
   const [shipmentForm, setShipmentForm] = useState({
-    provider: "OTHER",
+    shiprocketOrderId: "",
     shipmentId: "",
     awbCode: "",
     courierName: "",
-    courierCompanyId: "",
+    adminNotes: "",
     trackingUrl: "",
     estimatedDeliveryDate: "",
+    shippedAt: "",
     status: "",
     description: "",
     location: "",
@@ -148,17 +155,24 @@ export default function AdminOrderDetailsPage() {
     const estimatedDate = shipment.estimatedDeliveryDate
       ? new Date(shipment.estimatedDeliveryDate)
       : null;
+    const shippingDate = shipment.shippedAt
+      ? new Date(shipment.shippedAt)
+      : null;
 
     setShipmentForm({
-      provider: shipment.provider || "OTHER",
+      shiprocketOrderId: shipment.shiprocketOrderId || "",
       shipmentId: shipment.shipmentId || "",
       awbCode: shipment.awbCode || "",
       courierName: shipment.courierName || "",
-      courierCompanyId: shipment.courierCompanyId ?? "",
+      adminNotes: shipment.adminNotes || "",
       trackingUrl: shipment.trackingUrl || "",
       estimatedDeliveryDate:
         estimatedDate && !Number.isNaN(estimatedDate.getTime())
           ? estimatedDate.toISOString().slice(0, 10)
+          : "",
+      shippedAt:
+        shippingDate && !Number.isNaN(shippingDate.getTime())
+          ? shippingDate.toISOString().slice(0, 10)
           : "",
       status: "",
       description: "",
@@ -322,30 +336,51 @@ export default function AdminOrderDetailsPage() {
     event.preventDefault();
     if (!order) return;
 
-    if (shipmentForm.status && !shipmentForm.description.trim()) {
-      setError("Tracking description is required.");
+    const existingShipment = order.shipment || {};
+    const trackingData = {};
+
+    const awbInput = shipmentForm.awbCode.trim();
+    if (awbInput && !getValidAwb(awbInput)) {
+      setError("Enter a valid AWB using letters, numbers, or hyphens.");
       setSuccess("");
       return;
     }
+    if (shipmentForm.trackingUrl.trim()) {
+      try {
+        const trackingUrl = new URL(shipmentForm.trackingUrl.trim());
+        if (!["http:", "https:"].includes(trackingUrl.protocol)) {
+          throw new Error();
+        }
+      } catch {
+        setError("Enter a valid HTTP or HTTPS tracking URL.");
+        setSuccess("");
+        return;
+      }
+    }
 
-    const trackingData = { provider: shipmentForm.provider };
     [
+      "shiprocketOrderId",
       "shipmentId",
       "awbCode",
       "courierName",
       "trackingUrl",
-      "courierCompanyId",
       "location",
+      "adminNotes",
     ].forEach((field) => {
-      const value = shipmentForm[field];
-      if (value !== "" && value !== null && value !== undefined) {
+      const value = String(shipmentForm[field] ?? "").trim();
+      if (value) {
         trackingData[field] = value;
+      } else if (existingShipment[field]) {
+        trackingData[field] = null;
       }
     });
 
     if (shipmentForm.estimatedDeliveryDate) {
+      // Treat the selected date as a calendar date (UTC midnight).
+      // Parsing local midnight and calling toISOString() can shift the date
+      // to the previous day in time zones ahead of UTC (for example, India).
       const deliveryDate = new Date(
-        `${shipmentForm.estimatedDeliveryDate}T00:00:00`,
+        `${shipmentForm.estimatedDeliveryDate}T00:00:00.000Z`,
       );
       if (Number.isNaN(deliveryDate.getTime())) {
         setError("Please enter a valid estimated delivery date.");
@@ -353,11 +388,43 @@ export default function AdminOrderDetailsPage() {
         return;
       }
       trackingData.estimatedDeliveryDate = deliveryDate.toISOString();
+    } else if (existingShipment.estimatedDeliveryDate) {
+      trackingData.estimatedDeliveryDate = null;
+    }
+
+    if (shipmentForm.shippedAt) {
+      const shippingDate = new Date(`${shipmentForm.shippedAt}T00:00:00.000Z`);
+      if (Number.isNaN(shippingDate.getTime())) {
+        setError("Please enter a valid shipping date.");
+        setSuccess("");
+        return;
+      }
+      trackingData.shippedAt = shippingDate.toISOString();
+    } else if (existingShipment.shippedAt) {
+      trackingData.shippedAt = null;
     }
 
     if (shipmentForm.status) {
+      if (
+        ["PICKED UP", "IN TRANSIT", "OUT FOR DELIVERY", "DELIVERED"].includes(
+          shipmentForm.status,
+        ) &&
+        (!awbInput || !shipmentForm.courierName.trim())
+      ) {
+        setError("Enter the courier name and AWB before recording courier progress.");
+        setSuccess("");
+        return;
+      }
       trackingData.status = shipmentForm.status;
-      trackingData.description = shipmentForm.description.trim();
+      if (shipmentForm.description.trim()) {
+        trackingData.description = shipmentForm.description.trim();
+      }
+    }
+
+    if (Object.keys(trackingData).length === 0) {
+      setError("Enter shipping details or select a manual status update.");
+      setSuccess("");
+      return;
     }
 
     try {
@@ -365,7 +432,7 @@ export default function AdminOrderDetailsPage() {
       setError("");
       setSuccess("");
       await adminOrderService.updateShipmentTracking(order._id, trackingData);
-      setSuccess("Shipment tracking updated successfully.");
+      setSuccess("Shipment & tracking updated successfully.");
       await fetchOrder();
     } catch (err) {
       setError(
@@ -415,7 +482,22 @@ export default function AdminOrderDetailsPage() {
   const shipment = order.shipment || {};
   const trackingHistory = shipment.trackingHistory || [];
   const validAwb = getValidAwb(shipment.awbCode);
+  const resolvedTrackingUrl = resolveShipmentTrackingUrl(shipment);
+  const nextShipmentStatuses = getNextShipmentStatuses(shipment.currentStatus).filter(
+    (option) =>
+      ["Ready to Ship", "Shipped"].includes(order.orderStatus) ||
+      !["PICKED UP", "IN TRANSIT", "OUT FOR DELIVERY", "DELIVERED"].includes(
+        option.value,
+      ),
+  );
   const availableStatuses = ORDER_STATUS_FLOW[order.orderStatus] || [];
+  const isCOD = order.paymentMethod === "COD";
+  const isPendingOrder = order.orderStatus === "Pending";
+  const isCancelledOrder = order.orderStatus === "Cancelled";
+  const isDeliveredOrder = order.orderStatus === "Delivered";
+  const isUnpaidOnline = !isCOD && order.paymentStatus !== "Paid";
+  const canManageShipment =
+    !isPendingOrder && !isCancelledOrder && !isDeliveredOrder && !isUnpaidOnline;
   const refundStatus =
     order.refundSummary?.status || order.refundStatus || "NOT_REQUIRED";
   const refundMeta = getRefundStatusMeta(
@@ -423,7 +505,6 @@ export default function AdminOrderDetailsPage() {
     order.paymentStatus,
     order.paymentMethod,
   );
-  const isCOD = order.paymentMethod === "COD";
   const remainingRefundable = Number(
     order.paymentDetails?.remainingRefundableAmount ?? 0,
   );
@@ -517,44 +598,47 @@ export default function AdminOrderDetailsPage() {
             }
           >
             <div className="divide-y divide-[#F1F5F9]">
-              {items.map((item, idx) => (
-                <div
-                  key={`${item.product}-${item.variantId}-${idx}`}
-                  className="flex flex-col gap-4 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
-                >
-                  <div className="h-18 w-18 shrink-0 overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
-                    {item.thumbnail ? (
-                      <img
-                        src={item.thumbnail}
-                        alt={item.productName}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-[#94A3B8]">
-                        <Package size={24} />
-                      </div>
-                    )}
-                  </div>
+              {items.map((item, idx) => {
+                const thumbnailUrl = getOrderThumbnailUrl(item.thumbnail);
+                return (
+                  <div
+                    key={`${item.product}-${item.variantId}-${idx}`}
+                    className="flex flex-col gap-4 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+                  >
+                    <div className="h-18 w-18 shrink-0 overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
+                      {thumbnailUrl ? (
+                        <img
+                          src={thumbnailUrl}
+                          alt={item.productName}
+                          className="h-full w-full object-contain p-1"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-[#94A3B8]">
+                          <Package size={24} />
+                        </div>
+                      )}
+                    </div>
 
-                  <div className="min-w-0 flex-1">
-                    <p className="font-bold text-[#101828]">
-                      {item.productName}
-                    </p>
-                    <p className="mt-0.5 text-xs text-[#64748B]">
-                      SKU: {item.sku || "N/A"} · Qty: {item.quantity}
-                    </p>
-                  </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-[#101828]">
+                        {item.productName}
+                      </p>
+                      <p className="mt-0.5 text-xs text-[#64748B]">
+                        SKU: {item.sku || "N/A"} · Qty: {item.quantity}
+                      </p>
+                    </div>
 
-                  <div className="text-left sm:text-right">
-                    <p className="font-bold text-[#101828]">
-                      {formatCurrency(item.subtotal)}
-                    </p>
-                    <p className="text-xs text-[#64748B]">
-                      {formatCurrency(item.sellingPrice)} each
-                    </p>
+                    <div className="text-left sm:text-right">
+                      <p className="font-bold text-[#101828]">
+                        {formatCurrency(item.subtotal)}
+                      </p>
+                      <p className="text-xs text-[#64748B]">
+                        {formatCurrency(item.sellingPrice)} each
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </Card>
 
@@ -619,11 +703,48 @@ export default function AdminOrderDetailsPage() {
             title={
               <span className="inline-flex items-center gap-2 font-bold text-[#101828]">
                 <Truck size={17} className="text-[#0755E9]" />
-                Shipment & Tracking Update
+                Manual Shipping & Tracking Update
               </span>
             }
           >
-            <Descriptions className="mb-4" column={1} size="small">
+            <Alert
+              type="info"
+              showIcon
+              className="mb-4"
+              title="Manual Shiprocket shipment"
+              description="Book and update the shipment in the Shiprocket dashboard, then record its details and status here."
+            />
+
+            {isPendingOrder && (
+              <Alert
+                type="warning"
+                showIcon
+                className="mb-4"
+                title="Admin confirmation required before shipping"
+                description="Confirm the order, then enter courier details and record each shipping status as it changes."
+              />
+            )}
+
+            {isUnpaidOnline && !isCancelledOrder && (
+              <Alert
+                type="error"
+                showIcon
+                className="mb-4"
+                title="Online payment not verified yet"
+                description="Shipment booking and confirmation are blocked until the Razorpay payment is captured."
+              />
+            )}
+
+            <Descriptions className="mb-4" column={{ xs: 1, sm: 2 }} size="small">
+              <Descriptions.Item label="Shipping Provider">
+                Shiprocket (manual dashboard booking)
+              </Descriptions.Item>
+              <Descriptions.Item label="Shiprocket Order ID">
+                {shipment.shiprocketOrderId || "Not entered"}
+              </Descriptions.Item>
+              <Descriptions.Item label="Shipment ID">
+                {shipment.shipmentId || "Not entered"}
+              </Descriptions.Item>
               <Descriptions.Item label="AWB Number">
                 {validAwb ? (
                   <Space wrap>
@@ -643,24 +764,34 @@ export default function AdminOrderDetailsPage() {
               <Descriptions.Item label="Courier Name">
                 {shipment.courierName || "Not assigned"}
               </Descriptions.Item>
+              <Descriptions.Item label="Shipping Date">
+                {shipment.shippedAt
+                  ? formatDateShort(shipment.shippedAt)
+                  : "Not set"}
+              </Descriptions.Item>
+              <Descriptions.Item label="Estimated Delivery">
+                {shipment.estimatedDeliveryDate
+                  ? formatDateShort(shipment.estimatedDeliveryDate)
+                  : "Not set"}
+              </Descriptions.Item>
               <Descriptions.Item label="Current Shipment Status">
                 {shipment.currentStatus ? (
                   <Tag color="blue">{formatLabel(shipment.currentStatus)}</Tag>
                 ) : (
-                  "No status update yet"
+                  "PENDING"
                 )}
               </Descriptions.Item>
             </Descriptions>
 
-            {validAwb && (
+            {resolvedTrackingUrl && (
               <Button
                 className="mb-4"
                 icon={<ExternalLink size={14} />}
-                href={SHIPROCKET_TRACKING_URL}
+                href={resolvedTrackingUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Track on Shiprocket
+                Open Tracking URL
               </Button>
             )}
 
@@ -668,20 +799,33 @@ export default function AdminOrderDetailsPage() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-xs font-bold uppercase text-[#64748B]">
-                    Courier Provider
+                    Shiprocket Order ID
                   </label>
-                  <Select
-                    className="w-full"
-                    value={shipmentForm.provider}
-                    disabled={shipmentSaving}
-                    onChange={(value) =>
-                      setShipmentForm((prev) => ({ ...prev, provider: value }))
+                  <Input
+                    value={shipmentForm.shiprocketOrderId}
+                    maxLength={100}
+                    onChange={(e) =>
+                      setShipmentForm((p) => ({
+                        ...p,
+                        shiprocketOrderId: e.target.value,
+                      }))
                     }
-                    options={[
-                      { value: "SHIPROCKET", label: "Shiprocket" },
-                      { value: "SELF", label: "Self Shipping" },
-                      { value: "OTHER", label: "Other" },
-                    ]}
+                    disabled={shipmentSaving || !canManageShipment}
+                    placeholder="Order ID from Shiprocket dashboard"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold uppercase text-[#64748B]">
+                    Shipment ID
+                  </label>
+                  <Input
+                    value={shipmentForm.shipmentId}
+                    maxLength={100}
+                    onChange={(e) =>
+                      setShipmentForm((p) => ({ ...p, shipmentId: e.target.value }))
+                    }
+                    disabled={shipmentSaving || !canManageShipment}
+                    placeholder="Shipment ID from Shiprocket dashboard"
                   />
                 </div>
                 <div>
@@ -696,26 +840,13 @@ export default function AdminOrderDetailsPage() {
                         courierName: e.target.value,
                       }))
                     }
-                    disabled={shipmentSaving}
-                    placeholder="e.g. Delhivery"
+                    disabled={shipmentSaving || !canManageShipment}
+                    placeholder="e.g. Delhivery, BlueDart, Xpressbees"
                   />
                 </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase text-[#64748B]">
-                    Shipment ID
-                  </label>
-                  <Input
-                    value={shipmentForm.shipmentId}
-                    onChange={(e) =>
-                      setShipmentForm((p) => ({
-                        ...p,
-                        shipmentId: e.target.value,
-                      }))
-                    }
-                    disabled={shipmentSaving}
-                    placeholder="Shipment ID"
-                  />
-                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-xs font-bold uppercase text-[#64748B]">
                     AWB Code
@@ -728,13 +859,10 @@ export default function AdminOrderDetailsPage() {
                         awbCode: e.target.value,
                       }))
                     }
-                    disabled={shipmentSaving}
+                    disabled={shipmentSaving || !canManageShipment}
                     placeholder="AWB Tracking #"
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-xs font-bold uppercase text-[#64748B]">
                     Tracking URL
@@ -747,21 +875,38 @@ export default function AdminOrderDetailsPage() {
                         trackingUrl: e.target.value,
                       }))
                     }
-                    disabled={shipmentSaving}
-                    placeholder="https://..."
+                    disabled={shipmentSaving || !canManageShipment}
+                    placeholder="Paste a courier tracking page URL"
                   />
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs font-bold uppercase text-[#64748B]">
                     Estimated Delivery
                   </label>
-                  <DatePicker
-                    className="w-full"
-                    disabled={shipmentSaving}
-                    onChange={(d) =>
+                  <Input
+                    type="date"
+                    value={shipmentForm.estimatedDeliveryDate}
+                    disabled={shipmentSaving || !canManageShipment}
+                    onChange={(e) =>
                       setShipmentForm((p) => ({
                         ...p,
-                        estimatedDeliveryDate: d ? d.format("YYYY-MM-DD") : "",
+                        estimatedDeliveryDate: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold uppercase text-[#64748B]">
+                    Shipping Date
+                  </label>
+                  <Input
+                    type="date"
+                    value={shipmentForm.shippedAt}
+                    disabled={shipmentSaving || !canManageShipment}
+                    onChange={(e) =>
+                      setShipmentForm((p) => ({
+                        ...p,
+                        shippedAt: e.target.value,
                       }))
                     }
                   />
@@ -772,23 +917,18 @@ export default function AdminOrderDetailsPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="mb-1.5 block text-xs font-bold uppercase text-[#64748B]">
-                      Next Tracking Status
+                      Manual Shipping Status
                     </label>
                     <Select
                       className="w-full"
                       value={shipmentForm.status}
-                      disabled={shipmentSaving}
+                      disabled={shipmentSaving || !canManageShipment}
                       onChange={(value) =>
                         setShipmentForm((p) => ({ ...p, status: value }))
                       }
                       options={[
-                        { value: "", label: "Shipment details only" },
-                        { value: "NEW", label: "New" },
-                        { value: "PICKUP SCHEDULED", label: "Pickup Scheduled" },
-                        { value: "PICKED UP", label: "Picked Up" },
-                        { value: "IN TRANSIT", label: "In Transit" },
-                        { value: "OUT FOR DELIVERY", label: "Out for Delivery" },
-                        { value: "DELIVERED", label: "Delivered" },
+                        { value: "", label: "Save details only" },
+                        ...nextShipmentStatuses,
                       ]}
                     />
                   </div>
@@ -804,10 +944,29 @@ export default function AdminOrderDetailsPage() {
                           location: e.target.value,
                         }))
                       }
-                      disabled={shipmentSaving}
+                      disabled={shipmentSaving || !canManageShipment}
                       placeholder="City / Hub"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold uppercase text-[#64748B]">
+                    Admin Notes
+                  </label>
+                  <Input.TextArea
+                    rows={2}
+                    maxLength={1000}
+                    value={shipmentForm.adminNotes}
+                    onChange={(e) =>
+                      setShipmentForm((p) => ({
+                        ...p,
+                        adminNotes: e.target.value,
+                      }))
+                    }
+                    disabled={shipmentSaving || !canManageShipment}
+                    placeholder="Internal note for your team"
+                  />
                 </div>
 
                 <div>
@@ -816,6 +975,7 @@ export default function AdminOrderDetailsPage() {
                   </label>
                   <Input.TextArea
                     rows={2}
+                    maxLength={500}
                     value={shipmentForm.description}
                     onChange={(e) =>
                       setShipmentForm((p) => ({
@@ -823,8 +983,8 @@ export default function AdminOrderDetailsPage() {
                         description: e.target.value,
                       }))
                     }
-                    disabled={shipmentSaving}
-                    placeholder="Enter shipment event note..."
+                    disabled={shipmentSaving || !canManageShipment}
+                    placeholder="Add a note for this manual status update"
                   />
                 </div>
               </div>
@@ -833,10 +993,17 @@ export default function AdminOrderDetailsPage() {
                 htmlType="submit"
                 type="primary"
                 loading={shipmentSaving}
+                disabled={!canManageShipment}
                 icon={<Save size={15} />}
                 block
               >
-                Save Shipment & Tracking Update
+                {isDeliveredOrder
+                  ? "Shipment Delivered"
+                  : isCancelledOrder
+                    ? "Order Cancelled"
+                    : isPendingOrder
+                      ? "Confirm Order First to Book Shipment"
+                      : "Save Shipment & Tracking Update"}
               </Button>
             </form>
           </Card>
@@ -847,7 +1014,7 @@ export default function AdminOrderDetailsPage() {
             title={
               <span className="inline-flex items-center gap-2 font-bold text-[#101828]">
                 <Clock size={17} className="text-[#0755E9]" />
-                Tracking History
+                Manual Shipping History
               </span>
             }
           >
@@ -873,7 +1040,7 @@ export default function AdminOrderDetailsPage() {
               />
             ) : (
               <p className="text-sm text-[#64748B]">
-                No courier tracking events yet.
+                No manual shipping updates yet.
               </p>
             )}
           </Card>
@@ -911,11 +1078,19 @@ export default function AdminOrderDetailsPage() {
                   type="primary"
                   block
                   loading={saving}
+                  disabled={isUnpaidOnline}
                   icon={<CheckCircle2 size={15} />}
                   onClick={handleStatusUpdate}
                 >
-                  Advance Order Status
+                  {selectedStatus === "Confirmed"
+                    ? "Confirm Order"
+                    : "Advance Order Status"}
                 </Button>
+                {isUnpaidOnline && (
+                  <p className="text-xs font-medium text-red-600">
+                    Awaiting verified Razorpay payment before confirmation.
+                  </p>
+                )}
               </div>
             ) : (
               <p className="rounded-lg bg-[#F8FAFC] p-3 text-xs text-[#64748B]">

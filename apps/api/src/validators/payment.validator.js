@@ -47,3 +47,9 @@ export const syncOrderRefundSchema = z
     orderId: objectIdSchema,
   })
   .strict();
+
+export const syncReturnRefundSchema = z
+  .object({
+    returnId: objectIdSchema,
+  })
+  .strict();

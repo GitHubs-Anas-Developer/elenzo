@@ -1,5 +1,42 @@
 import mongoose from "mongoose";
 
+const returnHistorySchema = new mongoose.Schema(
+  {
+    status: { type: String, required: true, trim: true },
+    description: { type: String, required: true, trim: true, maxlength: 500 },
+    changedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    source: {
+      type: String,
+      enum: ["CUSTOMER", "ADMIN", "SYSTEM"],
+      default: "SYSTEM",
+    },
+    timestamp: { type: Date, default: Date.now },
+  },
+  { _id: true },
+);
+
+const returnImageSchema = new mongoose.Schema(
+  {
+    url: { type: String, required: true, trim: true },
+    publicId: { type: String, required: true, trim: true },
+  },
+  { _id: false },
+);
+
+const returnShipmentSchema = new mongoose.Schema(
+  {
+    carrier: { type: String, trim: true, maxlength: 100, default: "" },
+    trackingNumber: { type: String, trim: true, maxlength: 120, default: "" },
+    trackingUrl: { type: String, trim: true, maxlength: 500, default: "" },
+    shippedAt: { type: Date, default: null },
+  },
+  { _id: false },
+);
+
 const returnItemSchema = new mongoose.Schema(
   {
     product: {
@@ -115,6 +152,44 @@ const returnSchema = new mongoose.Schema(
       trim: true,
       maxlength: [500, "Description cannot exceed 500 characters"],
       default: "",
+    },
+
+    images: {
+      type: [returnImageSchema],
+      default: [],
+      validate: {
+        validator: (images) => images.length <= 7,
+        message: "A return can include up to 7 images",
+      },
+    },
+
+    returnInstructions: {
+      type: String,
+      trim: true,
+      maxlength: 1000,
+      default: "",
+    },
+
+    returnShipment: {
+      type: returnShipmentSchema,
+      default: () => ({}),
+    },
+
+    receivedParcelNote: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: "",
+    },
+
+    restockEligible: {
+      type: Boolean,
+      default: false,
+    },
+
+    history: {
+      type: [returnHistorySchema],
+      default: [],
     },
 
     status: {

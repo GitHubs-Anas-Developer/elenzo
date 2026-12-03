@@ -49,14 +49,14 @@ export default function AdminLayoutShell({ children }) {
   ];
 
   return (
-    <Layout className="elz-admin-root min-h-screen !bg-[#F8FAFC]">
+    <Layout className="elz-admin-root min-h-screen !bg-[#F4F7FB]">
       {/* Desktop Collapsible Sider */}
       <Sider
         width={256}
         collapsedWidth={76}
         collapsed={collapsed}
         trigger={null}
-        className="hidden !border-r !border-[#E2E8F0] !bg-white lg:block"
+        className="elz-admin-sider hidden !border-r !border-[#E2E8F0] !bg-white lg:block"
         style={{
           position: "sticky",
           top: 0,
@@ -74,10 +74,10 @@ export default function AdminLayoutShell({ children }) {
         onClose={() => setMobileOpen(false)}
         styles={{
           body: { padding: 0 },
-          wrapper: { width: 268 },
+          wrapper: { width: "min(296px, 86vw)" },
         }}
         closable={false}
-        className="lg:hidden"
+        className="elz-admin-drawer lg:hidden"
       >
         <AdminSidebar
           collapsed={false}
@@ -86,7 +86,7 @@ export default function AdminLayoutShell({ children }) {
       </Drawer>
 
       {/* Main Content Area */}
-      <Layout className="min-w-0 flex-1 !bg-[#F8FAFC]">
+      <Layout className="elz-admin-main min-w-0 flex-1 !bg-[#F4F7FB]">
         <AdminHeader
           collapsed={collapsed}
           onToggleCollapse={() => setCollapsed((prev) => !prev)}
@@ -94,12 +94,16 @@ export default function AdminLayoutShell({ children }) {
         />
 
         {/* Breadcrumb Strip */}
-        <div className="border-b border-[#E2E8F0] bg-white px-3 py-2.5 sm:px-6">
-          <Breadcrumb items={breadcrumbItems} />
+        <div className="elz-admin-breadcrumbs border-b border-[#E2E8F0] bg-white px-4 py-2.5 sm:px-6">
+          <div className="mx-auto w-full max-w-[1600px]">
+            <Breadcrumb items={breadcrumbItems} />
+          </div>
         </div>
 
-        <Content className="w-full min-w-0 flex-1 !p-4 sm:!p-6">
-          <div className="mx-auto w-full min-w-0 max-w-[1600px]">{children}</div>
+        <Content className="elz-admin-content w-full min-w-0 flex-1 !p-0">
+          <div className="elz-admin-page-frame mx-auto w-full min-w-0 max-w-[1600px]">
+            <div className="elz-admin-page">{children}</div>
+          </div>
         </Content>
       </Layout>
     </Layout>

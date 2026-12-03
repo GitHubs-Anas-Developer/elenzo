@@ -12,12 +12,16 @@ export const getActiveFilterCount = ({
   brand = "",
   minPrice = "",
   maxPrice = "",
+  minRating = "",
+  inStock = "",
 }) => {
   let count = 0;
 
   if (category) count += 1;
   if (brand) count += 1;
   if (minPrice !== "" || maxPrice !== "") count += 1;
+  if (minRating !== "") count += 1;
+  if (inStock !== "") count += 1;
 
   return count;
 };

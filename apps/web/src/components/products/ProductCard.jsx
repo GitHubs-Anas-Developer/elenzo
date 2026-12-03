@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -9,6 +10,8 @@ import {
   Package,
   LoaderCircle,
   ArrowUpRight,
+  Eye,
+  X,
 } from "lucide-react";
 
 import { BRAND_NAME } from "@/config/brand";
@@ -22,6 +25,25 @@ export default function ProductCard({
   addingToCart = false,
   wishlistIsMutating = false,
 }) {
+  const image =
+    product?.thumbnail?.url ||
+    product?.images?.[0]?.url ||
+    product?.image?.url ||
+    "";
+  const [quickViewOpen, setQuickViewOpen] = useState(false);
+  const [failedImageUrl, setFailedImageUrl] = useState("");
+
+  useEffect(() => {
+    if (!quickViewOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setQuickViewOpen(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [quickViewOpen]);
+
   if (!product) return null;
 
   const variants = Array.isArray(product.variants)
@@ -29,7 +51,10 @@ export default function ProductCard({
     : [];
 
   const activeVariant =
-    variants.find((variant) => variant.isDefault) || variants[0];
+    variants.find((variant) => variant.isDefault && Number(variant.stock) > 0) ||
+    variants.find((variant) => Number(variant.stock) > 0) ||
+    variants.find((variant) => variant.isDefault) ||
+    variants[0];
 
   const price =
     activeVariant?.sellingPrice ??
@@ -50,18 +75,21 @@ export default function ProductCard({
     activeVariant?.quantity ??
     product.stock ??
     product.quantity ??
+    product.totalStock ??
     0;
 
   const inStock = Number(stock) > 0;
 
-  const image =
-    product.thumbnail?.url ||
-    product.images?.[0]?.url ||
-    product.image?.url ||
-    "";
-
-  const rating = product.rating?.average ?? product.averageRating ?? 0;
-  const reviewCount = product.rating?.count ?? product.reviewCount ?? 0;
+  const rating =
+    product.ratings?.average ??
+    product.rating?.average ??
+    product.averageRating ??
+    0;
+  const reviewCount =
+    product.ratings?.count ??
+    product.rating?.count ??
+    product.reviewCount ??
+    0;
   const hasRating = Number(rating) > 0;
 
   const formatPrice = (value) =>
@@ -182,9 +210,113 @@ export default function ProductCard({
     </div>
   );
 
+  const renderQuickViewButton = () => (
+    <button
+      type="button"
+      onClick={() => setQuickViewOpen(true)}
+      aria-label={`Quick view ${product.name || "product"}`}
+      aria-haspopup="dialog"
+      className="absolute bottom-3 left-3 z-10 inline-flex h-9 items-center gap-1.5 rounded-full border border-white/80 bg-white/95 px-3 text-[11px] font-bold text-[#082B70] shadow-sm backdrop-blur transition hover:border-[#0755E9] hover:bg-[#0755E9] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0755E9] focus-visible:ring-offset-2"
+    >
+      <Eye size={14} aria-hidden="true" />
+      <span>Quick view</span>
+    </button>
+  );
+
+  const renderQuickView = () =>
+    quickViewOpen ? (
+      <div
+        className="fixed inset-0 z-[120] flex items-center justify-center bg-[#071B3E]/65 p-3 backdrop-blur-sm sm:p-6"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setQuickViewOpen(false);
+        }}
+      >
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Quick view: ${product.name || "product"}`}
+          className="relative grid max-h-[92dvh] w-full max-w-3xl overflow-auto rounded-[24px] bg-white shadow-2xl sm:grid-cols-2 sm:overflow-hidden"
+        >
+          <button
+            type="button"
+            aria-label="Close quick view"
+            onClick={() => setQuickViewOpen(false)}
+            className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-[#64748B] shadow-sm transition hover:bg-[#EFF6FF] hover:text-[#0755E9]"
+          >
+            <X size={17} />
+          </button>
+
+          <div className="relative flex aspect-square items-center justify-center bg-[#F5F8FC] p-8 sm:aspect-auto sm:min-h-[390px]">
+            {image && failedImageUrl !== image ? (
+              <Image
+                src={image}
+                alt={product.name || "Product"}
+                fill
+                sizes="(max-width: 640px) 100vw, 50vw"
+                onError={() => setFailedImageUrl(image)}
+                className="object-contain p-8"
+              />
+            ) : (
+              <Package size={64} strokeWidth={1.2} className="text-slate-300" />
+            )}
+            {discount > 0 && (
+              <span className="absolute left-4 top-4 rounded-full bg-red-50 px-3 py-1 text-xs font-extrabold text-red-600">
+                {discount}% OFF
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-col justify-center p-5 sm:p-8">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0755E9]">
+              {brandLabel}
+            </p>
+            <h2 className="mt-2 pr-7 text-xl font-extrabold leading-tight tracking-tight text-[#101828] sm:text-2xl">
+              {product.name || "Product"}
+            </h2>
+            {hasRating && (
+              <div className="mt-3 flex items-center gap-1.5 text-sm font-bold text-[#101828]">
+                <Star size={15} fill="currentColor" className="text-amber-400" />
+                {Number(rating).toFixed(1)}
+                <span className="font-medium text-[#64748B]">
+                  ({formatPrice(reviewCount)} reviews)
+                </span>
+              </div>
+            )}
+            <p className="mt-4 line-clamp-4 text-sm leading-6 text-[#64748B]">
+              {product.shortDescription ||
+                product.description ||
+                "Explore product details, specifications, and available options."}
+            </p>
+            <div className="mt-5 flex flex-wrap items-baseline gap-2">
+              <span className="text-2xl font-extrabold tracking-tight text-[#101828]">
+                ₹{formatPrice(price)}
+              </span>
+              {mrp > price && (
+                <span className="text-sm text-slate-400 line-through">
+                  ₹{formatPrice(mrp)}
+                </span>
+              )}
+            </div>
+            <div className="mt-3">{renderStockStatus()}</div>
+            <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {renderAddToCartButton("w-full")}
+              <Link
+                href={productLink}
+                onClick={() => setQuickViewOpen(false)}
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#DCE7F5] px-3 py-2.5 text-xs font-bold text-[#082B70] transition hover:border-[#0755E9] hover:bg-[#EFF6FF]"
+              >
+                View details <ArrowUpRight size={14} />
+              </Link>
+            </div>
+          </div>
+        </section>
+      </div>
+    ) : null;
+
   if (isList) {
     return (
-      <article className="group relative flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white transition-all duration-200 hover:border-[#0755E9]/35 hover:shadow-md sm:flex-row">
+      <>
+      <article className="group relative flex w-full min-w-0 flex-col overflow-hidden rounded-[22px] border border-[#E2E8F0] bg-white shadow-[0_6px_20px_rgba(16,24,40,0.035)] transition-all duration-300 hover:-translate-y-1 hover:border-[#0755E9]/35 hover:shadow-[0_16px_34px_rgba(8,43,112,0.1)] sm:flex-row">
         {/* List Image */}
         <div className="relative w-full shrink-0 overflow-hidden border-b border-[#E2E8F0] bg-[#F8FAFC] sm:w-48 sm:border-b-0 sm:border-r md:w-56">
           <Link
@@ -192,12 +324,13 @@ export default function ProductCard({
             aria-label={`View ${product.name || "product"}`}
             className="relative flex aspect-square w-full items-center justify-center overflow-hidden p-4 sm:aspect-auto sm:h-full sm:min-h-[196px]"
           >
-            {image ? (
+            {image && failedImageUrl !== image ? (
               <Image
                 src={image}
                 alt={product.name || "Product"}
                 fill
                 sizes="(max-width: 640px) 100vw, 224px"
+                onError={() => setFailedImageUrl(image)}
                 className="object-contain p-3 transition-transform duration-500 ease-out group-hover:scale-105"
               />
             ) : (
@@ -210,6 +343,7 @@ export default function ProductCard({
               </div>
             )}
           </Link>
+          {renderQuickViewButton()}
 
           {discount > 0 ? (
             <span className="absolute left-3 top-3 z-10 inline-flex items-center rounded-lg border border-red-100 bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-600">
@@ -226,7 +360,7 @@ export default function ProductCard({
           </div>
 
           {!inStock && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/80 backdrop-blur-[2px]">
+            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-white/80 backdrop-blur-[2px]">
               <span className="rounded-lg bg-[#101828] px-3 py-1.5 text-[10px] font-bold tracking-wider text-white">
                 OUT OF STOCK
               </span>
@@ -301,11 +435,14 @@ export default function ProductCard({
           </div>
         </div>
       </article>
+      {renderQuickView()}
+      </>
     );
   }
 
   return (
-    <article className="group relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0755E9]/35 hover:shadow-md">
+    <>
+    <article className="group relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-[22px] border border-[#E2E8F0] bg-white shadow-[0_6px_20px_rgba(16,24,40,0.035)] transition-all duration-300 hover:-translate-y-1 hover:border-[#0755E9]/35 hover:shadow-[0_16px_34px_rgba(8,43,112,0.1)]">
       {/* Product Image */}
       <div className="relative w-full overflow-hidden border-b border-[#F1F5F9] bg-[#F8FAFC]">
         <Link
@@ -313,12 +450,13 @@ export default function ProductCard({
           aria-label={`View ${product.name || "product"}`}
           className="relative flex aspect-square w-full items-center justify-center overflow-hidden p-3 sm:p-4 lg:p-5"
         >
-          {image ? (
+          {image && failedImageUrl !== image ? (
             <Image
               src={image}
               alt={product.name || "Product"}
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              onError={() => setFailedImageUrl(image)}
               className="object-contain p-2.5 transition-transform duration-500 ease-out group-hover:scale-105"
             />
           ) : (
@@ -345,7 +483,7 @@ export default function ProductCard({
         {renderWishlistButton("absolute right-2.5 top-2.5 z-10 sm:right-3 sm:top-3")}
 
         {!inStock && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/80 backdrop-blur-[2px]">
+          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-white/80 backdrop-blur-[2px]">
             <span className="rounded-lg bg-[#101828] px-3 py-1.5 text-[10px] font-bold tracking-wider text-white sm:text-xs">
               OUT OF STOCK
             </span>
@@ -361,6 +499,7 @@ export default function ProductCard({
             <ArrowUpRight size={15} />
           </Link>
         )}
+        {renderQuickViewButton()}
       </div>
 
       {/* Product Info */}
@@ -398,5 +537,7 @@ export default function ProductCard({
         {renderAddToCartButton("mt-3 w-full px-2.5 text-xs")}
       </div>
     </article>
+    {renderQuickView()}
+    </>
   );
 }

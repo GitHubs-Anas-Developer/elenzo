@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import { Avatar, Badge, Button, Dropdown, Input, Popover, Space, Tag } from "antd";
 import {
@@ -29,17 +29,13 @@ import {
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from "@/store/thunks/notificationThunks";
-import {
-  ALL_ADMIN_NAV_ITEMS,
-  resolveAdminPageMeta,
-} from "@/components/admin/layout/adminNavigation";
+import { ALL_ADMIN_NAV_ITEMS } from "@/components/admin/layout/adminNavigation";
 
 export default function AdminHeader({
   collapsed = false,
   onToggleCollapse,
   onOpenMobileDrawer,
 }) {
-  const pathname = usePathname();
   const router = useRouter();
   const dispatch = useDispatch();
 
@@ -52,8 +48,6 @@ export default function AdminHeader({
   const [searchOpen, setSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-
-  const { title } = resolveAdminPageMeta(pathname);
 
   useEffect(() => {
     dispatch(fetchUnreadCount());
@@ -188,6 +182,8 @@ export default function AdminHeader({
     setNotifOpen(false);
     if (notification.relatedModel === "Order" && notification.relatedId) {
       router.push(`/admin/orders/${notification.relatedId}`);
+    } else if (notification.relatedModel === "Return" && notification.relatedId) {
+      router.push(`/admin/returns/${notification.relatedId}`);
     } else {
       router.push("/admin/notifications");
     }
@@ -330,7 +326,7 @@ export default function AdminHeader({
   ];
 
   return (
-    <header className="sticky top-0 z-30 flex h-[68px] w-full items-center justify-between gap-3 border-b border-[#E2E8F0] bg-white/95 px-3 backdrop-blur-xs sm:px-6">
+    <header className="elz-admin-header sticky top-0 z-30 flex h-[68px] w-full items-center justify-between gap-3 border-b border-[#E2E8F0] bg-white/95 px-3 backdrop-blur-xs sm:px-6">
       {/* Left: Drawer/Collapse Trigger & Title */}
       <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
         <Button
@@ -355,18 +351,18 @@ export default function AdminHeader({
           }
         />
 
-        <div className="min-w-0">
-          <h2 className="!m-0 truncate text-sm font-bold text-[#101828] sm:text-base">
-            {title}
-          </h2>
-          <p className="hidden truncate text-[11px] text-[#64748B] sm:block">
-            ELENZO Store Administration
-          </p>
+        <div className="elz-admin-workspace-label hidden min-w-0 sm:block">
+          <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-[#082B70]">
+            ELENZO
+          </span>
+          <span className="block text-[11px] text-[#64748B]">
+            Admin workspace
+          </span>
         </div>
       </div>
 
       {/* Right: Global Search, Notifications & Profile */}
-      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+      <div className="elz-admin-header-actions flex shrink-0 items-center gap-1 sm:gap-2.5">
         <div className="hidden md:block">
           <Popover
             content={searchContent}

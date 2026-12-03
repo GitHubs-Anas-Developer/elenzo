@@ -128,7 +128,7 @@ export default function AnnouncementBar() {
     return (
       <div
         aria-label="Store announcement"
-        className="flex min-h-9 w-full items-center justify-center overflow-hidden bg-[#082B70] text-white sm:min-h-10"
+        className="flex min-h-9 w-full items-center justify-center overflow-hidden bg-[linear-gradient(90deg,#061f56,#0a3d9a,#061f56)] text-white sm:min-h-10"
       >
         <AnnouncementItem item={announcements[0]} />
       </div>
@@ -142,7 +142,7 @@ export default function AnnouncementBar() {
   return (
     <div
       aria-label="ELENZO store announcements"
-      className="w-full overflow-hidden bg-[#082B70] text-white"
+      className="w-full overflow-hidden bg-[linear-gradient(90deg,#061f56,#0a3d9a,#061f56)] text-white"
     >
       <Swiper
         modules={[Autoplay, A11y]}

@@ -3,10 +3,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, TicketPercent } from "lucide-react";
 
 import adminCouponService from "@/services/adminCouponService";
 import CouponForm from "@/components/admin/coupons/CouponForm";
+import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 
 export default function CreateCouponPage() {
   const router = useRouter();
@@ -35,40 +35,25 @@ export default function CreateCouponPage() {
   };
 
   return (
-    <div className="min-h-full">
-      <div className="mx-auto w-full">
-        <div className="mb-6 flex flex-col justify-between gap-4 border-b border-[#E2E8F0] pb-5 sm:flex-row sm:items-end">
-          <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-[#101828]">
-            <TicketPercent className="text-[#0755E9]" size={24} aria-hidden="true" />
-            Create New Coupon
-          </h1>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Create New Coupon"
+        subtitle="Create a new discount coupon for ELENZO customers."
+        backHref="/admin/coupons"
+        backLabel="Back to Coupons"
+      />
 
-          <p className="mt-1 text-sm text-[#64748B]">
-            Create a new discount coupon for ELENZO customers.
-          </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => router.push("/admin/coupons")}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-4 text-sm font-semibold text-[#101828] transition hover:border-[#0755E9]/40 hover:text-[#0755E9]"
-          >
-            <ArrowLeft size={15} aria-hidden="true" /> Back to Coupons
-          </button>
+      {error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
         </div>
+      )}
 
-        {error && (
-          <div className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
-
-        <CouponForm
-          loading={loading}
-          onSubmit={handleSubmit}
-          onCancel={() => router.push("/admin/coupons")}
-        />
-      </div>
+      <CouponForm
+        loading={loading}
+        onSubmit={handleSubmit}
+        onCancel={() => router.push("/admin/coupons")}
+      />
     </div>
   );
 }

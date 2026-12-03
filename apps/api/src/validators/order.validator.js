@@ -89,7 +89,12 @@ export const adminCancelOrderSchema = z
   .strict();
 
 export const updateOrderStatusSchema = z.object({
-  orderStatus: z.enum(["Confirmed", "Processing", "Shipped", "Delivered"]),
+  orderStatus: z.enum([
+    "Confirmed",
+    "Processing",
+    "Packed",
+    "Ready to Ship",
+  ]),
 });
 
 export const updatePaymentStatusSchema = z.object({
@@ -107,6 +112,8 @@ export const orderQuerySchema = z
         "Pending",
         "Confirmed",
         "Processing",
+        "Packed",
+        "Ready to Ship",
         "Shipped",
         "Delivered",
         "Cancelled",
@@ -140,21 +147,69 @@ export const orderQuerySchema = z
 // Update Shipment Tracking Schema
 // ==========================================
 
+const nullableTrimmedString = (max = 150) =>
+  z.union([z.string().trim().max(max), z.null()]).optional();
+const nullableShipmentId = (label) =>
+  z
+    .union([
+      z.literal(""),
+      z
+        .string()
+        .trim()
+        .max(100)
+        .regex(/^[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*$/, `${label} contains invalid characters`),
+      z.null(),
+    ])
+    .optional();
+
 export const updateShipmentTrackingSchema = z
   .object({
-    provider: z.enum(["SHIPROCKET", "SELF", "OTHER"]).optional(),
+    provider: z.literal("SHIPROCKET").optional(),
 
-    shipmentId: z.string().trim().min(1).optional(),
+    shiprocketOrderId: nullableShipmentId("Shiprocket Order ID"),
 
-    awbCode: z.string().trim().min(1).optional(),
+    shipmentId: nullableShipmentId("Shipment ID"),
 
-    courierName: z.string().trim().min(1).optional(),
+    awbCode: z
+      .union([
+        z.literal(""),
+        z
+          .string()
+          .trim()
+          .max(50)
+          .regex(/^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/, "Enter a valid AWB number")
+          .refine((value) => value.replaceAll("-", "").length >= 3, {
+            message: "Enter a valid AWB number",
+          }),
+        z.null(),
+      ])
+      .optional(),
 
-    courierCompanyId: z.union([z.string(), z.number()]).optional(),
+    courierName: nullableTrimmedString(120),
 
-    trackingUrl: z.string().url().optional(),
+    adminNotes: nullableTrimmedString(1000),
 
-    estimatedDeliveryDate: z.coerce.date().optional(),
+    trackingUrl: z
+      .union([
+        z.literal(""),
+        z
+          .string()
+          .trim()
+          .url("Tracking URL must be a valid URL")
+          .refine((val) => /^https?:\/\//i.test(val), {
+            message: "Tracking URL must use HTTP or HTTPS",
+          }),
+        z.null(),
+      ])
+      .optional(),
+
+    estimatedDeliveryDate: z
+      .union([z.literal(""), z.null(), z.coerce.date()])
+      .optional(),
+
+    shippedAt: z
+      .union([z.literal(""), z.null(), z.coerce.date()])
+      .optional(),
 
     status: z
       .enum([
@@ -167,24 +222,29 @@ export const updateShipmentTrackingSchema = z
       ])
       .optional(),
 
-    description: z.string().trim().min(1).optional(),
+    description: nullableTrimmedString(500),
 
-    location: z.string().trim().min(1).optional(),
+    location: nullableTrimmedString(150),
+
   })
   .strict()
   .superRefine((data, ctx) => {
-    if (data.status && !data.description) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Description is required when updating tracking status",
-        path: ["description"],
-      });
-    }
-
     if (Object.keys(data).length === 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "At least one shipment field is required",
+      });
+    }
+
+    if (
+      data.shippedAt instanceof Date &&
+      data.estimatedDeliveryDate instanceof Date &&
+      data.estimatedDeliveryDate < data.shippedAt
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Estimated delivery must be on or after the shipping date",
+        path: ["estimatedDeliveryDate"],
       });
     }
   });

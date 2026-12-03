@@ -7,12 +7,16 @@ import {
   Layers3,
   Tag,
   IndianRupee,
+  Star,
+  PackageCheck,
 } from "lucide-react";
 
 import FilterAccordion from "../FilterAccordion";
 import CategoryOptions from "../CategoryOptions";
 import BrandOptions from "../BrandOptions";
 import PriceOptions from "../PriceOptions";
+import RatingOptions from "../RatingOptions";
+import AvailabilityOptions from "../AvailabilityOptions";
 import { getActiveFilterCount } from "../utils/filterHelpers";
 
 export default function DesktopFilterPanel({
@@ -26,6 +30,10 @@ export default function DesktopFilterPanel({
   setMinPrice,
   maxPrice,
   setMaxPrice,
+  minRating,
+  setMinRating,
+  inStock,
+  setInStock,
   onApply,
   onClear,
   hasPendingChanges = false,
@@ -35,6 +43,8 @@ export default function DesktopFilterPanel({
     brand,
     minPrice,
     maxPrice,
+    minRating,
+    inStock,
   });
 
   return (
@@ -112,6 +122,14 @@ export default function DesktopFilterPanel({
             maxPrice={maxPrice}
             setMaxPrice={setMaxPrice}
           />
+        </FilterAccordion>
+
+        <FilterAccordion title="Customer rating" icon={Star} active={Boolean(minRating)}>
+          <RatingOptions minRating={minRating} setMinRating={setMinRating} />
+        </FilterAccordion>
+
+        <FilterAccordion title="Availability" icon={PackageCheck} active={inStock !== ""}>
+          <AvailabilityOptions inStock={inStock} setInStock={setInStock} />
         </FilterAccordion>
       </div>
 

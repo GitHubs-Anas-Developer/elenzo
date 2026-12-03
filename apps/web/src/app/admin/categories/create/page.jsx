@@ -3,12 +3,13 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { Loader2, Save } from "lucide-react";
 
 import categoryService from "@/services/categoryService";
 import adminProductService from "@/services/adminProductService";
 
 import CategoryImageUpload from "@/components/admin/categories/CategoryImageUpload";
+import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 
 export default function CreateCategoryPage() {
   const router = useRouter();
@@ -144,24 +145,12 @@ export default function CreateCategoryPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-blue-600"
-        >
-          <ArrowLeft size={16} />
-          Back
-        </button>
-
-        <h1 className="text-2xl font-bold text-slate-900">
-          Create Category
-        </h1>
-
-        <p className="mt-1 text-sm text-slate-500">
-          Add a new product category to ELENZO.
-        </p>
-      </div>
+      <AdminPageHeader
+        title="Create Category"
+        subtitle="Add a new product category to ELENZO."
+        backHref="/admin/categories"
+        backLabel="Back to Categories"
+      />
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

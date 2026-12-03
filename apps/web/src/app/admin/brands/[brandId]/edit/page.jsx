@@ -7,6 +7,7 @@ import { ArrowLeft, ImagePlus, Loader2, Save, X } from "lucide-react";
 
 import brandService from "@/services/brandService";
 import adminProductService from "@/services/adminProductService";
+import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 
 export default function EditBrandPage() {
   const router = useRouter();
@@ -197,25 +198,12 @@ export default function EditBrandPage() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div>
-        <button
-          type="button"
-          onClick={() => router.push("/admin/brands")}
-          className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-blue-600"
-        >
-          <ArrowLeft size={16} />
-          Back to Brands
-        </button>
-
-        <h1 className="text-2xl font-bold text-slate-900">
-          Edit Brand
-        </h1>
-
-        <p className="mt-1 text-sm text-slate-500">
-          Update brand information.
-        </p>
-      </div>
+      <AdminPageHeader
+        title="Edit Brand"
+        subtitle="Update brand information."
+        backHref="/admin/brands"
+        backLabel="Back to Brands"
+      />
 
       {/* Error Message */}
       {error && (

@@ -11,8 +11,9 @@ export const metadata = {
 
 function AdminLoadingFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-sm font-medium text-[#64748B]">
-      Loading admin workspace...
+    <div className="elz-admin-loading flex min-h-screen items-center justify-center gap-3 bg-[#F4F7FB] text-sm font-medium text-[#64748B]">
+      <span className="elz-admin-loading-mark" aria-hidden="true" />
+      <span>Loading admin workspace...</span>
     </div>
   );
 }

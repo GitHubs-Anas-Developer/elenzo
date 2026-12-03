@@ -10,23 +10,14 @@ export default function CategoryImageUpload({
   onImageChange,
   onImageRemove,
 }) {
-  const [preview, setPreview] = useState("");
+  const [previewUrl, setPreviewUrl] = useState("");
+  const preview = image instanceof File ? previewUrl : image?.url || "";
 
   useEffect(() => {
-    if (!image) {
-      setPreview("");
-      return;
-    }
-
-    if (image instanceof File) {
-      const objectUrl = URL.createObjectURL(image);
-      setPreview(objectUrl);
-
-      return () => URL.revokeObjectURL(objectUrl);
-    }
-
-    setPreview(image.url || "");
-  }, [image]);
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
@@ -51,8 +42,14 @@ export default function CategoryImageUpload({
       return;
     }
 
+    setPreviewUrl(URL.createObjectURL(file));
     onImageChange(file);
     e.target.value = "";
+  };
+
+  const handleImageRemove = () => {
+    setPreviewUrl("");
+    onImageRemove();
   };
 
   return (
@@ -82,7 +79,7 @@ export default function CategoryImageUpload({
 
             <button
               type="button"
-              onClick={onImageRemove}
+              onClick={handleImageRemove}
               className="absolute -right-2 -top-2 rounded-full bg-red-600 p-2 text-white shadow hover:bg-red-700"
               aria-label="Remove category image"
             >

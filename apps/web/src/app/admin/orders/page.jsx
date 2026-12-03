@@ -45,6 +45,8 @@ const ORDER_STATUS_COLORS = {
   Pending: "gold",
   Confirmed: "blue",
   Processing: "geekblue",
+  Packed: "cyan",
+  "Ready to Ship": "orange",
   Shipped: "purple",
   Delivered: "green",
   Cancelled: "red",
@@ -218,9 +220,16 @@ export default function AdminOrdersPage() {
       title: "Order Status",
       dataIndex: "orderStatus",
       key: "orderStatus",
-      width: 130,
-      render: (status) => (
-        <Tag color={ORDER_STATUS_COLORS[status] || "default"}>{status}</Tag>
+      width: 170,
+      render: (status, record) => (
+        <div className="flex flex-col items-start gap-1">
+          <Tag color={ORDER_STATUS_COLORS[status] || "default"}>{status}</Tag>
+          {record.shipment?.awbCode && (
+            <span className="font-mono text-[11px] text-[#64748B]">
+              AWB: {record.shipment.awbCode}
+            </span>
+          )}
+        </div>
       ),
     },
     {
@@ -344,6 +353,8 @@ export default function AdminOrdersPage() {
                 { value: "Pending", label: "Pending" },
                 { value: "Confirmed", label: "Confirmed" },
                 { value: "Processing", label: "Processing" },
+                { value: "Packed", label: "Packed" },
+                { value: "Ready to Ship", label: "Ready to Ship" },
                 { value: "Shipped", label: "Shipped" },
                 { value: "Delivered", label: "Delivered" },
                 { value: "Cancelled", label: "Cancelled" },
@@ -511,6 +522,24 @@ export default function AdminOrdersPage() {
                   .filter(Boolean)
                   .join(", ")}
               </Descriptions.Item>
+              {(quickOrder.shipment?.awbCode ||
+                quickOrder.shipment?.courierName) && (
+                <Descriptions.Item label="Shipment">
+                  <div className="space-y-0.5 text-xs">
+                    {quickOrder.shipment?.courierName && (
+                      <p className="font-semibold text-[#101828]">
+                        {quickOrder.shipment.courierName} (
+                        {quickOrder.shipment.currentStatus || "NEW"})
+                      </p>
+                    )}
+                    {quickOrder.shipment?.awbCode && (
+                      <p className="font-mono text-[#0755E9]">
+                        AWB: {quickOrder.shipment.awbCode}
+                      </p>
+                    )}
+                  </div>
+                </Descriptions.Item>
+              )}
             </Descriptions>
 
             {quickOrder.orderStatus === "Cancelled" && (

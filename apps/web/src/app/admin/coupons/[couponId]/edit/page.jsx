@@ -3,10 +3,11 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import adminCouponService from "@/services/adminCouponService";
 import CouponForm from "@/components/admin/coupons/CouponForm";
+import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 
 export default function EditCouponPage() {
   const router = useRouter();
@@ -103,55 +104,41 @@ export default function EditCouponPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-5xl">
-        <div className="mb-6">
-          <button
-            type="button"
-            onClick={() => router.push("/admin/coupons")}
-            className="mb-3 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-blue-600"
-          >
-            <ArrowLeft size={16} />
-            Back to Coupons
-          </button>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Edit Coupon"
+        subtitle="Update coupon details and discount settings."
+        backHref="/admin/coupons"
+        backLabel="Back to Coupons"
+      />
 
-          <h1 className="text-2xl font-bold text-slate-900">
-            Edit Coupon
-          </h1>
-
-          <p className="mt-1 text-sm text-slate-500">
-            Update coupon details and discount settings.
-          </p>
+      {loading ? (
+        <div className="flex min-h-64 items-center justify-center gap-3 text-slate-500">
+          <Loader2 size={22} className="animate-spin" />
+          Loading coupon details...
         </div>
+      ) : error && !coupon ? (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </div>
+      ) : coupon ? (
+        <>
+          {error && (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {error}
+            </div>
+          )}
 
-        {loading ? (
-          <div className="flex min-h-64 items-center justify-center gap-3 text-slate-500">
-            <Loader2 size={22} className="animate-spin" />
-            Loading coupon details...
-          </div>
-        ) : error && !coupon ? (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
-          </div>
-        ) : coupon ? (
-          <>
-            {error && (
-              <div className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                {error}
-              </div>
-            )}
-
-            <CouponForm
-              key={coupon._id}
-              initialData={getInitialData()}
-              loading={saving}
-              onSubmit={handleSubmit}
-              onCancel={() => router.push("/admin/coupons")}
-              submitLabel="Update Coupon"
-            />
-          </>
-        ) : null}
-      </div>
+          <CouponForm
+            key={coupon._id}
+            initialData={getInitialData()}
+            loading={saving}
+            onSubmit={handleSubmit}
+            onCancel={() => router.push("/admin/coupons")}
+            submitLabel="Update Coupon"
+          />
+        </>
+      ) : null}
     </div>
   );
 }

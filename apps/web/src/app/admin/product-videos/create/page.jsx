@@ -8,7 +8,6 @@ import { useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 
 import {
-  ArrowLeft,
   Upload,
   Video,
   X,
@@ -22,6 +21,7 @@ import {
 
 import adminProductService from "@/services/adminProductService";
 import { createProductVideo } from "@/store/thunks/productVideoThunks";
+import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 
 // Get product image safely
 const getProductImage = (product) => {
@@ -119,21 +119,12 @@ export default function CreateProductVideoPage() {
     };
   }, []);
 
-  // Video preview
+  // Revoke the previous preview URL when the selected video changes or unmounts.
   useEffect(() => {
-    if (!selectedFile) {
-      setPreviewUrl("");
-      return;
-    }
-
-    const url = URL.createObjectURL(selectedFile);
-
-    setPreviewUrl(url);
-
     return () => {
-      URL.revokeObjectURL(url);
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
-  }, [selectedFile]);
+  }, [previewUrl]);
 
   // Filter products
   const filteredProducts = useMemo(() => {
@@ -188,11 +179,13 @@ export default function CreateProductVideoPage() {
     }
 
     setError("");
+    setPreviewUrl(URL.createObjectURL(file));
     setSelectedFile(file);
   };
 
   // Remove selected video
   const handleRemoveVideo = () => {
+    setPreviewUrl("");
     setSelectedFile(null);
   };
 
@@ -244,24 +237,12 @@ export default function CreateProductVideoPage() {
 
   return (
     <div className="mx-auto w-full space-y-6">
-      {/* Header */}
-      <div>
-        <Link
-          href="/admin/product-videos"
-          className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-blue-700"
-        >
-          <ArrowLeft size={16} />
-          Back to Product Videos
-        </Link>
-
-        <h1 className="text-2xl font-bold text-slate-900">
-          Add Product Video
-        </h1>
-
-        <p className="mt-1 text-sm text-slate-500">
-          Upload a product reel to your ELENZO video shopping feed.
-        </p>
-      </div>
+      <AdminPageHeader
+        title="Add Product Video"
+        subtitle="Upload a product reel to your ELENZO video shopping feed."
+        backHref="/admin/product-videos"
+        backLabel="Back to Product Videos"
+      />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">

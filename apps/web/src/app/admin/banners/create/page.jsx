@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import {
-  ArrowLeft,
   Loader2,
   Save,
   ImagePlus,
@@ -13,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { createBanner } from "@/store/thunks/bannerThunks";
+import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 import {
   fetchAdminCategories,
   fetchSubCategories,
@@ -40,16 +40,10 @@ function ImageUpload({ label, file, onChange, required = false }) {
   const [preview, setPreview] = useState("");
 
   useEffect(() => {
-    if (!file) {
-      setPreview("");
-      return;
-    }
-
-    const objectUrl = URL.createObjectURL(file);
-    setPreview(objectUrl);
-
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [file]);
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
 
   return (
     <div>
@@ -68,7 +62,10 @@ function ImageUpload({ label, file, onChange, required = false }) {
 
             <button
               type="button"
-              onClick={() => onChange(null)}
+              onClick={() => {
+                setPreview("");
+                onChange(null);
+              }}
               className="absolute right-3 top-3 rounded-full bg-white p-2 text-red-600 shadow hover:bg-red-50"
               aria-label="Remove image"
             >
@@ -93,7 +90,9 @@ function ImageUpload({ label, file, onChange, required = false }) {
               required={required && !file}
               className="hidden"
               onChange={(e) => {
-                onChange(e.target.files?.[0] || null);
+                const nextFile = e.target.files?.[0] || null;
+                setPreview(nextFile ? URL.createObjectURL(nextFile) : "");
+                onChange(nextFile);
                 e.target.value = "";
               }}
             />
@@ -318,25 +317,12 @@ export default function CreateBannerPage() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div>
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="mb-3 inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-blue-600"
-        >
-          <ArrowLeft size={16} />
-          Back
-        </button>
-
-        <h1 className="text-2xl font-bold text-slate-900">
-          Create Banner
-        </h1>
-
-        <p className="mt-1 text-sm text-slate-500">
-          Add a promotional banner to ELENZO.
-        </p>
-      </div>
+      <AdminPageHeader
+        title="Create Banner"
+        subtitle="Add a promotional banner to ELENZO."
+        backHref="/admin/banners"
+        backLabel="Back to Banners"
+      />
 
       {/* Error */}
       {(error || reduxError) && (

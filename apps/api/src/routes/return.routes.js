@@ -8,6 +8,11 @@ import {
   inspectReturnProductController,
   restoreReturnStockController,
   processReturnRefundController,
+  getAdminReturnDetails,
+  getCustomerReturnsList,
+  getCustomerReturnDetails,
+  addCustomerReturnImages,
+  updateCustomerReturnShipment,
 } from "../controllers/return.controller.js";
 
 import { authenticate, authorize } from "../middlewares/auth.middleware.js";
@@ -21,6 +26,9 @@ import { reviewReturnSchema } from "../validators/admin-return.validator.js";
 import { inspectReturnSchema } from "../validators/admin-return-inspection.validator.js";
 
 import { processReturnRefundSchema } from "../validators/admin-return-refund.validator.js";
+import { markReturnReceivedSchema } from "../validators/admin-return.validator.js";
+import { updateReturnShipmentSchema } from "../validators/return-shipment.validator.js";
+import upload from "../middlewares/upload.middleware.js";
 const router = express.Router();
 
 // Customer: Create return request
@@ -33,6 +41,28 @@ router.post(
 
 // Admin: Get all return requests
 router.get("/admin", authenticate, authorize("admin"), getAdminReturnsList);
+router.get(
+  "/admin/:id",
+  authenticate,
+  authorize("admin"),
+  getAdminReturnDetails,
+);
+
+// Customer: return list, status details, images and manual parcel tracking
+router.get("/my", authenticate, getCustomerReturnsList);
+router.get("/my/:id", authenticate, getCustomerReturnDetails);
+router.post(
+  "/my/:id/images",
+  authenticate,
+  upload.array("images", 7),
+  addCustomerReturnImages,
+);
+router.patch(
+  "/my/:id/shipment",
+  authenticate,
+  validate(updateReturnShipmentSchema),
+  updateCustomerReturnShipment,
+);
 
 // Admin: Approve or Reject return request
 router.patch(
@@ -48,6 +78,7 @@ router.patch(
   "/admin/:id/received",
   authenticate,
   authorize("admin"),
+  validate(markReturnReceivedSchema),
   markReturnProductReceivedController,
 );
 

@@ -9,6 +9,7 @@ import WebhookEvent from "../models/webhook-event.model.js";
 import { createNotification } from "./notification.service.js";
 import PaymentRefund from "../models/payment-refund.model.js";
 import Return from "../models/return.model.js";
+import { sendReturnUpdate } from "./return.service.js";
 import User from "../models/user.model.js";
 import {
   createRazorpayRefund,
@@ -562,6 +563,7 @@ export const handleRazorpayWebhook = async (rawBody, signature, eventId) => {
   try {
     let refundNotification = null;
     let paymentNotification = null;
+    let returnUpdate = null;
 
     // 3. Handle refund webhooks
     if (["refund.processed", "refund.failed"].includes(event.event)) {
@@ -781,6 +783,58 @@ export const handleRazorpayWebhook = async (rawBody, signature, eventId) => {
               await refundRecord.save({ session });
 
               if (
+                refundRecord.referenceType === "Return" &&
+                returnRequest &&
+                isCurrentReturnAttempt &&
+                refundRecord.status === "Failed" &&
+                refundRecord.reservationReleasedAt &&
+                returnRequest.status === "RefundProcessing" &&
+                returnRequest.paymentRefund?.toString() ===
+                  refundRecord._id.toString()
+              ) {
+                returnRequest.status = "InspectionPassed";
+                returnRequest.history.push({
+                  status: "InspectionPassed",
+                  description: `Razorpay confirmed refund failure: ${refundRecord.failureReason || "Refund failed"}. A retry is available.`,
+                  changedBy: null,
+                  source: "SYSTEM",
+                  timestamp: new Date(),
+                });
+                await returnRequest.save({ session });
+                returnUpdate = {
+                  returnId: returnRequest._id,
+                  title: "Return refund needs attention",
+                  message: `Razorpay could not complete the refund for ${returnRequest.returnNumber}. The failure was confirmed and the admin can safely retry.`,
+                  type: "RETURN_ATTENTION",
+                  eventKey: `refund-failed-${refundRecord.attempt}`,
+                };
+              } else if (
+                refundRecord.referenceType === "Return" &&
+                returnRequest &&
+                isCurrentReturnAttempt &&
+                refundRecord.status === "Failed" &&
+                !refundRecord.reservationReleasedAt &&
+                returnRequest.status === "RefundProcessing"
+              ) {
+                returnRequest.history.push({
+                  status: "RefundProcessing",
+                  description:
+                    "Razorpay confirmed the refund failed, but the reserved amount could not be safely released. Admin reconciliation is required before retrying.",
+                  changedBy: null,
+                  source: "SYSTEM",
+                  timestamp: new Date(),
+                });
+                await returnRequest.save({ session });
+                returnUpdate = {
+                  returnId: returnRequest._id,
+                  title: "Return refund needs attention",
+                  message: `Razorpay reported a failed refund for ${returnRequest.returnNumber}, but the payment reservation needs reconciliation before another attempt.`,
+                  type: "RETURN_ATTENTION",
+                  eventKey: `reservation-release-${refundRecord.attempt}`,
+                };
+              }
+
+              if (
                 cancellationOrder &&
                 cancellationOrder.refundStatus !== "SUCCESS"
               ) {
@@ -874,16 +928,22 @@ export const handleRazorpayWebhook = async (rawBody, signature, eventId) => {
                 returnRequest.status = "Refunded";
                 returnRequest.refundedAt = new Date();
                 returnRequest.refundProcessedAt = new Date();
+                returnRequest.history.push({
+                  status: "Refunded",
+                  description: `Razorpay confirmed refund of INR ${Number(refundRecord.amount).toFixed(2)}`,
+                  changedBy: null,
+                  source: "SYSTEM",
+                  timestamp: new Date(),
+                });
 
                 await returnRequest.save({ session });
 
-                refundNotification = {
-                  recipient: returnRequest.user,
-                  title: "Return Refund Completed",
-                  message: `Your refund for return ${returnRequest.returnNumber} has been processed.`,
-                  type: "REFUND_PROCESSED",
-                  relatedId: returnRequest.order,
-                  relatedModel: "Order",
+                returnUpdate = {
+                  returnId: returnRequest._id,
+                  title: "Return refund completed",
+                  message: `Your refund of INR ${Number(refundRecord.amount).toFixed(2)} for return ${returnRequest.returnNumber} has been confirmed by Razorpay.`,
+                  type: "RETURN_REFUNDED",
+                  eventKey: "refunded",
                 };
               }
 
@@ -1035,6 +1095,14 @@ export const handleRazorpayWebhook = async (rawBody, signature, eventId) => {
       }
 
       // Send notification outside the transaction.
+      if (returnUpdate) {
+        try {
+          const returnRequest = await Return.findById(returnUpdate.returnId);
+          if (returnRequest) await sendReturnUpdate(returnRequest, returnUpdate);
+        } catch (error) {
+          console.error("Return refund update delivery error:", error.message);
+        }
+      }
       if (refundNotification) {
         try {
           await createNotification(refundNotification);
@@ -1582,6 +1650,7 @@ const applyGatewayRefundOutcome = async ({
   const session = await mongoose.startSession();
   let result = {};
   let notificationPayload = null;
+  let returnUpdate = null;
 
   try {
     await session.withTransaction(async () => {
@@ -1597,6 +1666,15 @@ const applyGatewayRefundOutcome = async ({
         session,
       );
       const order = await Order.findById(refundRecord.order).session(session);
+      const returnRequest =
+        refundRecord.referenceType === "Return"
+          ? await Return.findById(refundRecord.referenceId).session(session)
+          : null;
+      const isCurrentReturnAttempt = Boolean(
+        returnRequest &&
+          returnRequest.paymentRefund?.toString() ===
+            refundRecord._id.toString(),
+      );
 
       if (!payment || !order) {
         throw createError("Associated payment or order not found", 404);
@@ -1625,9 +1703,27 @@ const applyGatewayRefundOutcome = async ({
           payment.refundReconciliationAt = now;
           await payment.save({ session });
 
-          order.refundStatus = "RECONCILIATION_REQUIRED";
-          order.refundFailureReason = gatewayError.message;
-          await order.save({ session });
+          if (returnRequest && isCurrentReturnAttempt) {
+            returnRequest.history.push({
+              status: "RefundProcessing",
+              description: `Refund needs reconciliation: ${gatewayError.message}`,
+              changedBy: null,
+              source: "SYSTEM",
+              timestamp: now,
+            });
+            await returnRequest.save({ session });
+            returnUpdate = {
+              returnId: returnRequest._id,
+              title: "Return refund needs attention",
+              message: `The refund for return ${returnRequest.returnNumber} needs manual reconciliation. Do not retry until its Razorpay status is checked.`,
+              type: "RETURN_ATTENTION",
+              eventKey: `reconciliation-${refundRecord.attempt}`,
+            };
+          } else {
+            order.refundStatus = "RECONCILIATION_REQUIRED";
+            order.refundFailureReason = gatewayError.message;
+            await order.save({ session });
+          }
 
           result = { paymentRefund: refundRecord, payment, order };
           return;
@@ -1660,6 +1756,8 @@ const applyGatewayRefundOutcome = async ({
         }
 
         refundRecord.status = "Failed";
+        refundRecord.providerStatus = "failed";
+        refundRecord.providerStatusCheckedAt = now;
         refundRecord.uncertainState = false;
         refundRecord.failureReason = gatewayError.message || "Refund failed";
         await refundRecord.save({ session });
@@ -1685,9 +1783,55 @@ const applyGatewayRefundOutcome = async ({
           await latestPayment.save({ session });
         }
 
-        order.refundStatus = "FAILED";
-        order.refundFailureReason = refundRecord.failureReason;
-        await order.save({ session });
+        if (
+          returnRequest &&
+          isCurrentReturnAttempt &&
+          refundRecord.reservationReleasedAt &&
+          returnRequest.status === "RefundProcessing"
+        ) {
+          returnRequest.status = "InspectionPassed";
+          returnRequest.history.push({
+            status: "InspectionPassed",
+            description: `Refund failed: ${refundRecord.failureReason}. A retry is available.`,
+            changedBy: null,
+            source: "SYSTEM",
+            timestamp: now,
+          });
+          await returnRequest.save({ session });
+          returnUpdate = {
+            returnId: returnRequest._id,
+            title: "Return refund needs attention",
+            message: `The refund for return ${returnRequest.returnNumber} failed before Razorpay created it. A retry is available.`,
+            type: "RETURN_ATTENTION",
+            eventKey: `refund-failed-${refundRecord.attempt}`,
+          };
+        } else if (
+          returnRequest &&
+          isCurrentReturnAttempt &&
+          !refundRecord.reservationReleasedAt &&
+          returnRequest.status === "RefundProcessing"
+        ) {
+          returnRequest.history.push({
+            status: "RefundProcessing",
+            description:
+              "The gateway rejected the refund, but the reserved amount could not be safely released. Admin reconciliation is required before retrying.",
+            changedBy: null,
+            source: "SYSTEM",
+            timestamp: now,
+          });
+          await returnRequest.save({ session });
+          returnUpdate = {
+            returnId: returnRequest._id,
+            title: "Return refund needs attention",
+            message: `The refund for return ${returnRequest.returnNumber} failed, but its payment reservation needs reconciliation before another attempt.`,
+            type: "RETURN_ATTENTION",
+            eventKey: `reservation-release-${refundRecord.attempt}`,
+          };
+        } else if (refundRecord.referenceType !== "Return") {
+          order.refundStatus = "FAILED";
+          order.refundFailureReason = refundRecord.failureReason;
+          await order.save({ session });
+        }
 
         result = {
           paymentRefund: refundRecord,
@@ -1722,9 +1866,11 @@ const applyGatewayRefundOutcome = async ({
         payment.refundReason = refundRecord.reason;
         await payment.save({ session });
 
-        order.refundStatus = "PROCESSING";
-        order.refundFailureReason = null;
-        await order.save({ session });
+        if (refundRecord.referenceType !== "Return") {
+          order.refundStatus = "PROCESSING";
+          order.refundFailureReason = null;
+          await order.save({ session });
+        }
 
         result = { paymentRefund: refundRecord, payment, order };
         return;
@@ -1787,9 +1933,55 @@ const applyGatewayRefundOutcome = async ({
           await latestPayment.save({ session });
         }
 
-        order.refundStatus = "FAILED";
-        order.refundFailureReason = refundRecord.failureReason;
-        await order.save({ session });
+        if (
+          returnRequest &&
+          isCurrentReturnAttempt &&
+          refundRecord.reservationReleasedAt &&
+          returnRequest.status === "RefundProcessing"
+        ) {
+          returnRequest.status = "InspectionPassed";
+          returnRequest.history.push({
+            status: "InspectionPassed",
+            description: `Razorpay confirmed refund failure: ${refundRecord.failureReason}. A retry is available.`,
+            changedBy: null,
+            source: "SYSTEM",
+            timestamp: now,
+          });
+          await returnRequest.save({ session });
+          returnUpdate = {
+            returnId: returnRequest._id,
+            title: "Return refund needs attention",
+            message: `Razorpay confirmed that the refund for return ${returnRequest.returnNumber} failed. A retry is available.`,
+            type: "RETURN_ATTENTION",
+            eventKey: `refund-failed-${refundRecord.attempt}`,
+          };
+        } else if (
+          returnRequest &&
+          isCurrentReturnAttempt &&
+          !refundRecord.reservationReleasedAt &&
+          returnRequest.status === "RefundProcessing"
+        ) {
+          returnRequest.history.push({
+            status: "RefundProcessing",
+            description:
+              "Razorpay confirmed the refund failed, but the reserved amount could not be safely released. Admin reconciliation is required before retrying.",
+            changedBy: null,
+            source: "SYSTEM",
+            timestamp: now,
+          });
+          await returnRequest.save({ session });
+          returnUpdate = {
+            returnId: returnRequest._id,
+            title: "Return refund needs attention",
+            message: `Razorpay confirmed that the refund for return ${returnRequest.returnNumber} failed, but its payment reservation needs reconciliation before another attempt.`,
+            type: "RETURN_ATTENTION",
+            eventKey: `reservation-release-${refundRecord.attempt}`,
+          };
+        } else if (refundRecord.referenceType !== "Return") {
+          order.refundStatus = "FAILED";
+          order.refundFailureReason = refundRecord.failureReason;
+          await order.save({ session });
+        }
 
         result = {
           paymentRefund: refundRecord,
@@ -1876,15 +2068,40 @@ const applyGatewayRefundOutcome = async ({
 
         order.paymentStatus =
           latestPayment.status === "Refunded" ? "Refunded" : "PartiallyRefunded";
-        order.refundStatus = latestPayment.refundReconciliationRequired
-          ? "RECONCILIATION_REQUIRED"
-          : "SUCCESS";
-        order.refundAmount = totalRefunded;
-        order.refundCompletedAt = refundRecord.processedAt;
-        order.refundFailureReason = null;
+        if (refundRecord.referenceType !== "Return") {
+          order.refundStatus = latestPayment.refundReconciliationRequired
+            ? "RECONCILIATION_REQUIRED"
+            : "SUCCESS";
+          order.refundAmount = totalRefunded;
+          order.refundCompletedAt = refundRecord.processedAt;
+          order.refundFailureReason = null;
+        } else if (
+          returnRequest &&
+          isCurrentReturnAttempt &&
+          returnRequest.status === "RefundProcessing"
+        ) {
+          returnRequest.status = "Refunded";
+          returnRequest.refundedAt = returnRequest.refundedAt || now;
+          returnRequest.refundProcessedAt = returnRequest.refundProcessedAt || now;
+          returnRequest.history.push({
+            status: "Refunded",
+            description: `Razorpay confirmed refund of INR ${Number(refundRecord.amount).toFixed(2)}`,
+            changedBy: null,
+            source: "SYSTEM",
+            timestamp: now,
+          });
+          await returnRequest.save({ session });
+          returnUpdate = {
+            returnId: returnRequest._id,
+            title: "Return refund completed",
+            message: `Your refund of INR ${Number(refundRecord.amount).toFixed(2)} for return ${returnRequest.returnNumber} has been confirmed by Razorpay.`,
+            type: "RETURN_REFUNDED",
+            eventKey: "refunded",
+          };
+        }
         await order.save({ session });
 
-        notificationPayload = {
+        if (refundRecord.referenceType !== "Return") notificationPayload = {
           recipient: order.user,
           title: "Refund Completed",
           message: `Your refund of ₹${Number(refundRecord.amount).toFixed(2)} for cancelled order ${order.orderNumber} has been processed.`,
@@ -1898,6 +2115,15 @@ const applyGatewayRefundOutcome = async ({
     });
   } finally {
     await session.endSession();
+  }
+
+  if (returnUpdate) {
+    try {
+      const returnRequest = await Return.findById(returnUpdate.returnId);
+      if (returnRequest) await sendReturnUpdate(returnRequest, returnUpdate);
+    } catch (error) {
+      console.error("Return refund update delivery error:", error.message);
+    }
   }
 
   if (notificationPayload) {
@@ -2164,6 +2390,85 @@ export const syncOrderCancellationRefund = async (orderId, { adminId = null } = 
       payment: updatedPayment,
       refunds: allRefunds,
     }),
+  };
+};
+
+export const syncReturnRefund = async (returnId, { adminId = null } = {}) => {
+  if (!mongoose.isValidObjectId(returnId)) {
+    throw createError("Invalid return ID", 400);
+  }
+  const returnRequest = await Return.findById(returnId);
+  if (!returnRequest) throw createError("Return request not found", 404);
+  if (returnRequest.status !== "RefundProcessing") {
+    throw createError("This return has no refund awaiting reconciliation", 409);
+  }
+
+  const latestRefund = await PaymentRefund.findOne({
+    referenceType: "Return",
+    referenceId: returnRequest._id,
+  }).sort({ attempt: -1 });
+  if (!latestRefund) throw createError("No refund attempt found for this return", 404);
+  if (latestRefund.provider === "Manual") {
+    return { return: returnRequest, refund: latestRefund };
+  }
+
+  const payment = latestRefund.payment
+    ? await Payment.findById(latestRefund.payment)
+    : null;
+  if (!payment?.razorpayPaymentId) {
+    throw createError("Razorpay payment record not found for return refund sync", 404);
+  }
+
+  let providerRefund = null;
+  if (latestRefund.providerRefundId) {
+    providerRefund = await fetchRazorpayRefund(latestRefund.providerRefundId);
+  } else {
+    const providerRefunds = await fetchRazorpayPaymentRefunds(payment.razorpayPaymentId);
+    const expectedReceipt = `ret_${String(returnRequest._id).slice(-16)}_a${latestRefund.attempt}`;
+    providerRefund = providerRefunds.find((candidate) =>
+      candidate?.notes?.idempotencyKey === latestRefund.idempotencyKey ||
+      (String(candidate?.notes?.returnId || "") === returnRequest._id.toString() &&
+        Number(candidate?.notes?.attempt) === latestRefund.attempt) ||
+      candidate?.receipt === expectedReceipt,
+    ) || null;
+  }
+
+  let outcome;
+  if (providerRefund) {
+    if (
+      providerRefund.payment_id !== payment.razorpayPaymentId ||
+      providerRefund.amount !== toPaise(latestRefund.amount) ||
+      !["pending", "processed", "failed"].includes(providerRefund.status)
+    ) {
+      throw createError("Razorpay refund details do not match this return", 409);
+    }
+    outcome = await applyGatewayRefundOutcome({
+      paymentRefundId: latestRefund._id,
+      providerRefund,
+      clearTimeoutReconciliation: true,
+    });
+  } else {
+    const stalePendingAttempt =
+      latestRefund.status === "Pending" &&
+      Date.now() - new Date(latestRefund.createdAt).getTime() >= 2 * 60 * 1000;
+    if (!latestRefund.uncertainState && !stalePendingAttempt) {
+      throw createError("Razorpay has no matching refund; manual reconciliation is required", 409);
+    }
+    outcome = await applyGatewayRefundOutcome({
+      paymentRefundId: latestRefund._id,
+      gatewayError: {
+        isUncertain: false,
+        message: "Razorpay sync confirmed no refund was created for this attempt",
+      },
+      clearTimeoutReconciliation: true,
+    });
+  }
+
+  return {
+    syncedBy: adminId,
+    return: await Return.findById(returnId).populate("paymentRefund"),
+    refund: outcome.paymentRefund,
+    payment: sanitizePaymentForCustomer(outcome.payment),
   };
 };
 

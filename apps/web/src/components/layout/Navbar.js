@@ -170,9 +170,9 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full border-b border-[#E2E8F0] bg-white">
-        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
-          <div className="flex h-[62px] items-center justify-between gap-2 sm:h-[70px] sm:gap-3 lg:gap-6">
+      <header className="sticky top-0 z-50 w-full border-b border-[#e8edf4] bg-white/95 shadow-[0_4px_24px_rgba(16,24,40,0.035)] backdrop-blur-xl">
+        <div className="mx-auto w-full max-w-[1536px] px-3 sm:px-6 lg:px-8">
+          <div className="flex h-[64px] items-center justify-between gap-2 sm:h-[76px] sm:gap-3 lg:gap-6">
 
             {/* LEFT: MOBILE MENU + LOGO */}
             <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
@@ -230,7 +230,7 @@ export default function Navbar() {
             </div>
 
             {/* DESKTOP SEARCH */}
-            <div className="hidden min-w-0 max-w-[560px] flex-1 xl:block">
+            <div className="hidden min-w-0 max-w-[640px] flex-1 xl:block">
               <SearchBar />
             </div>
 

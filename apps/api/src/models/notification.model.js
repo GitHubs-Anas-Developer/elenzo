@@ -35,6 +35,14 @@ const notificationSchema = new mongoose.Schema(
         "PAYMENT_SUCCESS",
         "PAYMENT_FAILED",
         "REFUND_PROCESSED",
+        "RETURN_REQUESTED",
+        "RETURN_APPROVED",
+        "RETURN_REJECTED",
+        "RETURN_RECEIVED",
+        "RETURN_INSPECTED",
+        "RETURN_REFUND_PROCESSING",
+        "RETURN_REFUNDED",
+        "RETURN_ATTENTION",
         "LOW_STOCK",
         "OUT_OF_STOCK",
         "SYSTEM",
@@ -48,8 +56,14 @@ const notificationSchema = new mongoose.Schema(
 
     relatedModel: {
       type: String,
-      enum: ["Order", "Payment", "Product", null],
+      enum: ["Order", "Payment", "Product", "Return", null],
       default: null,
+    },
+
+    dedupeKey: {
+      type: String,
+      trim: true,
+      default: undefined,
     },
 
     isRead: {
@@ -80,6 +94,11 @@ notificationSchema.index({
   recipient: 1,
   isRead: 1,
 });
+
+notificationSchema.index(
+  { dedupeKey: 1 },
+  { unique: true, partialFilterExpression: { dedupeKey: { $type: "string" } } },
+);
 
 const Notification = mongoose.model("Notification", notificationSchema);
 

@@ -6,6 +6,7 @@ import {
   razorpayWebhook,
   processRefund,
   syncOrderRefund,
+  syncReturnRefund,
   fetchAdminOrderPaymentDetails,
   fetchAdminPayments,
   fetchAdminRefunds,
@@ -18,6 +19,7 @@ import {
   initiatePaymentSchema,
   refundPaymentSchema,
   syncOrderRefundSchema,
+  syncReturnRefundSchema,
   verifyPaymentSchema,
 } from "../validators/payment.validator.js";
 import { orderIdSchema } from "../validators/order.validator.js";
@@ -62,6 +64,13 @@ router.post(
   authorize("admin"),
   validate(syncOrderRefundSchema, "body"),
   syncOrderRefund,
+);
+
+router.post(
+  "/admin/return-refund/sync",
+  authorize("admin"),
+  validate(syncReturnRefundSchema, "body"),
+  syncReturnRefund,
 );
 
 router.post(

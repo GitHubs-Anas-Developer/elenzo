@@ -61,9 +61,9 @@ export default function ProductCard({
   const productHref = `/products/${product.slug}`;
 
   return (
-    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0755E9]/35 hover:shadow-md">
+    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[24px] border border-[#e5ebf3] bg-white transition-all duration-300 hover:-translate-y-1 hover:border-[#0755E9]/30 hover:shadow-[0_18px_48px_rgba(15,40,90,0.12)]">
       {/* Studio Image Panel */}
-      <div className="relative w-full overflow-hidden border-b border-[#E2E8F0]/70 bg-[#F8FAFC]">
+      <div className="relative w-full overflow-hidden border-b border-[#e8eef6] bg-[linear-gradient(145deg,#f8fbff,#f1f6ff)]">
         <Link
           href={productHref}
           aria-label={`View ${product.name}`}
@@ -75,7 +75,7 @@ export default function ProductCard({
               alt={product.name}
               loading="lazy"
               decoding="async"
-              className="h-full w-full object-contain transition-transform duration-300 ease-out group-hover:scale-105"
+              className="h-full w-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.07]"
             />
           ) : (
             <Package
@@ -88,7 +88,7 @@ export default function ProductCard({
 
         {/* Top-left Discount Badge */}
         {discount > 0 && (
-          <span className="absolute left-2.5 top-2.5 z-10 rounded-full border border-[#0755E9]/15 bg-white px-2.5 py-1 text-[10px] font-bold text-[#0755E9] shadow-xs tabular-nums sm:left-3 sm:top-3">
+          <span className="absolute left-3 top-3 z-10 rounded-full bg-[#0755E9] px-2.5 py-1.5 text-[10px] font-bold tracking-wide text-white shadow-sm tabular-nums sm:left-4 sm:top-4">
             {discount}% OFF
           </span>
         )}
@@ -102,7 +102,7 @@ export default function ProductCard({
             isWishlisted ? "Remove from wishlist" : "Add to wishlist"
           }
           aria-pressed={isWishlisted}
-          className={`absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full border shadow-xs transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60 sm:right-3 sm:top-3 sm:h-9 sm:w-9 ${isWishlisted
+          className={`absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border shadow-sm backdrop-blur transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60 sm:right-4 sm:top-4 sm:h-10 sm:w-10 ${isWishlisted
               ? "border-red-100 bg-red-50 text-red-500"
               : "border-[#E2E8F0] bg-white text-[#64748B] hover:border-red-200 hover:bg-red-50 hover:text-red-500"
             }`}
@@ -129,14 +129,14 @@ export default function ProductCard({
       </div>
 
       {/* Product Info */}
-      <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
+        <div className="flex min-w-0 flex-1 flex-col p-3.5 sm:p-4.5">
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <span className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-[#0755E9]">
+          <span className="truncate text-[10px] font-bold uppercase tracking-[0.15em] text-[#0755E9]">
             {product.brand || BRAND_NAME}
           </span>
 
           {hasRealRating && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-[#101828] tabular-nums">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#fff8e6] px-2 py-1 text-[10px] font-bold text-[#101828] tabular-nums">
               <Star size={11} fill="#FBBF24" stroke="#FBBF24" />
               {ratingValue.toFixed(1)}
               <span className="font-medium text-[#64748B]">
@@ -147,7 +147,7 @@ export default function ProductCard({
         </div>
 
         <Link href={productHref}>
-          <h3 className="line-clamp-2 min-h-[36px] text-xs font-bold leading-[1.45] text-[#101828] transition-colors group-hover:text-[#0755E9] sm:min-h-[42px] sm:text-sm">
+          <h3 className="line-clamp-2 min-h-[40px] text-[13px] font-semibold leading-[1.5] text-[#101828] transition-colors group-hover:text-[#0755E9] sm:min-h-[44px] sm:text-sm">
             {product.name}
           </h3>
         </Link>
@@ -155,7 +155,7 @@ export default function ProductCard({
         {/* Price + Stock */}
         <div className="mt-auto pt-3">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="text-base font-extrabold tracking-tight text-[#101828] tabular-nums sm:text-lg">
+            <span className="text-lg font-bold tracking-tight text-[#101828] tabular-nums sm:text-xl">
               {formatPrice(price)}
             </span>
 
@@ -198,7 +198,7 @@ export default function ProductCard({
               ? "Adding to cart"
               : `Add ${product.name} to cart`
           }
-          className="mt-3 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#0755E9] px-3 text-xs font-bold text-white shadow-xs transition-all duration-200 hover:bg-[#0645C4] active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none"
+          className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#101828] px-3 text-xs font-bold text-white transition-all duration-200 hover:bg-[#0755E9] active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none"
         >
           {addingToCart ? (
             <>

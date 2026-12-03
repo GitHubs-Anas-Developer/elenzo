@@ -19,6 +19,11 @@ import { Eye, RefreshCw, Search, Truck } from "lucide-react";
 
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 import adminOrderService from "@/services/adminOrderService";
+import { formatDateShort } from "@/components/orders/orderTimelineUtils";
+import {
+  getNextShipmentStatuses,
+  getValidAwb,
+} from "@/components/orders/shipmentTrackingUtils";
 
 const SHIPMENT_COLORS = {
   PENDING: "gold",
@@ -51,10 +56,14 @@ export default function AdminShippingPage() {
   const [drawerOrder, setDrawerOrder] = useState(null);
   const [saving, setSaving] = useState(false);
   const [formState, setFormState] = useState({
-    provider: "SHIPROCKET",
-    courierName: "",
+    shiprocketOrderId: "",
     shipmentId: "",
+    courierName: "",
     awbCode: "",
+    adminNotes: "",
+    trackingUrl: "",
+    estimatedDeliveryDate: "",
+    shippedAt: "",
     status: "",
     description: "",
     location: "",
@@ -97,12 +106,27 @@ export default function AdminShippingPage() {
 
   const openUpdateDrawer = (order) => {
     const s = order.shipment || {};
+    const estimatedDate = s.estimatedDeliveryDate
+      ? new Date(s.estimatedDeliveryDate)
+      : null;
+    const shippingDate = s.shippedAt ? new Date(s.shippedAt) : null;
+
     setDrawerOrder(order);
     setFormState({
-      provider: s.provider || "SHIPROCKET",
-      courierName: s.courierName || "",
+      shiprocketOrderId: s.shiprocketOrderId || "",
       shipmentId: s.shipmentId || "",
+      courierName: s.courierName || "",
       awbCode: s.awbCode || "",
+      adminNotes: s.adminNotes || "",
+      trackingUrl: s.trackingUrl || "",
+      estimatedDeliveryDate:
+        estimatedDate && !Number.isNaN(estimatedDate.getTime())
+          ? estimatedDate.toISOString().slice(0, 10)
+          : "",
+      shippedAt:
+        shippingDate && !Number.isNaN(shippingDate.getTime())
+          ? shippingDate.toISOString().slice(0, 10)
+          : "",
       status: "",
       description: "",
       location: s.lastLocation || "",
@@ -115,34 +139,89 @@ export default function AdminShippingPage() {
 
     try {
       setSaving(true);
-      const payload = {
-        provider: formState.provider,
-        ...(formState.courierName.trim()
-          ? { courierName: formState.courierName.trim() }
-          : {}),
-        ...(formState.shipmentId.trim()
-          ? { shipmentId: formState.shipmentId.trim() }
-          : {}),
-        ...(formState.awbCode.trim()
-          ? { awbCode: formState.awbCode.trim() }
-          : {}),
-        ...(formState.location.trim()
-          ? { location: formState.location.trim() }
-          : {}),
-        ...(formState.status
-          ? {
-              status: formState.status,
-              description:
-                formState.description.trim() ||
-                `Shipment marked as ${formState.status}`,
-            }
-          : {}),
-      };
+      if (
+        (formState.estimatedDeliveryDate &&
+          Number.isNaN(
+            new Date(`${formState.estimatedDeliveryDate}T00:00:00.000Z`).getTime(),
+          )) ||
+        (formState.shippedAt &&
+          Number.isNaN(new Date(`${formState.shippedAt}T00:00:00.000Z`).getTime()))
+      ) {
+        throw new Error("Enter valid shipping and estimated delivery dates.");
+      }
+      const existing = drawerOrder.shipment || {};
+      const payload = {};
+
+      const awbInput = formState.awbCode.trim();
+      if (awbInput && !getValidAwb(awbInput)) {
+        throw new Error("Enter a valid AWB using letters, numbers, or hyphens.");
+      }
+      if (formState.trackingUrl.trim()) {
+        try {
+          const trackingUrl = new URL(formState.trackingUrl.trim());
+          if (!["http:", "https:"].includes(trackingUrl.protocol)) {
+            throw new Error();
+          }
+        } catch {
+          throw new Error("Enter a valid HTTP or HTTPS tracking URL.");
+        }
+      }
+
+      [
+        "shiprocketOrderId",
+        "shipmentId",
+        "courierName",
+        "awbCode",
+        "trackingUrl",
+        "location",
+        "adminNotes",
+      ].forEach((field) => {
+        const value = String(formState[field] ?? "").trim();
+        if (value) {
+          payload[field] = value;
+        } else if (existing[field]) {
+          payload[field] = null;
+        }
+      });
+
+      if (formState.estimatedDeliveryDate) {
+        payload.estimatedDeliveryDate = new Date(
+          `${formState.estimatedDeliveryDate}T00:00:00.000Z`,
+        ).toISOString();
+      } else if (existing.estimatedDeliveryDate) {
+        payload.estimatedDeliveryDate = null;
+      }
+
+      if (formState.shippedAt) {
+        payload.shippedAt = new Date(
+          `${formState.shippedAt}T00:00:00.000Z`,
+        ).toISOString();
+      } else if (existing.shippedAt) {
+        payload.shippedAt = null;
+      }
+
+      if (formState.status) {
+        if (
+          ["PICKED UP", "IN TRANSIT", "OUT FOR DELIVERY", "DELIVERED"].includes(
+            formState.status,
+          ) &&
+          (!awbInput || !formState.courierName.trim())
+        ) {
+          throw new Error("Enter the courier name and AWB before recording courier progress.");
+        }
+        payload.status = formState.status;
+        if (formState.description.trim()) {
+          payload.description = formState.description.trim();
+        }
+      }
+      if (Object.keys(payload).length === 0) {
+        throw new Error("Enter shipping details or select a manual status update.");
+      }
 
       await adminOrderService.updateShipmentTracking(drawerOrder._id, payload);
       notification.success({
         message: "Shipment Updated",
-        description: `Tracking updated for ${drawerOrder.orderNumber}.`,
+        description: `Shipping details saved for ${drawerOrder.orderNumber}.`,
       });
       setDrawerOrder(null);
       await loadShipments();
@@ -178,25 +257,37 @@ export default function AdminShippingPage() {
       render: (status) => <Tag>{status}</Tag>,
     },
     {
-      title: "Courier / Provider",
-      key: "provider",
-      render: (_, r) => (
-        <div>
-          <p className="font-semibold text-[#101828]">
-            {r.shipment?.courierName || r.shipment?.provider || "Unassigned"}
-          </p>
-          <p className="font-mono text-xs text-[#64748B]">
-            AWB: {r.shipment?.awbCode || "—"}
-          </p>
-        </div>
-      ),
+      title: "Courier & Tracking Number",
+      key: "courier",
+      render: (_, r) => {
+        const awb = getValidAwb(r.shipment?.awbCode);
+        return (
+          <div>
+            <p className="font-semibold text-[#101828]">
+              {r.shipment?.courierName || "Unassigned"}
+            </p>
+            <p className="font-mono text-xs text-[#64748B]">
+              AWB: {awb || "—"}
+            </p>
+          </div>
+        );
+      },
     },
     {
       title: "Shipment Stage",
       key: "shipmentStage",
       render: (_, r) => {
         const st = String(r.shipment?.currentStatus || "PENDING").toUpperCase();
-        return <Tag color={SHIPMENT_COLORS[st] || "default"}>{st}</Tag>;
+        return (
+          <div className="space-y-1">
+            <Tag color={SHIPMENT_COLORS[st] || "default"}>{st}</Tag>
+            {r.shipment?.estimatedDeliveryDate && (
+              <p className="text-[11px] text-[#64748B]">
+                ETA: {formatDateShort(r.shipment.estimatedDeliveryDate)}
+              </p>
+            )}
+          </div>
+        );
       },
     },
     {
@@ -213,25 +304,41 @@ export default function AdminShippingPage() {
     {
       title: "Actions",
       key: "actions",
-      render: (_, record) => (
-        <Space size="small">
-          {record.orderStatus !== "Cancelled" && (
-            <Button
-              size="small"
-              type="primary"
-              icon={<Truck size={13} />}
-              onClick={() => openUpdateDrawer(record)}
-            >
-              Update
-            </Button>
-          )}
-          <Link href={`/admin/orders/${record._id}`}>
-            <Button size="small" icon={<Eye size={13} />}>
-              Order
-            </Button>
-          </Link>
-        </Space>
-      ),
+      render: (_, record) => {
+        const isUnpaidOnline =
+          record.paymentMethod === "Online" && record.paymentStatus !== "Paid";
+        const canUpdateShipment =
+          ["Confirmed", "Processing", "Packed", "Ready to Ship", "Shipped"].includes(record.orderStatus) &&
+          !isUnpaidOnline;
+
+        return (
+          <Space size="small">
+            {canUpdateShipment ? (
+              <Button
+                size="small"
+                type="primary"
+                icon={<Truck size={13} />}
+                onClick={() => openUpdateDrawer(record)}
+              >
+                Update
+              </Button>
+            ) : (
+              <Tag color={record.orderStatus === "Pending" ? "gold" : "default"}>
+                {record.orderStatus === "Pending"
+                  ? "Confirm First"
+                  : isUnpaidOnline
+                    ? "Unpaid"
+                    : record.orderStatus}
+              </Tag>
+            )}
+            <Link href={`/admin/orders/${record._id}`}>
+              <Button size="small" icon={<Eye size={13} />}>
+                Order
+              </Button>
+            </Link>
+          </Space>
+        );
+      },
     },
   ];
 
@@ -239,7 +346,7 @@ export default function AdminShippingPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Shipping & Tracking"
-        subtitle="Manage courier assignments, AWB tracking numbers, and delivery progression."
+        subtitle="Enter courier details and record shipping status changes manually."
         badge={`${pagination.totalOrders || 0} Shipments`}
         extra={
           <Button
@@ -276,8 +383,11 @@ export default function AdminShippingPage() {
             }
             options={[
               { value: "all", label: "All Fulfillment Stages" },
+              { value: "Pending", label: "Pending Confirmation" },
               { value: "Confirmed", label: "Confirmed" },
               { value: "Processing", label: "Processing" },
+              { value: "Packed", label: "Packed" },
+              { value: "Ready to Ship", label: "Ready to Ship" },
               { value: "Shipped", label: "Shipped" },
               { value: "Delivered", label: "Delivered" },
             ]}
@@ -319,20 +429,36 @@ export default function AdminShippingPage() {
       >
         {drawerOrder && (
           <form onSubmit={handleSaveTracking} className="space-y-4">
-            <div>
-              <label className="mb-1 block text-xs font-bold uppercase text-[#64748B]">
-                Provider
-              </label>
-              <Select
-                className="w-full"
-                value={formState.provider}
-                onChange={(provider) => setFormState((p) => ({ ...p, provider }))}
-                options={[
-                  { value: "SHIPROCKET", label: "Shiprocket" },
-                  { value: "SELF", label: "Self Shipping" },
-                  { value: "OTHER", label: "Other" },
-                ]}
-              />
+            <div className="rounded-xl border border-[#0755E9]/15 bg-[#EFF6FF] p-3 text-xs leading-5 text-[#082B70]">
+              <span className="font-bold">Shipping provider: Shiprocket.</span>{" "}
+              Book the shipment manually in the Shiprocket dashboard, then enter its details here.
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase text-[#64748B]">
+                  Shiprocket Order ID
+                </label>
+                <Input
+                  value={formState.shiprocketOrderId}
+                  maxLength={100}
+                  onChange={(e) =>
+                    setFormState((p) => ({ ...p, shiprocketOrderId: e.target.value }))
+                  }
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase text-[#64748B]">
+                  Shipment ID
+                </label>
+                <Input
+                  value={formState.shipmentId}
+                  maxLength={100}
+                  onChange={(e) =>
+                    setFormState((p) => ({ ...p, shipmentId: e.target.value }))
+                  }
+                />
+              </div>
             </div>
 
             <div>
@@ -348,50 +474,87 @@ export default function AdminShippingPage() {
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-bold uppercase text-[#64748B]">
-                  Shipment ID
-                </label>
-                <Input
-                  value={formState.shipmentId}
-                  onChange={(e) =>
-                    setFormState((p) => ({ ...p, shipmentId: e.target.value }))
-                  }
-                />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase text-[#64748B]">
+                    AWB Code
+                  </label>
+                  <Input
+                    value={formState.awbCode}
+                    onChange={(e) =>
+                      setFormState((p) => ({ ...p, awbCode: e.target.value }))
+                    }
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase text-[#64748B]">
+                    Estimated Delivery
+                  </label>
+                  <Input
+                    type="date"
+                    value={formState.estimatedDeliveryDate}
+                    onChange={(e) =>
+                      setFormState((p) => ({
+                        ...p,
+                        estimatedDeliveryDate: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase text-[#64748B]">
+                    Shipping Date
+                  </label>
+                  <Input
+                    type="date"
+                    value={formState.shippedAt}
+                    onChange={(e) =>
+                      setFormState((p) => ({ ...p, shippedAt: e.target.value }))
+                    }
+                  />
+                </div>
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold uppercase text-[#64748B]">
-                  AWB Code
-                </label>
-                <Input
-                  value={formState.awbCode}
-                  onChange={(e) =>
-                    setFormState((p) => ({ ...p, awbCode: e.target.value }))
-                  }
-                />
-              </div>
-            </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-bold uppercase text-[#64748B]">
-                Advance Tracking Stage (Optional)
-              </label>
-              <Select
-                className="w-full"
-                value={formState.status}
-                onChange={(status) => setFormState((p) => ({ ...p, status }))}
-                options={[
-                  { value: "", label: "Courier details only" },
-                  { value: "NEW", label: "New" },
-                  { value: "PICKUP SCHEDULED", label: "Pickup Scheduled" },
-                  { value: "PICKED UP", label: "Picked Up" },
-                  { value: "IN TRANSIT", label: "In Transit" },
-                  { value: "OUT FOR DELIVERY", label: "Out for Delivery" },
-                  { value: "DELIVERED", label: "Delivered" },
-                ]}
-              />
-            </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase text-[#64748B]">
+                  Tracking URL
+                </label>
+                <Input
+                  value={formState.trackingUrl}
+                  onChange={(e) =>
+                    setFormState((p) => ({ ...p, trackingUrl: e.target.value }))
+                  }
+                  placeholder="Paste a courier tracking page URL"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase text-[#64748B]">
+                  Manual Shipping Status (Optional)
+                </label>
+                <Select
+                  className="w-full"
+                  value={formState.status}
+                  onChange={(status) => setFormState((p) => ({ ...p, status }))}
+                  options={[
+                    { value: "", label: "Save details only" },
+                    ...getNextShipmentStatuses(
+                      drawerOrder?.shipment?.currentStatus,
+                    ).filter(
+                      ({ value }) =>
+                        ["Ready to Ship", "Shipped"].includes(
+                          drawerOrder?.orderStatus,
+                        ) ||
+                        ![
+                          "PICKED UP",
+                          "IN TRANSIT",
+                          "OUT FOR DELIVERY",
+                          "DELIVERED",
+                        ].includes(value),
+                    ),
+                  ]}
+                />
+              </div>
 
             <div>
               <label className="mb-1 block text-xs font-bold uppercase text-[#64748B]">
@@ -402,21 +565,37 @@ export default function AdminShippingPage() {
                 onChange={(e) =>
                   setFormState((p) => ({ ...p, location: e.target.value }))
                 }
-                placeholder="Hub city"
+                placeholder="City or hub"
               />
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-bold uppercase text-[#64748B]">
-                Event Description
+                  Admin Notes
               </label>
               <Input.TextArea
-                rows={3}
-                value={formState.description}
-                onChange={(e) =>
-                  setFormState((p) => ({ ...p, description: e.target.value }))
-                }
-                placeholder="Required when changing status"
+                  rows={3}
+                  maxLength={1000}
+                  value={formState.adminNotes}
+                  onChange={(e) =>
+                    setFormState((p) => ({ ...p, adminNotes: e.target.value }))
+                  }
+                  placeholder="Internal note for your team"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase text-[#64748B]">
+                  Status Description
+                </label>
+                <Input.TextArea
+                  rows={2}
+                  maxLength={500}
+                  value={formState.description}
+                  onChange={(e) =>
+                    setFormState((p) => ({ ...p, description: e.target.value }))
+                  }
+                  placeholder="Describe this manual status update for the customer"
               />
             </div>
 
