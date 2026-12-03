@@ -1,4 +1,5 @@
 "use client";
+import DynamicImage from "@/components/common/DynamicImage";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -25,6 +26,8 @@ import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import AccountShell from "@/components/account/AccountShell";
 import OrdersSkeleton from "@/components/loading/skeletons/OrdersSkeleton";
 import CancelOrderModal from "@/components/orders/CancelOrderModal";
+import RetryPaymentButton from "@/components/orders/RetryPaymentButton";
+import { canRetryOnlinePayment } from "@/components/orders/paymentRetryUtils.mjs";
 import {
   canCancelOrder,
   formatCurrencyINR,
@@ -509,7 +512,7 @@ function OrdersContent() {
                                 >
                                   <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1">
                                     {image ? (
-                                      <img
+                                      <DynamicImage
                                         src={image}
                                         alt={getOrderItemName(item)}
                                         className="h-full w-full object-contain"
@@ -673,6 +676,13 @@ function OrdersContent() {
                             <Truck size={14} aria-hidden="true" />
                             <span>Track Order</span>
                           </Link>
+                        )}
+
+                        {canRetryOnlinePayment(order) && (
+                          <RetryPaymentButton
+                            orderId={orderId}
+                            onPaymentUpdated={loadOrders}
+                          />
                         )}
 
                         {canCancelOrder(order) && (

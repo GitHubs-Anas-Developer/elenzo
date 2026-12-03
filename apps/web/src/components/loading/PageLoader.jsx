@@ -1,4 +1,5 @@
 import Spinner from "./Spinner";
+import Image from "next/image";
 import { BRAND_ASSETS, BRAND_NAME } from "@/config/brand";
 
 export default function PageLoader({
@@ -14,9 +15,11 @@ export default function PageLoader({
       }`}
     >
       {fullScreen && (
-        <img
+        <Image
           src={BRAND_ASSETS.icon}
           alt={BRAND_NAME}
+          width={40}
+          height={40}
           className="mb-1 h-10 w-10 object-contain"
         />
       )}

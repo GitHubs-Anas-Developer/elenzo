@@ -110,7 +110,7 @@ export default function CartPageContent() {
   }, [dispatch]);
 
   useEffect(() => {
-    loadCart();
+    queueMicrotask(() => void loadCart());
   }, [loadCart]);
 
   const totalItems = useMemo(() => {
@@ -148,10 +148,12 @@ export default function CartPageContent() {
   // Clear stale coupon if cart becomes empty
   useEffect(() => {
     if (items.length === 0 && appliedCoupon) {
-      setAppliedCoupon(null);
-      setCouponCode("");
-      setCouponSuccess("");
-      setCouponError("");
+      queueMicrotask(() => {
+        setAppliedCoupon(null);
+        setCouponCode("");
+        setCouponSuccess("");
+        setCouponError("");
+      });
     }
   }, [items.length, appliedCoupon]);
 

@@ -34,12 +34,17 @@ import {
   sanitizePaymentForCustomer,
   sanitizeRefundForCustomer,
   buildRefundSummary,
+  initiatePayment,
+  retryPayment,
+  verifyPayment,
   initiateOrderCancellationRefund,
   syncOrderCancellationRefund,
   handleRazorpayWebhook,
 } from "../src/services/payment.service.js";
-import { verifyCustomerPayment } from "../src/controllers/payment.controller.js";
-import razorpay from "../src/config/razorpay.js";
+import {
+  retryCustomerPayment,
+  verifyCustomerPayment,
+} from "../src/controllers/payment.controller.js";
 
 import Order from "../src/models/order.model.js";
 import Payment from "../src/models/payment.model.js";
@@ -675,6 +680,10 @@ test("isOrderCancellable blocks Processing/Shipped/Delivered/Cancelled & dispatc
 
 test("Razorpay gateway helpers enforce AbortController timeout & distinguish 4xx vs 5xx", async () => {
   assert.equal(toPaise(199.99), 19999);
+  assert.equal(toPaise(1.005), 101);
+  assert.equal(toPaise(1499.99), 149999);
+  assert.equal(toPaise(1.23e2), 12300);
+  assert.equal(Number.isSafeInteger(toPaise(1e14)), false);
   assert.equal(fromPaise(19999), 199.99);
 
   const originalFetch = globalThis.fetch;
@@ -1300,18 +1309,7 @@ test("Late payment.captured webhook on Cancelled order automatically refunds wit
       .update(raw)
       .digest("hex");
 
-  const origRzpFetch = razorpay.payments.fetch;
-
   try {
-    razorpay.payments.fetch = async () => ({
-      id: "pay_late_1",
-      order_id: "order_rzp_late_1",
-      amount: 120000,
-      currency: "INR",
-      status: "captured",
-      method: "upi",
-    });
-
     globalThis.fetch = async () =>
       new Response(
         JSON.stringify({
@@ -1376,7 +1374,6 @@ test("Late payment.captured webhook on Cancelled order automatically refunds wit
     assert.equal(harness.db.orders.get(orderId.toString()).paymentStatus, "Refunded");
     assert.equal(harness.db.orders.get(orderId.toString()).refundStatus, "SUCCESS");
   } finally {
-    razorpay.payments.fetch = origRzpFetch;
     globalThis.fetch = originalFetch;
     harness.cleanup();
   }
@@ -1384,7 +1381,7 @@ test("Late payment.captured webhook on Cancelled order automatically refunds wit
 
 test("Customer verifyCustomerPayment controller returns sanitized payment without signature", async () => {
   const harness = createInMemoryHarness();
-  const origRzpFetch = razorpay.payments.fetch;
+  const originalFetch = globalThis.fetch;
 
   try {
     const userId = makeOid();
@@ -1417,14 +1414,15 @@ test("Customer verifyCustomerPayment controller returns sanitized payment withou
       status: "Created",
     });
 
-    razorpay.payments.fetch = async () => ({
-      id: rzpPayId,
-      order_id: rzpOrderId,
-      amount: 99900,
-      currency: "INR",
-      status: "captured",
-      method: "card",
-    });
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({
+        id: rzpPayId,
+        order_id: rzpOrderId,
+        amount: 99900,
+        currency: "INR",
+        status: "captured",
+        method: "card",
+      }), { status: 200 });
 
     let jsonOut = null;
     let statusCode = null;
@@ -1457,8 +1455,529 @@ test("Customer verifyCustomerPayment controller returns sanitized payment withou
     assert.equal(jsonOut.data.status, "Paid");
     assert.equal(jsonOut.data.signature, undefined);
     assert.equal(jsonOut.data.razorpayPaymentId, rzpPayId);
+    assert.equal(harness.db.orders.get(orderId.toString()).paymentStatus, "Paid");
   } finally {
-    razorpay.payments.fetch = origRzpFetch;
+    globalThis.fetch = originalFetch;
+    harness.cleanup();
+  }
+});
+
+test("Payment verification rejects invalid ownership, signature, provider order, and amount; duplicate success is idempotent", async () => {
+  const harness = createInMemoryHarness();
+  const originalFetch = globalThis.fetch;
+
+  try {
+    const userId = makeOid();
+    const otherUserId = makeOid();
+    const orderId = makeOid();
+    const paymentId = makeOid();
+    const rzpOrderId = "order_verify_guard";
+    const rzpPayId = "pay_verify_guard";
+    const signatureFor = (orderIdValue, paymentIdValue) =>
+      crypto
+        .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+        .update(`${orderIdValue}|${paymentIdValue}`)
+        .digest("hex");
+    const payload = {
+      razorpay_order_id: rzpOrderId,
+      razorpay_payment_id: rzpPayId,
+      razorpay_signature: signatureFor(rzpOrderId, rzpPayId),
+    };
+
+    harness.db.orders.set(orderId.toString(), {
+      _id: orderId,
+      user: userId,
+      orderStatus: "Pending",
+      paymentMethod: "Online",
+      paymentStatus: "Pending",
+      totalAmount: 999,
+    });
+    harness.db.payments.set(paymentId.toString(), {
+      _id: paymentId,
+      order: orderId,
+      user: userId,
+      provider: "Razorpay",
+      razorpayOrderId: rzpOrderId,
+      amount: 999,
+      currency: "INR",
+      status: "Created",
+    });
+
+    await assert.rejects(verifyPayment(otherUserId, payload), /Payment record not found/);
+    await assert.rejects(
+      verifyPayment(userId, { ...payload, razorpay_signature: "f".repeat(64) }),
+      /Invalid payment signature/,
+    );
+
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      id: rzpPayId,
+      order_id: "order_wrong_provider_ref",
+      amount: 99900,
+      currency: "INR",
+      status: "captured",
+    }), { status: 200 });
+    await assert.rejects(verifyPayment(userId, payload), /Payment order mismatch/);
+
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      id: rzpPayId,
+      order_id: rzpOrderId,
+      amount: 99800,
+      currency: "INR",
+      status: "captured",
+    }), { status: 200 });
+    await assert.rejects(verifyPayment(userId, payload), /amount or currency mismatch/);
+
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      id: rzpPayId,
+      order_id: rzpOrderId,
+      amount: 99900,
+      currency: "INR",
+      status: "captured",
+      method: "card",
+    }), { status: 200 });
+
+    const verified = await verifyPayment(userId, payload);
+    assert.equal(verified.status, "Paid");
+    assert.equal(harness.db.orders.get(orderId.toString()).paymentStatus, "Paid");
+    const duplicate = await verifyPayment(userId, payload);
+    assert.equal(duplicate.status, "Paid");
+    assert.equal(harness.db.notifications.length, 1);
+
+    const secondPayId = "pay_verify_different";
+    const secondPayload = {
+      ...payload,
+      razorpay_payment_id: secondPayId,
+      razorpay_signature: signatureFor(rzpOrderId, secondPayId),
+    };
+    await assert.rejects(verifyPayment(userId, secondPayload), /Payment ID mismatch/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    harness.cleanup();
+  }
+});
+
+test("Webhook rejects malformed JSON and invalid event identifiers with 400", async () => {
+  const signBody = (body) =>
+    crypto
+      .createHmac("sha256", process.env.RAZORPAY_WEBHOOK_SECRET)
+      .update(body)
+      .digest("hex");
+  const malformedBody = Buffer.from("{", "utf8");
+  await assert.rejects(
+    handleRazorpayWebhook(malformedBody, signBody(malformedBody), "evt_bad_json"),
+    (error) => error.statusCode === 400 && /Invalid webhook payload/.test(error.message),
+  );
+
+  const validBody = Buffer.from(JSON.stringify({ event: "payment.captured" }));
+  await assert.rejects(
+    handleRazorpayWebhook(validBody, signBody(validBody), `e${"x".repeat(255)}`),
+    (error) => error.statusCode === 400 && /event ID/.test(error.message),
+  );
+});
+
+test("Online order payment initiation creates a TEST-mode Razorpay order and reuses created payments", async () => {
+  const harness = createInMemoryHarness();
+  const originalFetch = globalThis.fetch;
+  const originalPaymentCreate = Payment.create;
+  const userId = makeOid();
+  const orderId = makeOid();
+  const requests = [];
+
+  try {
+    harness.db.orders.set(orderId.toString(), {
+      _id: orderId,
+      orderNumber: "MH-TEST-INITIATE-1",
+      user: userId,
+      orderStatus: "Pending",
+      paymentMethod: "Online",
+      paymentStatus: "Pending",
+      totalAmount: 1499.99,
+    });
+    globalThis.fetch = async (url, options) => {
+      const payload = JSON.parse(options.body);
+      requests.push({ url, ...payload });
+      return new Response(JSON.stringify({
+        id: `order_rzp_test_created_${requests.length}`,
+        amount: payload.amount,
+        currency: payload.currency,
+      }), { status: 200 });
+    };
+    Payment.create = async (payload) => {
+      const payment = { _id: makeOid(), ...payload };
+      harness.db.payments.set(payment._id.toString(), payment);
+      return payment;
+    };
+
+    const payment = await initiatePayment(orderId, userId);
+    assert.equal(payment.razorpayOrderId, "order_rzp_test_created_1");
+    assert.equal(payment.amount, 1499.99);
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].amount, 149999);
+    assert.equal(requests[0].currency, "INR");
+    assert.equal(requests[0].receipt, `p_${payment._id.toString()}`);
+    assert.equal(requests[0].notes.paymentId, payment._id.toString());
+
+    const reused = await initiatePayment(orderId, userId);
+    assert.equal(reused._id.toString(), payment._id.toString());
+    assert.equal(requests.length, 1);
+
+    harness.db.payments.get(payment._id.toString()).status = "Failed";
+    const retried = await initiatePayment(orderId, userId);
+    assert.notEqual(retried._id.toString(), payment._id.toString());
+    assert.equal(retried.razorpayOrderId, "order_rzp_test_created_2");
+    assert.notEqual(requests[1].receipt, requests[0].receipt);
+  } finally {
+    globalThis.fetch = originalFetch;
+    Payment.create = originalPaymentCreate;
+    harness.cleanup();
+  }
+});
+
+test("payment retry checks failed provider attempts and creates a fresh gateway order for the existing order", async () => {
+  const harness = createInMemoryHarness();
+  const originalFetch = globalThis.fetch;
+  const originalPaymentCreate = Payment.create;
+  const originalMode = process.env.RAZORPAY_MODE;
+  const originalKeyId = process.env.RAZORPAY_KEY_ID;
+  const userId = makeOid();
+  const orderId = makeOid();
+  const previousPaymentId = makeOid();
+  const requests = [];
+
+  try {
+    process.env.RAZORPAY_MODE = "test";
+    process.env.RAZORPAY_KEY_ID = "rzp_test_retry_mock";
+    harness.db.orders.set(orderId.toString(), {
+      _id: orderId,
+      orderNumber: "MH-TEST-RETRY-1",
+      user: userId,
+      orderStatus: "Pending",
+      paymentMethod: "Online",
+      paymentStatus: "Failed",
+      totalAmount: 499,
+    });
+    harness.db.payments.set(previousPaymentId.toString(), {
+      _id: previousPaymentId,
+      order: orderId,
+      user: userId,
+      provider: "Razorpay",
+      razorpayOrderId: "order_rzp_test_old_attempt",
+      amount: 499,
+      currency: "INR",
+      status: "Failed",
+    });
+
+    globalThis.fetch = async (url, options) => {
+      requests.push({ url: String(url), method: options.method });
+      if (String(url).includes("/orders/order_rzp_test_old_attempt/payments")) {
+        return new Response(JSON.stringify({
+          items: [{ id: "pay_rzp_test_old_failed", status: "failed" }],
+          has_more: false,
+        }), { status: 200 });
+      }
+      if (String(url).endsWith("/orders") && options.method === "POST") {
+        const payload = JSON.parse(options.body);
+        return new Response(JSON.stringify({
+          id: "order_rzp_test_fresh_retry",
+          amount: payload.amount,
+          currency: payload.currency,
+        }), { status: 200 });
+      }
+      throw new Error(`Unexpected mocked gateway request: ${url}`);
+    };
+    Payment.create = async (payload) => {
+      const payment = { _id: makeOid(), ...payload };
+      harness.db.payments.set(payment._id.toString(), payment);
+      return payment;
+    };
+
+    let responseStatus;
+    let responseBody;
+    await retryCustomerPayment(
+      { validatedData: { body: { orderId } }, user: { _id: userId } },
+      {
+        status(code) {
+          responseStatus = code;
+          return this;
+        },
+        json(body) {
+          responseBody = body;
+        },
+      },
+      (error) => {
+        throw error;
+      },
+    );
+
+    assert.equal(responseStatus, 201);
+    assert.equal(responseBody.data.alreadyPaid, false);
+    assert.equal(responseBody.data.razorpayOrderId, "order_rzp_test_fresh_retry");
+    assert.equal(responseBody.data.amount, 49900, "Razorpay Checkout receives paise");
+    assert.equal(responseBody.data.keyId, "rzp_test_retry_mock");
+    assert.notEqual(responseBody.data.razorpayOrderId, "order_rzp_test_old_attempt");
+    assert.equal(harness.db.orders.size, 1, "retry must reuse the customer order");
+    assert.equal(harness.db.orders.get(orderId.toString()).paymentStatus, "Pending");
+    assert.equal(harness.db.payments.size, 2, "retry creates a separate payment attempt");
+    assert.deepEqual(requests.map((request) => request.method), ["GET", "POST"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    Payment.create = originalPaymentCreate;
+    if (originalMode === undefined) delete process.env.RAZORPAY_MODE;
+    else process.env.RAZORPAY_MODE = originalMode;
+    if (originalKeyId === undefined) delete process.env.RAZORPAY_KEY_ID;
+    else process.env.RAZORPAY_KEY_ID = originalKeyId;
+    harness.cleanup();
+  }
+});
+
+test("payment retry blocks a new gateway order while a previous provider attempt is active", async () => {
+  const harness = createInMemoryHarness();
+  const originalFetch = globalThis.fetch;
+  const originalMode = process.env.RAZORPAY_MODE;
+  const originalKeyId = process.env.RAZORPAY_KEY_ID;
+  const userId = makeOid();
+  const orderId = makeOid();
+  const paymentId = makeOid();
+  let createOrderCalls = 0;
+
+  try {
+    process.env.RAZORPAY_MODE = "test";
+    process.env.RAZORPAY_KEY_ID = "rzp_test_retry_mock";
+    harness.db.orders.set(orderId.toString(), {
+      _id: orderId,
+      user: userId,
+      orderStatus: "Pending",
+      paymentMethod: "Online",
+      paymentStatus: "Pending",
+      totalAmount: 499,
+    });
+    harness.db.payments.set(paymentId.toString(), {
+      _id: paymentId,
+      order: orderId,
+      user: userId,
+      provider: "Razorpay",
+      razorpayOrderId: "order_rzp_test_in_progress",
+      amount: 499,
+      currency: "INR",
+      status: "Created",
+    });
+    globalThis.fetch = async (url, options) => {
+      if (String(url).endsWith("/orders") && options.method === "POST") {
+        createOrderCalls += 1;
+      }
+      return new Response(JSON.stringify({
+        items: [{ id: "pay_rzp_test_authorized", status: "authorized" }],
+        has_more: false,
+      }), { status: 200 });
+    };
+
+    await assert.rejects(
+      retryPayment(orderId, userId),
+      (error) => error.statusCode === 409 && /still processing/.test(error.message),
+    );
+    assert.equal(createOrderCalls, 0);
+    assert.equal(harness.db.payments.size, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalMode === undefined) delete process.env.RAZORPAY_MODE;
+    else process.env.RAZORPAY_MODE = originalMode;
+    if (originalKeyId === undefined) delete process.env.RAZORPAY_KEY_ID;
+    else process.env.RAZORPAY_KEY_ID = originalKeyId;
+    harness.cleanup();
+  }
+});
+
+test("payment retry reconciles a captured previous attempt instead of charging again", async () => {
+  const harness = createInMemoryHarness();
+  const originalFetch = globalThis.fetch;
+  const originalMode = process.env.RAZORPAY_MODE;
+  const originalKeyId = process.env.RAZORPAY_KEY_ID;
+  const userId = makeOid();
+  const orderId = makeOid();
+  const paymentId = makeOid();
+  let createOrderCalls = 0;
+
+  try {
+    process.env.RAZORPAY_MODE = "test";
+    process.env.RAZORPAY_KEY_ID = "rzp_test_retry_mock";
+    harness.db.orders.set(orderId.toString(), {
+      _id: orderId,
+      user: userId,
+      orderStatus: "Pending",
+      paymentMethod: "Online",
+      paymentStatus: "Pending",
+      totalAmount: 499,
+    });
+    harness.db.payments.set(paymentId.toString(), {
+      _id: paymentId,
+      order: orderId,
+      user: userId,
+      provider: "Razorpay",
+      razorpayOrderId: "order_rzp_test_captured_previous",
+      amount: 499,
+      currency: "INR",
+      status: "Created",
+    });
+    globalThis.fetch = async (url, options) => {
+      const requestUrl = String(url);
+      if (requestUrl.includes("/orders/order_rzp_test_captured_previous/payments")) {
+        return new Response(JSON.stringify({
+          items: [{ id: "pay_rzp_test_captured_previous", status: "captured" }],
+          has_more: false,
+        }), { status: 200 });
+      }
+      if (requestUrl.endsWith("/payments/pay_rzp_test_captured_previous")) {
+        return new Response(JSON.stringify({
+          id: "pay_rzp_test_captured_previous",
+          order_id: "order_rzp_test_captured_previous",
+          amount: 49900,
+          currency: "INR",
+          status: "captured",
+        }), { status: 200 });
+      }
+      if (requestUrl.endsWith("/orders") && options.method === "POST") {
+        createOrderCalls += 1;
+      }
+      throw new Error(`Unexpected mocked gateway request: ${url}`);
+    };
+
+    const result = await retryPayment(orderId, userId);
+
+    assert.equal(result.alreadyPaid, true);
+    assert.equal(result.payment.status, "Paid");
+    assert.equal(harness.db.orders.get(orderId.toString()).paymentStatus, "Paid");
+    assert.equal(createOrderCalls, 0);
+    assert.equal(harness.db.payments.size, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalMode === undefined) delete process.env.RAZORPAY_MODE;
+    else process.env.RAZORPAY_MODE = originalMode;
+    if (originalKeyId === undefined) delete process.env.RAZORPAY_KEY_ID;
+    else process.env.RAZORPAY_KEY_ID = originalKeyId;
+    harness.cleanup();
+  }
+});
+
+test("Concurrent payment initiation creates at most one Razorpay order per order", async () => {
+  const harness = createInMemoryHarness();
+  const originalFetch = globalThis.fetch;
+  const originalPaymentCreate = Payment.create;
+  const userId = makeOid();
+  const orderId = makeOid();
+  let gatewayOrderCalls = 0;
+
+  try {
+    harness.db.orders.set(orderId.toString(), {
+      _id: orderId,
+      orderNumber: "MH-TEST-CONCURRENT-1",
+      user: userId,
+      orderStatus: "Pending",
+      paymentMethod: "Online",
+      paymentStatus: "Pending",
+      totalAmount: 100,
+    });
+
+    Payment.create = async (payload) => {
+      const active = Array.from(harness.db.payments.values()).some(
+        (payment) =>
+          payment.status === "Created" &&
+          toComparable(payment.order) === toComparable(payload.order),
+      );
+      if (active) throw Object.assign(new Error("duplicate active payment"), { code: 11000 });
+      const payment = { _id: makeOid(), ...payload };
+      harness.db.payments.set(payment._id.toString(), payment);
+      return payment;
+    };
+
+    globalThis.fetch = async (_url, options) => {
+      gatewayOrderCalls += 1;
+      const payload = JSON.parse(options.body);
+      return new Response(JSON.stringify({
+        id: "order_rzp_test_concurrent",
+        amount: payload.amount,
+        currency: payload.currency,
+      }), { status: 200 });
+    };
+
+    const results = await Promise.allSettled([
+      initiatePayment(orderId, userId),
+      initiatePayment(orderId, userId),
+    ]);
+
+    assert.equal(gatewayOrderCalls, 1);
+    assert.equal(
+      Array.from(harness.db.payments.values()).filter(
+        (payment) => payment.status === "Created",
+      ).length,
+      1,
+    );
+    assert.ok(results.some((result) => result.status === "fulfilled"));
+  } finally {
+    globalThis.fetch = originalFetch;
+    Payment.create = originalPaymentCreate;
+    harness.cleanup();
+  }
+});
+
+test("payment.failed webhook marks only its payment attempt failed and synchronizes order status", async () => {
+  const harness = createInMemoryHarness();
+  const userId = makeOid();
+  const orderId = makeOid();
+  const paymentId = makeOid();
+  const eventId = "evt_payment_failed_test";
+  const payload = {
+    event: "payment.failed",
+    payload: {
+      payment: {
+        entity: {
+          id: "pay_rzp_test_failed",
+          order_id: "order_rzp_test_failed",
+          amount: 19900,
+          currency: "INR",
+          status: "failed",
+          error_description: "Test payment declined",
+        },
+      },
+    },
+  };
+  const rawBody = Buffer.from(JSON.stringify(payload), "utf8");
+  const signature = crypto
+    .createHmac("sha256", process.env.RAZORPAY_WEBHOOK_SECRET)
+    .update(rawBody)
+    .digest("hex");
+
+  try {
+    harness.db.orders.set(orderId.toString(), {
+      _id: orderId,
+      orderNumber: "MH-TEST-FAILED-1",
+      user: userId,
+      orderStatus: "Pending",
+      paymentMethod: "Online",
+      paymentStatus: "Pending",
+      totalAmount: 199,
+    });
+    harness.db.payments.set(paymentId.toString(), {
+      _id: paymentId,
+      order: orderId,
+      user: userId,
+      razorpayOrderId: "order_rzp_test_failed",
+      amount: 199,
+      currency: "INR",
+      status: "Created",
+    });
+
+    const result = await handleRazorpayWebhook(rawBody, signature, eventId);
+    assert.equal(result.processed, true);
+    assert.equal(harness.db.payments.get(paymentId.toString()).status, "Failed");
+    assert.equal(harness.db.payments.get(paymentId.toString()).razorpayPaymentId, "pay_rzp_test_failed");
+    assert.equal(harness.db.orders.get(orderId.toString()).paymentStatus, "Failed");
+    assert.equal(harness.db.notifications.length, 1);
+    assert.equal(harness.db.notifications[0].type, "PAYMENT_FAILED");
+
+    const duplicate = await handleRazorpayWebhook(rawBody, signature, eventId);
+    assert.equal(duplicate.duplicate, true);
+    assert.equal(harness.db.notifications.length, 1);
+  } finally {
     harness.cleanup();
   }
 });

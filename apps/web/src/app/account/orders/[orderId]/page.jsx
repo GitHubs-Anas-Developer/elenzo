@@ -1,4 +1,5 @@
 "use client";
+import DynamicImage from "@/components/common/DynamicImage";
 
 import { useCallback, useEffect, useMemo, useState,useRef  } from "react";
 import { useParams } from "next/navigation";
@@ -35,6 +36,8 @@ import OrderStatusTimeline from "@/components/orders/OrderStatusTimeline";
 import OrderReturnModal from "@/components/orders/OrderReturnModal";
 import CancelOrderModal from "@/components/orders/CancelOrderModal";
 import OrderRefundSummaryCard from "@/components/orders/OrderRefundSummaryCard";
+import RetryPaymentButton from "@/components/orders/RetryPaymentButton";
+import { canRetryOnlinePayment } from "@/components/orders/paymentRetryUtils.mjs";
 import { BRAND_NAME, BRAND_SUPPORT_EMAIL } from "@/config/brand";
 import {
   canCancelOrder,
@@ -151,7 +154,7 @@ function OrderProductImageInner({ src, alt }) {
           className="absolute inset-0 animate-pulse bg-slate-200"
         />
       )}
-      <img
+      <DynamicImage
         ref={imgRef}
         src={src}
         alt={alt}
@@ -834,6 +837,14 @@ function OrderDetailsContent() {
                   </StatusPill>
                 </div>
 
+                {canRetryOnlinePayment(order) && (
+                  <RetryPaymentButton
+                    orderId={order._id}
+                    onPaymentUpdated={() => fetchOrder({ silent: true })}
+                    className="w-full sm:w-auto"
+                  />
+                )}
+
                 {transactionReference && (
                   <InfoRow
                     label="Transaction ref"
@@ -886,7 +897,7 @@ function OrderDetailsContent() {
                     <Clock3 size={15} className="mt-0.5 shrink-0" />
                     <span>
                       {isPaymentFailed
-                        ? "Online payment was not completed. Please contact support if money was debited."
+                        ? "Online payment was not completed. If money was debited, the gateway status is checked before another attempt."
                         : "Your online payment has not been confirmed by the gateway yet."}
                     </span>
                   </div>

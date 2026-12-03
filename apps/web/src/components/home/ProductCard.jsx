@@ -1,4 +1,5 @@
 "use client";
+import DynamicImage from "@/components/common/DynamicImage";
 
 import Link from "next/link";
 import {
@@ -70,7 +71,7 @@ export default function ProductCard({
           className="flex aspect-square items-center justify-center p-4 sm:p-5 lg:p-6"
         >
           {imageUrl ? (
-            <img
+            <DynamicImage
               src={imageUrl}
               alt={product.name}
               loading="lazy"

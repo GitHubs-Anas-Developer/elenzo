@@ -31,30 +31,6 @@ export default function ProductFilters({
   const [draftInStock, setDraftInStock] = useState(inStock || "");
 
   useEffect(() => {
-    setDraftCategory(category || "");
-  }, [category]);
-
-  useEffect(() => {
-    setDraftBrand(brand || "");
-  }, [brand]);
-
-  useEffect(() => {
-    setDraftMinPrice(normalizePrice(minPrice));
-  }, [minPrice]);
-
-  useEffect(() => {
-    setDraftMaxPrice(normalizePrice(maxPrice));
-  }, [maxPrice]);
-
-  useEffect(() => {
-    setDraftMinRating(minRating || "");
-  }, [minRating]);
-
-  useEffect(() => {
-    setDraftInStock(inStock || "");
-  }, [inStock]);
-
-  useEffect(() => {
     if (!showFilters) return;
 
     const previousOverflow = document.body.style.overflow;

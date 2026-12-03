@@ -70,7 +70,7 @@ const ELENZO_ADMIN_THEME = {
     Card: {
       borderRadiusLG: 14,
       headerBg: ADMIN_COLORS.surface,
-      paddingLG: 22,
+      paddingLG: 20,
     },
     Table: {
       headerBg: "#F7F9FC",
@@ -78,7 +78,7 @@ const ELENZO_ADMIN_THEME = {
       headerSplitColor: "transparent",
       rowHoverBg: ADMIN_COLORS.page,
       borderColor: ADMIN_COLORS.border,
-      cellPaddingBlock: 14,
+      cellPaddingBlock: 12,
       cellPaddingInline: 16,
     },
     Button: {
@@ -120,7 +120,7 @@ const ELENZO_ADMIN_THEME = {
       titleFontSize: 16,
     },
     Form: {
-      itemMarginBottom: 18,
+      itemMarginBottom: 16,
       labelColor: "#475569",
       labelFontSize: 12,
     },

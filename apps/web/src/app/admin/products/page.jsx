@@ -1,4 +1,5 @@
 "use client";
+import DynamicImage from "@/components/common/DynamicImage";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -160,7 +161,7 @@ export default function AdminProductsPage() {
       render: (_, product) => (
         <div className="flex items-center gap-3">
           {product.thumbnail?.url ? (
-            <img
+            <DynamicImage
               src={product.thumbnail.url}
               alt={product.name}
               className="h-11 w-11 shrink-0 rounded-lg border border-[#E2E8F0] object-cover"

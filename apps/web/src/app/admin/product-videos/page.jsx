@@ -1,4 +1,5 @@
 "use client";
+import DynamicImage from "@/components/common/DynamicImage";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -144,7 +145,7 @@ export default function AdminProductVideosPage() {
             title="Preview video"
           >
             {video.thumbnailUrl ? (
-              <img
+              <DynamicImage
                 src={video.thumbnailUrl}
                 alt={video.title}
                 className="h-full w-full object-cover"
@@ -386,6 +387,7 @@ export default function AdminProductVideosPage() {
 
       {/* Preview Modal */}
       <Modal
+        rootClassName="elz-admin-modal"
         open={Boolean(previewVideo)}
         title={previewVideo?.title || "Video Preview"}
         footer={null}
@@ -415,6 +417,7 @@ export default function AdminProductVideosPage() {
 
       {/* Delete Confirmation */}
       <Modal
+        rootClassName="elz-admin-modal"
         open={Boolean(videoToDelete)}
         title="Delete Product Video"
         onCancel={() => !deletingId && setVideoToDelete(null)}

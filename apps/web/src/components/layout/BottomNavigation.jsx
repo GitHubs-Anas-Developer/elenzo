@@ -68,6 +68,7 @@ export default function BottomNavigation() {
     <nav
       aria-label="Mobile navigation"
       className="
+        elz-storefront__bottom-nav
         fixed inset-x-0 bottom-0 z-40 w-full
         border-t border-slate-200/80
         bg-white/95

@@ -374,7 +374,7 @@ export default function MiniCartDrawer({ isOpen, onClose }) {
                 </h3>
 
                 <p className="mt-2 max-w-[260px] text-sm leading-6 text-slate-500">
-                  Looks like you haven't added any products yet.
+                  Looks like you haven&apos;t added any products yet.
                   Explore our collection and find something you love.
                 </p>
 

@@ -16,6 +16,7 @@ import adminNewOrderTemplate from "../templates/emails/admin-new-order.template.
 import orderStatusTemplate from "../templates/emails/order-status.template.js";
 import Payment from "../models/payment.model.js";
 import PaymentRefund from "../models/payment-refund.model.js";
+import { logSafeError } from "../utils/safe-log.js";
 import {
   buildRefundSummary,
   executeReservedRazorpayRefund,
@@ -193,7 +194,7 @@ const sendOrderNotifications = async ({
       console.error(`Failed to create ${failedCount} order notification(s)`);
     }
   } catch (error) {
-    console.error("Order notification error:", error.message);
+    logSafeError("Order notification failed", error);
   }
 };
 
@@ -222,10 +223,7 @@ const sendOrderConfirmationEmail = async (order, userId) => {
 
     console.log(`Order confirmation email sent: ${order.orderNumber}`);
   } catch (error) {
-    console.error(
-      `Order confirmation email failed for ${order.orderNumber}:`,
-      error.message,
-    );
+    logSafeError("Order confirmation email failed", error);
   }
 };
 
@@ -265,10 +263,7 @@ const sendAdminNewOrderEmail = async (order, userId) => {
 
     console.log(`Admin order email sent: ${order.orderNumber}`);
   } catch (error) {
-    console.error(
-      `Admin order email failed for ${order.orderNumber}:`,
-      error.message,
-    );
+    logSafeError("Admin order email failed", error);
   }
 };
 
@@ -304,16 +299,12 @@ const sendOrderStatusEmail = async (order) => {
       ].join("\n"),
     });
 
-    console.log("STATUS EMAIL SUCCESS:", {
+    console.log("Order status email delivered", {
       orderNumber: order.orderNumber,
-      email: user.email,
       messageId: result.messageId,
     });
   } catch (error) {
-    console.error("STATUS EMAIL ERROR:", {
-      orderNumber: order.orderNumber,
-      error: error.message,
-    });
+    logSafeError("Order status email failed", error);
   }
 };
 
@@ -1643,7 +1634,9 @@ export const updateShipmentTracking = async (
     status,
     description,
     location,
+    source,
   } = data;
+  const trackingSource = source === "SHIPROCKET" ? "SHIPROCKET" : "ADMIN";
 
   // Manual shipment provider.
   shipment.provider = "SHIPROCKET";
@@ -1759,7 +1752,7 @@ export const updateShipmentTracking = async (
         DEFAULT_SHIPMENT_DESCRIPTIONS[normalizedStatus],
       location: cleanLocation,
       updatedBy: adminId,
-      source: "ADMIN",
+      source: trackingSource,
       timestamp: now,
     });
 

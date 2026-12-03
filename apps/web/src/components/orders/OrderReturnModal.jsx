@@ -1,4 +1,5 @@
 "use client";
+import DynamicImage from "@/components/common/DynamicImage";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -263,7 +264,7 @@ export default function OrderReturnModal({
 
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
                         {thumb ? (
-                          <img
+                          <DynamicImage
                             src={thumb}
                             alt={item.productName || "Product"}
                             className="h-full w-full object-contain p-1"

@@ -11,6 +11,12 @@ import {
   getUserOrderTracking,
   updateShipmentTracking,
 } from "../services/order.service.js";
+import { logSafeError } from "../utils/safe-log.js";
+import {
+  checkShiprocketServiceability,
+  createShiprocketShipment,
+  synchronizeShiprocketTracking,
+} from "../services/shiprocket.service.js";
 
 export const placeOrder = async (req, res, next) => {
   try {
@@ -128,7 +134,7 @@ export const changeOrderStatus = async (req, res, next) => {
       data: order,
     });
   } catch (error) {
-    console.error("CHANGE ORDER STATUS ERROR:", error.message);
+    logSafeError("Order status update failed", error);
     next(error);
   }
 };
@@ -180,7 +186,7 @@ export const fetchUserOrderTracking = async (req, res, next) => {
       data: tracking,
     });
   } catch (error) {
-    console.error("TRACKING ERROR:", error.message);
+    logSafeError("Order tracking lookup failed", error);
     next(error);
   }
 };
@@ -200,6 +206,51 @@ export const changeShipmentTracking = async (req, res, next) => {
       success: true,
       message: "Shipment tracking updated successfully",
       data: { order },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const checkShippingServiceability = async (req, res, next) => {
+  try {
+    const { orderId } = req.validatedData.params;
+    const result = await checkShiprocketServiceability(
+      orderId,
+      req.validatedData.body,
+    );
+    return res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const bookShiprocketShipment = async (req, res, next) => {
+  try {
+    const { orderId } = req.validatedData.params;
+    const result = await createShiprocketShipment(
+      orderId,
+      req.validatedData.body,
+      req.user._id,
+    );
+    return res.status(201).json({
+      success: true,
+      message: "Shiprocket shipment booked successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const syncShiprocketTracking = async (req, res, next) => {
+  try {
+    const { orderId } = req.validatedData.params;
+    const result = await synchronizeShiprocketTracking(orderId, req.user._id);
+    return res.status(200).json({
+      success: true,
+      message: "Shipment tracking synchronized successfully",
+      data: { order: result },
     });
   } catch (error) {
     next(error);

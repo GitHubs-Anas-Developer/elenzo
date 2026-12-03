@@ -35,7 +35,7 @@ export default function useAdminProduct(productId) {
   }, [productId]);
 
   useEffect(() => {
-    fetchProduct();
+    queueMicrotask(() => void fetchProduct());
   }, [fetchProduct]);
 
   return {

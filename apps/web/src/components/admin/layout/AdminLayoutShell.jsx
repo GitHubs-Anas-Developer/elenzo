@@ -72,6 +72,7 @@ export default function AdminLayoutShell({ children }) {
         placement="left"
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
+        rootClassName="elz-admin-drawer-root"
         styles={{
           body: { padding: 0 },
           wrapper: { width: "min(296px, 86vw)" },
@@ -94,8 +95,8 @@ export default function AdminLayoutShell({ children }) {
         />
 
         {/* Breadcrumb Strip */}
-        <div className="elz-admin-breadcrumbs border-b border-[#E2E8F0] bg-white px-4 py-2.5 sm:px-6">
-          <div className="mx-auto w-full max-w-[1600px]">
+        <div className="elz-admin-breadcrumbs border-b border-[#E2E8F0] bg-white py-2.5">
+          <div className="elz-admin-breadcrumb-inner mx-auto w-full max-w-[1600px]">
             <Breadcrumb items={breadcrumbItems} />
           </div>
         </div>

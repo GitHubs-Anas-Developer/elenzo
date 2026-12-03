@@ -24,7 +24,7 @@ export default function useAdminCategories() {
   }, []);
 
   useEffect(() => {
-    fetchCategories();
+    queueMicrotask(() => void fetchCategories());
   }, [fetchCategories]);
 
   return {

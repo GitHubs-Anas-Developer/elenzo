@@ -1,6 +1,7 @@
 
 "use client";
 
+import DynamicImage from "@/components/common/DynamicImage";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
@@ -54,7 +55,7 @@ function ImageUpload({ label, file, onChange, required = false }) {
       <div className="relative flex min-h-48 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-slate-300 bg-slate-50">
         {preview ? (
           <>
-            <img
+            <DynamicImage
               src={preview}
               alt={label}
               className="h-48 w-full object-contain"

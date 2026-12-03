@@ -182,6 +182,7 @@ export default function SubcategoryPageClient({
   const [miniCartOpen, setMiniCartOpen] = useState(false);
 
   const productReqIdRef = useRef(0);
+  const productResultsRef = useRef(null);
 
   // Load Redux category details, subcategories & full tree
   useEffect(() => {
@@ -424,9 +425,10 @@ export default function SubcategoryPageClient({
   const handlePageChange = (nextPage) => {
     setPage(nextPage);
     syncBrowserUrl({ page: nextPage });
-    if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
+    productResultsRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
   };
 
   const handleAddToCart = async (product, selectedVariant) => {
@@ -754,6 +756,12 @@ export default function SubcategoryPageClient({
           {/* Category Product Listing + Filter Sidebar */}
           <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[272px_minmax(0,1fr)] xl:gap-6">
             <ProductFilters
+              key={[
+                selectedSubFilter,
+                brand,
+                minPrice,
+                maxPrice,
+              ].join("|")}
               categories={effectiveSubcategories}
               brands={brands}
               category={selectedSubFilter}
@@ -790,7 +798,8 @@ export default function SubcategoryPageClient({
             />
 
             <section
-              className="min-w-0"
+              ref={productResultsRef}
+              className="min-w-0 scroll-mt-28"
               aria-label={`Products in ${categoryName}`}
             >
               <ProductToolbar

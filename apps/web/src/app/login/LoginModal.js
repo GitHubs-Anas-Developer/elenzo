@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { motion } from "motion/react";
 
 import {
@@ -19,6 +20,7 @@ import {
 import { BRAND_ASSETS, BRAND_NAME, BRAND_TAGLINE } from "@/config/brand";
 
 import { useAuth } from "@/hooks/useAuth";
+import useClientMounted from "@/hooks/useClientMounted";
 import { loginUser } from "@/store/thunks/authThunks";
 import axiosInstance from "@/lib/axios";
 
@@ -29,7 +31,7 @@ export default function LoginModal({ isOpen, onClose, onSwitchToRegister }) {
   const modalRef = useRef(null);
   const previousFocusRef = useRef(null);
 
-  const [mounted, setMounted] = useState(false);
+  const mounted = useClientMounted();
 
   const [formData, setFormData] = useState({
     email: "",
@@ -43,11 +45,6 @@ export default function LoginModal({ isOpen, onClose, onSwitchToRegister }) {
   const [emailNotVerified, setEmailNotVerified] = useState(false);
   const [resendingEmail, setResendingEmail] = useState(false);
   const [resendMessage, setResendMessage] = useState("");
-
-  // CLIENT MOUNT
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // MODAL OPEN / CLOSE
   useEffect(() => {
@@ -193,7 +190,10 @@ export default function LoginModal({ isOpen, onClose, onSwitchToRegister }) {
       return;
     }
 
-    window.location.href = `${apiUrl.replace(/\/$/, "")}/auth/google`;
+    const googleAuthUrl = new URL(
+      `${apiUrl.replace(/\/$/, "")}/auth/google`,
+    );
+    window.location.assign(googleAuthUrl.href);
   };
 
   if (!mounted || !isOpen) return null;
@@ -238,9 +238,11 @@ export default function LoginModal({ isOpen, onClose, onSwitchToRegister }) {
         <div className="px-4 py-5 sm:px-6 sm:py-6">
           {/* BRAND */}
           <div className="mb-4 flex items-center justify-center">
-            <img
+            <Image
               src={BRAND_ASSETS.logo}
               alt={`${BRAND_NAME} - ${BRAND_TAGLINE}`}
+              width={180}
+              height={40}
               className="h-9 w-auto object-contain"
             />
           </div>
@@ -464,7 +466,7 @@ export default function LoginModal({ isOpen, onClose, onSwitchToRegister }) {
 
           {/* REGISTER SWITCH */}
           <p className="mt-5 text-center text-sm text-slate-500">
-            Don't have an account?{" "}
+            Don&apos;t have an account?{" "}
             <button
               type="button"
               onClick={onSwitchToRegister}

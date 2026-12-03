@@ -248,3 +248,14 @@ export const updateShipmentTrackingSchema = z
       });
     }
   });
+
+export const shiprocketPackageSchema = z.object({
+  weight: z.coerce.number().positive().max(1000),
+  length: z.coerce.number().positive().max(300),
+  breadth: z.coerce.number().positive().max(300),
+  height: z.coerce.number().positive().max(300),
+}).strict();
+
+export const createShiprocketShipmentSchema = shiprocketPackageSchema.extend({
+  courierId: z.string().trim().min(1).max(30).optional(),
+}).strict();

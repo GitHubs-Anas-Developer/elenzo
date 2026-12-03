@@ -1,6 +1,7 @@
 
 "use client";
 
+import DynamicImage from "@/components/common/DynamicImage";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
@@ -549,7 +550,7 @@ export default function EditBannerPage() {
               </label>
 
               {desktopPreview && (
-                <img
+                <DynamicImage
                   src={desktopPreview}
                   alt="Desktop banner preview"
                   className="mb-3 h-40 w-full rounded-lg border object-cover"
@@ -578,7 +579,7 @@ export default function EditBannerPage() {
               </label>
 
               {mobilePreview && (
-                <img
+                <DynamicImage
                   src={mobilePreview}
                   alt="Mobile banner preview"
                   className="mb-3 h-40 w-full rounded-lg border object-contain"

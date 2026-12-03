@@ -314,6 +314,7 @@ export default function AdminPaymentsPage() {
       </Card>
 
       <Drawer
+        rootClassName="elz-admin-drawer-root"
         title="Payment Inspection"
         open={Boolean(selectedPayment)}
         onClose={() => setSelectedPayment(null)}

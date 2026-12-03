@@ -43,7 +43,9 @@ function LoginPageContent() {
     const googleStatus = searchParams.get("google");
 
     if (googleStatus === "failed") {
-      setFormError("Google sign-in failed. Please try again.");
+      queueMicrotask(() =>
+        setFormError("Google sign-in failed. Please try again."),
+      );
     }
   }, [searchParams]);
 
@@ -59,7 +61,8 @@ function LoginPageContent() {
     }
 
     const baseUrl = apiUrl.replace(/\/+$/, "");
-    window.location.href = `${baseUrl}/auth/google`;
+    const googleAuthUrl = new URL(`${baseUrl}/auth/google`);
+    window.location.assign(googleAuthUrl.href);
   };
 
   // Email and password login
@@ -559,7 +562,7 @@ function LoginPageContent() {
               </div>
 
               <p className="mt-2 text-center text-[10px] leading-4 text-slate-400">
-                By signing in, you agree to ELENZO's{" "}
+                By signing in, you agree to ELENZO&apos;s{" "}
                 <Link
                   href="/terms"
                   className="text-blue-600 hover:underline"

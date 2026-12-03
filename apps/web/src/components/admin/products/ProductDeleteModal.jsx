@@ -11,6 +11,7 @@ export default function ProductDeleteModal({
 }) {
   return (
     <Modal
+      rootClassName="elz-admin-modal"
       open={Boolean(product)}
       onCancel={() => !loading && onCancel?.()}
       onOk={onConfirm}

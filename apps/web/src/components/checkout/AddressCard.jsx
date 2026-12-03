@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { createElement, useState } from "react";
 import {
   Phone,
   CheckCircle2,
@@ -74,7 +74,10 @@ export default function AddressCard({
 
               {address.addressType && (
                 <span className="inline-flex items-center gap-1 rounded-md border border-[#E2E8F0] bg-white px-2 py-0.5 text-[10px] font-bold text-[#64748B]">
-                  <AddressIcon size={11} aria-hidden="true" />
+                  {createElement(AddressIcon, {
+                    size: 11,
+                    "aria-hidden": "true",
+                  })}
                   {address.addressType}
                 </span>
               )}

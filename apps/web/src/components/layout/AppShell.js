@@ -26,27 +26,32 @@ function AppShellContent({ children }) {
     (route) => pathname === route || pathname.startsWith(`${route}/`),
   );
 
-  // Admin and Authentication Layout
-  if (isAdminRoute || isAuthRoute) {
+  // Keep the admin workspace outside the storefront design system.
+  if (isAdminRoute) {
     return <main className="min-h-screen flex-1 bg-white">{children}</main>;
+  }
+
+  // Authentication pages use the storefront design system without store navigation.
+  if (isAuthRoute) {
+    return <div className="elz-storefront elz-storefront--auth">{children}</div>;
   }
 
   // Store Layout
   return (
-    <>
+    <div className="elz-storefront">
       <AnnouncementBar />
 
       <Navbar />
 
-      <main className="min-h-screen flex-1 bg-white ">
+      <div className="elz-storefront__main flex-1">
         {children}
-      </main>
+      </div>
 
       <Footer />
 
       {/* Mobile Bottom Navigation */}
       <BottomNavigation />
-    </>
+    </div>
   );
 }
 

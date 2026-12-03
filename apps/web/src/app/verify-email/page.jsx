@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { motion, AnimatePresence } from "motion/react";
 import {
   MailCheck,
@@ -75,9 +76,11 @@ export default function VerifyEmailPage() {
             transition={{ delay: 0.08, duration: 0.3 }}
             className="mb-7 flex items-center justify-center"
           >
-            <img
+            <Image
               src={BRAND_ASSETS.logo}
               alt={`${BRAND_NAME} - ${BRAND_TAGLINE}`}
+              width={200}
+              height={48}
               className="h-10 w-auto object-contain"
             />
           </motion.div>

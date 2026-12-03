@@ -108,7 +108,7 @@ function WishlistPageContent() {
   }, [dispatch]);
 
   useEffect(() => {
-    loadWishlist();
+    queueMicrotask(() => void loadWishlist());
   }, [loadWishlist]);
 
   const handleRemove = async (productId) => {

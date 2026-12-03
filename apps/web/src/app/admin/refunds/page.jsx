@@ -851,6 +851,7 @@ export default function AdminRefundsPage() {
 
       {/* Process / Retry Cancellation Refund Modal */}
       <Modal
+        rootClassName="elz-admin-modal"
         open={Boolean(refundModalOrder)}
         title={
           refundModalOrder

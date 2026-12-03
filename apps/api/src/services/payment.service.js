@@ -4,18 +4,23 @@ import mongoose from "mongoose";
 
 import Payment from "../models/payment.model.js";
 import Order from "../models/order.model.js";
-import razorpay from "../config/razorpay.js";
 import WebhookEvent from "../models/webhook-event.model.js";
 import { createNotification } from "./notification.service.js";
 import PaymentRefund from "../models/payment-refund.model.js";
 import Return from "../models/return.model.js";
 import { sendReturnUpdate } from "./return.service.js";
 import User from "../models/user.model.js";
+import { logSafeError } from "../utils/safe-log.js";
 import {
+  assertRazorpayMode,
+  createRazorpayOrder,
   createRazorpayRefund,
+  fetchRazorpayPayment,
+  fetchRazorpayOrderPayments,
   fetchRazorpayPaymentRefunds,
   fetchRazorpayRefund,
   fromPaise,
+  getRazorpayTimeoutMs,
   toPaise,
 } from "../utils/razorpayGateway.js";
 
@@ -129,11 +134,142 @@ const sendPaymentNotification = async ({ payment, type, title, message }) => {
       relatedModel: "Payment",
     });
   } catch (error) {
-    console.error("Payment notification error:", error.message);
+    logSafeError("Payment notification failed", error);
   }
 };
 
-export const initiatePayment = async (orderId, userId) => {
+const synchronizeCapturedPayment = async ({
+  payment,
+  userId,
+  razorpayPayment,
+  signature = null,
+}) => {
+  const session = await mongoose.startSession();
+
+  try {
+    let updatedPayment;
+    let notificationRequired = false;
+
+    await session.withTransaction(async () => {
+      const currentPayment = await Payment.findById(payment._id).session(session);
+      if (!currentPayment) throw createError("Payment record not found", 404);
+
+      const order = await Order.findById(currentPayment.order).session(session);
+      if (!order || order.user.toString() !== userId.toString()) {
+        throw createError("Order not found", 404);
+      }
+
+      if (currentPayment.status === "Paid") {
+        if (currentPayment.razorpayPaymentId !== razorpayPayment.id) {
+          throw createError("Payment ID mismatch", 409);
+        }
+
+        if (order.orderStatus !== "Cancelled" && order.paymentStatus !== "Paid") {
+          order.paymentStatus = "Paid";
+          await order.save({ session });
+        }
+        updatedPayment = currentPayment;
+        return;
+      }
+
+      if (
+        ["RefundPending", "PartiallyRefunded", "Refunded"].includes(
+          currentPayment.status,
+        )
+      ) {
+        throw createError(
+          "Payment cannot be verified in its current status",
+          409,
+        );
+      }
+
+      if (!["Created", "Failed"].includes(currentPayment.status)) {
+        throw createError("Payment is not available for verification", 409);
+      }
+
+      const anotherSuccessfulPayment = await Payment.findOne({
+        order: order._id,
+        _id: { $ne: currentPayment._id },
+        status: {
+          $in: ["Paid", "RefundPending", "PartiallyRefunded", "Refunded"],
+        },
+      }).session(session);
+
+      const reconciliationReasons = [];
+      if (anotherSuccessfulPayment) {
+        reconciliationReasons.push(
+          `Duplicate successful payment detected. Existing payment: ${anotherSuccessfulPayment._id}. New payment: ${currentPayment._id}.`,
+        );
+      }
+
+      if (order.orderStatus === "Cancelled") {
+        reconciliationReasons.push(
+          "Payment was captured for a cancelled order. Refund or manual reconciliation is required.",
+        );
+      }
+
+      currentPayment.razorpayPaymentId = razorpayPayment.id;
+      if (signature) currentPayment.signature = signature;
+      currentPayment.paymentMethod = razorpayPayment.method || null;
+      currentPayment.status = "Paid";
+      currentPayment.verifiedAt = new Date();
+      currentPayment.failureReason = null;
+
+      if (reconciliationReasons.length > 0) {
+        currentPayment.refundReconciliationRequired = true;
+        currentPayment.refundReconciliationReason = [
+          currentPayment.refundReconciliationReason,
+          ...reconciliationReasons,
+        ]
+          .filter(Boolean)
+          .join(" | ");
+        currentPayment.refundReconciliationAt = new Date();
+      }
+
+      await currentPayment.save({ session });
+
+      if (order.orderStatus !== "Cancelled" && order.paymentStatus !== "Paid") {
+        order.paymentStatus = "Paid";
+        await order.save({ session });
+      } else if (
+        order.orderStatus === "Cancelled" &&
+        order.refundStatus !== "SUCCESS"
+      ) {
+        order.refundStatus = "RECONCILIATION_REQUIRED";
+        order.refundAmount = order.refundAmount || currentPayment.amount;
+        order.refundRequestedAt = order.refundRequestedAt || new Date();
+        order.refundFailureReason =
+          "Payment was captured after order cancellation. Admin review required.";
+        await order.save({ session });
+      }
+
+      notificationRequired =
+        !anotherSuccessfulPayment && order.orderStatus !== "Cancelled";
+      updatedPayment = currentPayment;
+    });
+
+    if (notificationRequired) {
+      await sendPaymentNotification({
+        payment: updatedPayment,
+        type: "PAYMENT_SUCCESS",
+        title: "Payment Successful",
+        message: "Your payment has been successfully completed.",
+      });
+    }
+
+    return updatedPayment;
+  } finally {
+    await session.endSession();
+  }
+};
+
+export const initiatePayment = async (
+  orderId,
+  userId,
+  { reuseActivePayment = true } = {},
+) => {
+  assertRazorpayMode();
+
   // Validate order
   const order = await Order.findOne({
     _id: orderId,
@@ -164,59 +300,139 @@ export const initiatePayment = async (orderId, userId) => {
     throw createError("Invalid order amount");
   }
 
-  // Reuse existing payment
-  const existingPayment = await Payment.findOne({
+  const amountPaise = toPaise(order.totalAmount);
+  if (!Number.isSafeInteger(amountPaise) || amountPaise <= 0) {
+    throw createError("Invalid order amount");
+  }
+
+  const paymentFilter = {
     order: order._id,
     user: userId,
     status: "Created",
-  });
+  };
+
+  // Reuse a completed gateway order. An empty Created record is an atomic
+  // reservation created before contacting Razorpay.
+  let existingPayment = await Payment.findOne(paymentFilter);
 
   if (existingPayment) {
-    return existingPayment;
+    if (existingPayment.razorpayOrderId) {
+      if (reuseActivePayment) return existingPayment;
+      throw createError("A payment attempt has already been started", 409);
+    }
+
+    const staleBefore = new Date(
+      Date.now() - Math.max(60_000, getRazorpayTimeoutMs() * 2),
+    );
+    const lastTouchedAt = existingPayment.updatedAt || existingPayment.createdAt;
+    if (!lastTouchedAt || new Date(lastTouchedAt) > staleBefore) {
+      throw createError("Payment order initiation is already in progress", 409);
+    }
+
+    const recoveredReservation = await Payment.findOneAndUpdate(
+      {
+        _id: existingPayment._id,
+        status: "Created",
+        razorpayOrderId: { $exists: false },
+        $or: [
+          { updatedAt: { $lte: staleBefore } },
+          { updatedAt: { $exists: false }, createdAt: { $lte: staleBefore } },
+        ],
+      },
+      {
+        $set: {
+          status: "Failed",
+          failureReason: "Payment order initiation expired before completion",
+        },
+      },
+      { new: true },
+    );
+
+    if (!recoveredReservation) {
+      existingPayment = await Payment.findOne(paymentFilter);
+      if (existingPayment?.razorpayOrderId) return existingPayment;
+      throw createError("Payment order initiation is already in progress", 409);
+    }
   }
 
-  // Create Razorpay order outside MongoDB transaction
-  const razorpayOrder = await razorpay.orders.create({
-    amount: Math.round(order.totalAmount * 100),
-    currency: "INR",
-    receipt: `order_${order.orderNumber}`,
-    notes: {
-      orderId: order._id.toString(),
-      userId: userId.toString(),
-    },
-  });
-
+  // Reserve the unique Created payment before the gateway call. This keeps
+  // concurrent requests from creating multiple Razorpay orders for one order.
+  let reservation;
   try {
-    const payment = await Payment.create({
+    reservation = await Payment.create({
       order: order._id,
       user: userId,
       provider: "Razorpay",
-      razorpayOrderId: razorpayOrder.id,
       amount: order.totalAmount,
       currency: "INR",
       status: "Created",
     });
+  } catch (error) {
+    if (error.code === 11000) {
+      const latestPayment = await Payment.findOne(paymentFilter);
+      if (latestPayment?.razorpayOrderId) return latestPayment;
+      if (latestPayment) {
+        throw createError("Payment order initiation is already in progress", 409);
+      }
+    }
+    throw error;
+  }
+
+  try {
+    const razorpayOrder = await createRazorpayOrder({
+      amount: amountPaise,
+      currency: "INR",
+      receipt: `p_${reservation._id.toString()}`,
+      notes: {
+        orderId: order._id.toString(),
+        userId: userId.toString(),
+        paymentId: reservation._id.toString(),
+      },
+    });
+
+    const payment = await Payment.findOneAndUpdate(
+      {
+        _id: reservation._id,
+        status: "Created",
+        razorpayOrderId: { $exists: false },
+      },
+      { $set: { razorpayOrderId: razorpayOrder.id } },
+      { new: true },
+    );
+
+    if (!payment) {
+      const latestPayment = await Payment.findById(reservation._id);
+      if (latestPayment?.razorpayOrderId === razorpayOrder.id) return latestPayment;
+      throw createError("Unable to save the Razorpay order reference", 503);
+    }
 
     return payment;
   } catch (error) {
-    // Handle concurrent payment creation
-    if (error.code === 11000) {
-      const latestPayment = await Payment.findOne({
-        order: order._id,
-        user: userId,
-        status: "Created",
-      });
-
-      if (latestPayment) {
-        return latestPayment;
-      }
+    try {
+      await Payment.findOneAndUpdate(
+        {
+          _id: reservation._id,
+          status: "Created",
+          razorpayOrderId: { $exists: false },
+        },
+        {
+          $set: {
+            status: "Failed",
+            failureReason: "Payment order initiation failed",
+          },
+        },
+        { new: true },
+      );
+    } catch (reservationError) {
+      logSafeError("Payment initiation reservation cleanup failed", reservationError);
     }
-
     throw error;
   }
 };
 
 export const verifyPayment = async (userId, paymentData) => {
+  assertRazorpayMode();
+
   const { razorpay_order_id, razorpay_payment_id, razorpay_signature } =
     paymentData;
 
@@ -259,158 +475,253 @@ export const verifyPayment = async (userId, paymentData) => {
     throw createError("Invalid payment signature", 400);
   }
 
+  if (payment.status === "Paid") {
+    if (payment.razorpayPaymentId !== razorpay_payment_id) {
+      throw createError("Payment ID mismatch", 409);
+    }
+    return payment;
+  }
+
   // Verify payment directly with Razorpay.
-  const razorpayPayment = await razorpay.payments.fetch(razorpay_payment_id);
+  const razorpayPayment = await fetchRazorpayPayment(razorpay_payment_id);
 
   if (razorpayPayment.order_id !== razorpay_order_id) {
     throw createError("Payment order mismatch", 400);
   }
 
   if (
-    razorpayPayment.amount !== Math.round(payment.amount * 100) ||
+    razorpayPayment.amount !== toPaise(payment.amount) ||
     razorpayPayment.currency !== payment.currency
   ) {
     throw createError("Payment amount or currency mismatch", 400);
+  }
+
+  if (razorpayPayment.id !== razorpay_payment_id) {
+    throw createError("Payment ID mismatch", 400);
   }
 
   if (razorpayPayment.status !== "captured") {
     throw createError("Payment is not captured yet", 400);
   }
 
-  const session = await mongoose.startSession();
+  return synchronizeCapturedPayment({
+    payment,
+    userId,
+    razorpayPayment,
+    signature: razorpay_signature,
+  });
+};
 
-  try {
-    let updatedPayment;
-    let notificationRequired = false;
+export const retryPayment = async (orderId, userId) => {
+  assertRazorpayMode();
 
-    await session.withTransaction(async () => {
-      const currentPayment = await Payment.findById(payment._id).session(
-        session,
+  let order = await Order.findOne({ _id: orderId, user: userId });
+  if (!order) throw createError("Order not found", 404);
+  if (order.paymentMethod !== "Online") {
+    throw createError("Only online payment orders can be retried", 400);
+  }
+  if (order.orderStatus === "Cancelled") {
+    throw createError("Cancelled orders cannot be paid", 409);
+  }
+  if (order.orderStatus !== "Pending") {
+    throw createError("Only pending orders can be paid", 409);
+  }
+  if (["Refunded", "PartiallyRefunded"].includes(order.paymentStatus)) {
+    throw createError("Refunded orders cannot be paid again", 409);
+  }
+  if (order.paymentStatus === "Paid") {
+    return { alreadyPaid: true, order };
+  }
+  if (!["Pending", "Failed"].includes(order.paymentStatus)) {
+    throw createError("Order payment is still processing", 409);
+  }
+
+  const attempts = await Payment.find({ order: order._id, user: userId }).sort({
+    createdAt: -1,
+  });
+
+  for (const attempt of attempts) {
+    if (["RefundPending", "PartiallyRefunded", "Refunded"].includes(attempt.status)) {
+      throw createError("Refunded orders cannot be paid again", 409);
+    }
+
+    if (attempt.status === "Paid") {
+      if (!attempt.razorpayPaymentId) {
+        throw createError("Payment status is being reconciled. Please refresh shortly.", 409);
+      }
+      const providerPayment = await fetchRazorpayPayment(attempt.razorpayPaymentId);
+      if (
+        providerPayment.id !== attempt.razorpayPaymentId ||
+        providerPayment.order_id !== attempt.razorpayOrderId ||
+        providerPayment.amount !== toPaise(order.totalAmount) ||
+        providerPayment.currency !== "INR" ||
+        providerPayment.status !== "captured"
+      ) {
+        throw createError("Captured payment could not be confirmed", 409);
+      }
+      const payment = await synchronizeCapturedPayment({
+        payment: attempt,
+        userId,
+        razorpayPayment: providerPayment,
+      });
+      const updatedOrder = await Order.findOne({ _id: order._id, user: userId });
+      return { alreadyPaid: true, payment, order: updatedOrder };
+    }
+
+    if (!["Created", "Failed"].includes(attempt.status)) continue;
+
+    if (attempt.status === "Created" && !attempt.razorpayOrderId) {
+      const staleBefore = new Date(
+        Date.now() - Math.max(60_000, getRazorpayTimeoutMs() * 2),
+      );
+      const lastTouchedAt = attempt.updatedAt || attempt.createdAt;
+      if (!lastTouchedAt || new Date(lastTouchedAt) > staleBefore) {
+        throw createError("Payment initiation is already in progress", 409);
+      }
+
+      const recoveredReservation = await Payment.findOneAndUpdate(
+        {
+          _id: attempt._id,
+          status: "Created",
+          razorpayOrderId: { $exists: false },
+          $or: [
+            { updatedAt: { $lte: staleBefore } },
+            {
+              updatedAt: { $exists: false },
+              createdAt: { $lte: staleBefore },
+            },
+          ],
+        },
+        {
+          $set: {
+            status: "Failed",
+            failureReason: "Payment order initiation expired before completion",
+          },
+        },
+        { new: true },
       );
 
-      if (!currentPayment) {
-        throw createError("Payment record not found", 404);
+      if (!recoveredReservation) {
+        throw createError("Payment status changed while checking. Refresh before retrying.", 409);
       }
+      continue;
+    }
+    if (!attempt.razorpayOrderId) continue;
 
-      // Idempotent verification.
-      if (currentPayment.status === "Paid") {
-        if (currentPayment.razorpayPaymentId !== razorpay_payment_id) {
-          throw createError("Payment ID mismatch", 409);
-        }
+    const providerAttempts = await fetchRazorpayOrderPayments(
+      attempt.razorpayOrderId,
+    );
+    if (providerAttempts.hasMore) {
+      throw createError(
+        "Payment attempts need reconciliation before retrying. Please contact support.",
+        409,
+      );
+    }
 
-        updatedPayment = currentPayment;
-        return;
+    const capturedAttempt = providerAttempts.items.find(
+      (providerPayment) => providerPayment?.status === "captured",
+    );
+    if (capturedAttempt) {
+      if (!capturedAttempt.id) {
+        throw createError("Captured payment could not be confirmed", 409);
       }
-
-      // Never downgrade refund-related payment states.
+      const providerPayment = await fetchRazorpayPayment(capturedAttempt.id);
       if (
-        ["RefundPending", "PartiallyRefunded", "Refunded"].includes(
-          currentPayment.status,
-        )
+        providerPayment.id !== capturedAttempt.id ||
+        providerPayment.order_id !== attempt.razorpayOrderId ||
+        providerPayment.amount !== toPaise(order.totalAmount) ||
+        providerPayment.currency !== "INR" ||
+        providerPayment.status !== "captured"
       ) {
+        throw createError("Captured payment could not be confirmed", 409);
+      }
+      const payment = await synchronizeCapturedPayment({
+        payment: attempt,
+        userId,
+        razorpayPayment: providerPayment,
+      });
+      const updatedOrder = await Order.findOne({ _id: order._id, user: userId });
+      return { alreadyPaid: true, payment, order: updatedOrder };
+    }
+
+    if (
+      providerAttempts.items.some(
+        (providerPayment) => providerPayment?.status !== "failed",
+      )
+    ) {
+      throw createError(
+        "A payment is still processing. Refresh the order before retrying.",
+        409,
+      );
+    }
+
+    if (attempt.status === "Created") {
+      const failedAttempt = await Payment.findOneAndUpdate(
+        {
+          _id: attempt._id,
+          status: "Created",
+          razorpayOrderId: attempt.razorpayOrderId,
+        },
+        {
+          $set: {
+            status: "Failed",
+            failureReason: "All provider attempts for this order failed",
+          },
+        },
+        { new: true },
+      );
+
+      if (!failedAttempt) {
         throw createError(
-          "Payment cannot be verified in its current status",
+          "Payment status changed while checking. Refresh before retrying.",
           409,
         );
       }
-
-      if (!["Created", "Failed"].includes(currentPayment.status)) {
-        throw createError("Payment is not available for verification", 409);
-      }
-
-      const order = await Order.findById(currentPayment.order).session(session);
-
-      if (!order || order.user.toString() !== userId.toString()) {
-        throw createError("Order not found", 404);
-      }
-
-      // Check whether another payment attempt has already succeeded.
-      const anotherSuccessfulPayment = await Payment.findOne({
-        order: order._id,
-        _id: { $ne: currentPayment._id },
-        status: {
-          $in: ["Paid", "RefundPending", "PartiallyRefunded", "Refunded"],
-        },
-      }).session(session);
-
-      const reconciliationReasons = [];
-
-      if (anotherSuccessfulPayment) {
-        reconciliationReasons.push(
-          `Duplicate successful payment detected. Existing payment: ${anotherSuccessfulPayment._id}. New payment: ${currentPayment._id}.`,
-        );
-      }
-
-      // Cancelled orders must not be silently marked as paid.
-      if (order.orderStatus === "Cancelled") {
-        reconciliationReasons.push(
-          "Payment was captured for a cancelled order. Refund or manual reconciliation is required.",
-        );
-      }
-
-      currentPayment.razorpayPaymentId = razorpay_payment_id;
-      currentPayment.signature = razorpay_signature;
-      currentPayment.paymentMethod = razorpayPayment.method || null;
-      currentPayment.status = "Paid";
-      currentPayment.verifiedAt = new Date();
-      currentPayment.failureReason = null;
-
-      if (reconciliationReasons.length > 0) {
-        currentPayment.refundReconciliationRequired = true;
-        currentPayment.refundReconciliationReason = [
-          currentPayment.refundReconciliationReason,
-          ...reconciliationReasons,
-        ]
-          .filter(Boolean)
-          .join(" | ");
-        currentPayment.refundReconciliationAt = new Date();
-      }
-
-      await currentPayment.save({ session });
-
-      // Update order only if it is active and no other
-      // successful payment attempt exists.
-      if (
-        order.orderStatus !== "Cancelled" &&
-        !anotherSuccessfulPayment &&
-        order.paymentStatus !== "Paid"
-      ) {
-        order.paymentStatus = "Paid";
-        await order.save({ session });
-      } else if (
-        order.orderStatus === "Cancelled" &&
-        order.refundStatus !== "SUCCESS"
-      ) {
-        order.refundStatus = "RECONCILIATION_REQUIRED";
-        order.refundAmount = order.refundAmount || currentPayment.amount;
-        order.refundRequestedAt = order.refundRequestedAt || new Date();
-        order.refundFailureReason =
-          "Payment was captured after order cancellation. Admin review required.";
-        await order.save({ session });
-      }
-
-      notificationRequired =
-        !anotherSuccessfulPayment && order.orderStatus !== "Cancelled";
-
-      updatedPayment = currentPayment;
-    });
-
-    if (notificationRequired) {
-      await sendPaymentNotification({
-        payment: updatedPayment,
-        type: "PAYMENT_SUCCESS",
-        title: "Payment Successful",
-        message: "Your payment has been successfully completed.",
-      });
     }
-
-    return updatedPayment;
-  } finally {
-    await session.endSession();
   }
+
+  // Re-read eligibility immediately before reserving a fresh Razorpay order.
+  order = await Order.findOne({ _id: orderId, user: userId });
+  if (!order || order.orderStatus === "Cancelled") {
+    throw createError("Cancelled orders cannot be paid", 409);
+  }
+  if (order.paymentStatus === "Paid") return { alreadyPaid: true, order };
+  if (!["Pending", "Failed"].includes(order.paymentStatus)) {
+    throw createError("Order payment is still processing", 409);
+  }
+
+  const payment = await initiatePayment(orderId, userId, {
+    reuseActivePayment: false,
+  });
+  const updatedOrder = await Order.findOneAndUpdate(
+    {
+      _id: order._id,
+      user: userId,
+      orderStatus: "Pending",
+      paymentStatus: { $in: ["Pending", "Failed"] },
+    },
+    { $set: { paymentStatus: "Pending" } },
+    { new: true },
+  );
+  if (!updatedOrder) {
+    const latestOrder = await Order.findOne({ _id: order._id, user: userId });
+    if (latestOrder?.paymentStatus === "Paid") {
+      await Payment.findOneAndUpdate(
+        { _id: payment._id, status: "Created" },
+        { $set: { status: "Failed", failureReason: "Order was paid during retry" } },
+        { new: true },
+      );
+      return { alreadyPaid: true, order: latestOrder };
+    }
+    throw createError("Order status changed while retrying. Refresh the order.", 409);
+  }
+
+  return { alreadyPaid: false, payment };
 };
 
 export const handleRazorpayWebhook = async (rawBody, signature, eventId) => {
+  assertRazorpayMode();
+
   if (!Buffer.isBuffer(rawBody)) {
     throw createError("Invalid webhook payload", 400);
   }
@@ -441,13 +752,22 @@ export const handleRazorpayWebhook = async (rawBody, signature, eventId) => {
     throw createError("Webhook signature verification failed", 400);
   }
 
-  const event = JSON.parse(rawBody.toString("utf8"));
-
-  if (!eventId || typeof eventId !== "string") {
-    throw createError("Missing Razorpay event ID", 400);
+  let event;
+  try {
+    event = JSON.parse(rawBody.toString("utf8"));
+  } catch {
+    throw createError("Invalid webhook payload", 400);
   }
 
-  if (!event.event) {
+  if (
+    typeof eventId !== "string" ||
+    eventId.trim().length === 0 ||
+    eventId.length > 255
+  ) {
+    throw createError("Invalid Razorpay event ID", 400);
+  }
+
+  if (typeof event?.event !== "string" || !event.event || event.event.length > 100) {
     throw createError("Invalid webhook event", 400);
   }
 
@@ -1100,14 +1420,14 @@ export const handleRazorpayWebhook = async (rawBody, signature, eventId) => {
           const returnRequest = await Return.findById(returnUpdate.returnId);
           if (returnRequest) await sendReturnUpdate(returnRequest, returnUpdate);
         } catch (error) {
-          console.error("Return refund update delivery error:", error.message);
+          logSafeError("Return refund update delivery failed", error);
         }
       }
       if (refundNotification) {
         try {
           await createNotification(refundNotification);
         } catch (error) {
-          console.error("Refund notification error:", error.message);
+          logSafeError("Refund notification failed", error);
         }
       }
 
@@ -1163,7 +1483,7 @@ export const handleRazorpayWebhook = async (rawBody, signature, eventId) => {
 
         // Validate amount and currency.
         if (
-          razorpayPayment.amount !== Math.round(payment.amount * 100) ||
+          razorpayPayment.amount !== toPaise(payment.amount) ||
           razorpayPayment.currency !== payment.currency
         ) {
           throw createError("Payment amount or currency mismatch", 400);
@@ -1405,10 +1725,7 @@ export const handleRazorpayWebhook = async (rawBody, signature, eventId) => {
               swallowGatewayError: true,
             });
           } catch (autoRefundError) {
-            console.error(
-              "Automatic cancellation refund failed:",
-              autoRefundError.message,
-            );
+            logSafeError("Automatic cancellation refund failed", autoRefundError);
           }
         }
       }
@@ -1424,7 +1741,7 @@ export const handleRazorpayWebhook = async (rawBody, signature, eventId) => {
     try {
       await updateWebhookStatus("Failed");
     } catch (updateError) {
-      console.error("Webhook status update error:", updateError.message);
+      logSafeError("Webhook status update failed", updateError);
     }
 
     throw error;
@@ -2122,7 +2439,7 @@ const applyGatewayRefundOutcome = async ({
       const returnRequest = await Return.findById(returnUpdate.returnId);
       if (returnRequest) await sendReturnUpdate(returnRequest, returnUpdate);
     } catch (error) {
-      console.error("Return refund update delivery error:", error.message);
+      logSafeError("Return refund update delivery failed", error);
     }
   }
 
@@ -2130,7 +2447,7 @@ const applyGatewayRefundOutcome = async ({
     try {
       await createNotification(notificationPayload);
     } catch (error) {
-      console.error("Refund notification error:", error.message);
+      logSafeError("Refund notification failed", error);
     }
   }
 
@@ -2170,7 +2487,6 @@ export const executeReservedRazorpayRefund = async ({
       statusCode: gatewayError.statusCode,
       code: gatewayError.gatewayCode,
       isUncertain: Boolean(gatewayError.isUncertain),
-      message: gatewayError.message,
     });
 
     const outcome = await applyGatewayRefundOutcome({
@@ -2640,7 +2956,7 @@ export const initiateOrderCancellationRefund = async ({
         relatedModel: "Order",
       });
     } catch (notifyErr) {
-      console.error("Manual refund notification error:", notifyErr.message);
+      logSafeError("Manual refund notification failed", notifyErr);
     }
 
     return {

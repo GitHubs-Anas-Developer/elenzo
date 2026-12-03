@@ -1,4 +1,5 @@
 "use client";
+import DynamicImage from "@/components/common/DynamicImage";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -168,7 +169,7 @@ export default function AdminBannersPage() {
         <div className="flex items-center gap-3">
           <div className="flex h-14 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
             {banner.desktopImage ? (
-              <img
+              <DynamicImage
                 src={banner.desktopImage}
                 alt={banner.title}
                 className="h-full w-full object-cover"
@@ -464,6 +465,7 @@ export default function AdminBannersPage() {
 
       {/* Delete Confirmation */}
       <Modal
+        rootClassName="elz-admin-modal"
         open={Boolean(bannerToDelete)}
         title="Delete Banner"
         onCancel={() => !deletingBannerId && setBannerToDelete(null)}

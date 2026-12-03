@@ -2,6 +2,7 @@ import express from "express";
 
 import {
   createPayment,
+  retryCustomerPayment,
   verifyCustomerPayment,
   razorpayWebhook,
   processRefund,
@@ -13,6 +14,7 @@ import {
 } from "../controllers/payment.controller.js";
 
 import { authenticate, authorize } from "../middlewares/auth.middleware.js";
+import { createUserRateLimiter } from "../middlewares/payment-rate-limit.middleware.js";
 import { validate } from "../middlewares/validate.middleware.js";
 
 import {
@@ -25,6 +27,8 @@ import {
 import { orderIdSchema } from "../validators/order.validator.js";
 
 const router = express.Router();
+const limitPaymentInitiations = createUserRateLimiter({ limit: 10 });
+const limitPaymentVerifications = createUserRateLimiter({ limit: 20 });
 
 // Razorpay Webhook (Public)
 router.post("/webhook", razorpayWebhook);
@@ -75,12 +79,21 @@ router.post(
 
 router.post(
   "/initiate",
+  limitPaymentInitiations,
   validate(initiatePaymentSchema, "body"),
   createPayment,
 );
 
 router.post(
+  "/retry",
+  limitPaymentInitiations,
+  validate(initiatePaymentSchema, "body"),
+  retryCustomerPayment,
+);
+
+router.post(
   "/verify",
+  limitPaymentVerifications,
   validate(verifyPaymentSchema, "body"),
   verifyCustomerPayment,
 );

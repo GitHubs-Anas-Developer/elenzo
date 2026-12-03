@@ -19,16 +19,12 @@ import Logo from "@/components/layout/navbar/Logo";
 import axiosInstance from "@/lib/axios";
 
 export default function ForgotPasswordPage() {
-  const [currentYear, setCurrentYear] = useState("");
+  const currentYear = new Date().getFullYear();
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [formError, setFormError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
-
-  useEffect(() => {
-    setCurrentYear(String(new Date().getFullYear()));
-  }, []);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -95,7 +91,7 @@ export default function ForgotPasswordPage() {
             </h1>
 
             <p className="mt-4 max-w-sm text-sm leading-6 text-blue-100/80">
-              Forgot your password? Don't worry. We'll help you securely
+              Forgot your password? Don&apos;t worry. We&apos;ll help you securely
               regain access to your ELENZO account.
             </p>
 
@@ -170,7 +166,7 @@ export default function ForgotPasswordPage() {
 
                   <p className="mt-2 text-sm leading-5 text-slate-500">
                     Enter the email address associated with your account.
-                    We'll send you a link to reset your password.
+                    We&apos;ll send you a link to reset your password.
                   </p>
                 </div>
 
@@ -262,7 +258,7 @@ export default function ForgotPasswordPage() {
                 </div>
 
                 <p className="mt-4 text-xs leading-5 text-slate-400">
-                  If you don't see the email, check your spam or junk folder.
+                  If you don&apos;t see the email, check your spam or junk folder.
                 </p>
 
                 <button

@@ -1,5 +1,6 @@
 import Banner from "../models/banner.model.js";
 import { uploadImage, deleteImage } from "./cloudinary.service.js";
+import { logSafeError } from "../utils/safe-log.js";
 
 // Create custom error
 const createError = (message, statusCode = 400) => {
@@ -32,7 +33,7 @@ const deleteBannerImage = async (publicId) => {
   try {
     await deleteImage(publicId);
   } catch (error) {
-    console.error("Banner image deletion failed:", error.message);
+    logSafeError("Banner image deletion failed", error);
   }
 };
 

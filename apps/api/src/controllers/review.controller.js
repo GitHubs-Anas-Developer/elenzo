@@ -7,6 +7,7 @@ import {
   getAllReviews,
   toggleReviewVisibility,
 } from "../services/review.service.js";
+import { logSafeError } from "../utils/safe-log.js";
 
 export const addReview = async (req, res, next) => {
   try {
@@ -17,7 +18,7 @@ export const addReview = async (req, res, next) => {
       data: review,
     });
   } catch (error) {
-    console.error("ADD REVIEW CONTROLLER ERROR:", error);
+    logSafeError("Review creation failed", error);
     next(error);
   }
 };

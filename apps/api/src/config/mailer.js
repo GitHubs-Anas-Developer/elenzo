@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { logSafeError } from "../utils/safe-log.js";
 
 const requiredEnv = [
   "EMAIL_HOST",
@@ -40,7 +41,7 @@ export const verifyMailer = async () => {
     console.log("Email SMTP connection established.");
     return true;
   } catch (error) {
-    console.error("Email SMTP connection failed:", error.message);
+    logSafeError("Email SMTP connection failed", error);
     throw error;
   }
 };

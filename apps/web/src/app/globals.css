@@ -976,7 +976,246 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 /* ==========================================================================
-   08. ADMIN WORKSPACE SYSTEM
+   08. CUSTOMER STOREFRONT SYSTEM
+   Scoped to AppShell's customer and auth routes; admin keeps its own surface.
+   ========================================================================== */
+
+.elz-storefront {
+  --storefront-primary: #0755e9;
+  --storefront-primary-hover: #0645c4;
+  --storefront-navy: #082b70;
+  --storefront-page: #f8fafc;
+  --storefront-surface: #ffffff;
+  --storefront-text: #101828;
+  --storefront-muted: #64748b;
+  --storefront-subtle: #94a3b8;
+  --storefront-border: #e5e7eb;
+  --storefront-card-radius: 18px;
+  --storefront-control-radius: 12px;
+  --storefront-card-shadow: 0 2px 8px rgba(16, 24, 40, 0.045);
+  --storefront-card-shadow-hover: 0 12px 28px rgba(8, 43, 112, 0.095);
+  --storefront-gutter: clamp(16px, 3vw, 40px);
+  --storefront-content-width: 1440px;
+
+  /* Tailwind and the shared ELENZO component classes inherit storefront values. */
+  --primary: var(--storefront-primary);
+  --primary-hover: var(--storefront-primary-hover);
+  --primary-active: #0539a3;
+  --primary-light: #eff6ff;
+  --primary-soft: #dbeafe;
+  --secondary: var(--storefront-navy);
+  --background: var(--storefront-surface);
+  --page-background: var(--storefront-page);
+  --foreground: var(--storefront-text);
+  --surface: var(--storefront-surface);
+  --surface-secondary: var(--storefront-page);
+  --surface-tertiary: #f1f5f9;
+  --text-primary: var(--storefront-text);
+  --text-secondary: var(--storefront-muted);
+  --text-muted: var(--storefront-subtle);
+  --border: var(--storefront-border);
+  --border-hover: #cbd5e1;
+  --border-focus: var(--storefront-primary);
+  --type-display: clamp(2.75rem, 1.6rem + 4vw, 4.5rem);
+  --type-page-title: clamp(1.75rem, 1.4rem + 1.65vw, 2.5rem);
+  --type-section-title: clamp(1.25rem, 1.1rem + 0.8vw, 1.75rem);
+  --type-body: 0.9375rem;
+  --type-caption: 0.75rem;
+  --container-width: var(--storefront-content-width);
+  --page-padding: var(--storefront-gutter);
+  --section-spacing: clamp(36px, 4.5vw, 60px);
+  --section-spacing-mobile: 30px;
+  --radius-xs: 5px;
+  --radius-sm: 8px;
+  --radius-md: var(--storefront-control-radius);
+  --radius-lg: var(--storefront-card-radius);
+  --radius-xl: 20px;
+  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-sm: 0 2px 5px rgba(16, 24, 40, 0.06);
+  --shadow-card: var(--storefront-card-shadow);
+  --shadow-hover: var(--storefront-card-shadow-hover);
+  --shadow-primary: 0 10px 24px rgba(7, 85, 233, 0.16);
+
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  background: var(--storefront-page);
+  color: var(--storefront-text);
+  font-family: var(--font-family-sans);
+}
+
+.elz-storefront--auth {
+  background: var(--storefront-page);
+}
+
+.elz-storefront__main {
+  min-width: 0;
+  background: var(--storefront-page);
+}
+
+.elz-storefront .mh-container,
+.elz-storefront .elz-container {
+  width: 100%;
+  max-width: var(--storefront-content-width);
+  margin-inline: auto;
+  padding-inline: var(--storefront-gutter);
+}
+
+.elz-storefront :is(.mh-section, .elz-section) {
+  margin-bottom: var(--section-spacing);
+}
+
+.elz-storefront :is(.mh-section-title, .elz-section-title) {
+  color: var(--text-primary);
+  font-size: var(--type-section-title);
+  letter-spacing: -0.025em;
+}
+
+.elz-storefront :is(.mh-card, .elz-card, .elz-product-card, .elz-category-card) {
+  border-color: var(--storefront-border);
+  border-radius: var(--storefront-card-radius);
+  background-color: var(--storefront-surface);
+  box-shadow: var(--storefront-card-shadow);
+}
+
+.elz-storefront :is(.mh-btn-primary, .elz-btn-primary) {
+  min-height: 44px;
+  border-radius: var(--storefront-control-radius);
+  background-color: var(--storefront-primary);
+  font-weight: 700;
+}
+
+.elz-storefront :is(.mh-input, .elz-input, .elz-select, .elz-textarea) {
+  min-height: 44px;
+  border-color: #d8e0ea;
+  border-radius: var(--storefront-control-radius);
+}
+
+.elz-storefront__announcement {
+  background: var(--storefront-navy) !important;
+}
+
+.elz-storefront__header {
+  border-bottom-color: var(--storefront-border);
+  background-color: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 1px 0 rgba(16, 24, 40, 0.025);
+}
+
+.elz-storefront__footer {
+  background-color: #071d48;
+}
+
+.elz-storefront__bottom-nav {
+  border-top-color: var(--storefront-border);
+  box-shadow: 0 -4px 18px rgba(16, 24, 40, 0.055);
+}
+
+.elz-storefront :is(input, select, textarea):not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="file"],
+    [type="hidden"],
+    [type="submit"],
+    [type="button"],
+    [type="reset"]
+  ) {
+  border-color: #d8e0ea;
+  border-radius: var(--storefront-control-radius);
+  background-color: var(--storefront-surface);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.elz-storefront :is(input, select):not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="file"],
+    [type="hidden"],
+    [type="submit"],
+    [type="button"],
+    [type="reset"]
+  ) {
+  min-height: 44px;
+}
+
+.elz-storefront textarea {
+  min-height: 112px;
+}
+
+.elz-storefront :is(input, select, textarea):focus-visible {
+  border-color: var(--storefront-primary);
+  box-shadow: 0 0 0 3px rgba(7, 85, 233, 0.13);
+  outline: none;
+}
+
+.elz-storefront :is(input, select, textarea)::placeholder {
+  color: var(--storefront-subtle);
+}
+
+.elz-storefront :is(button, a)[class*="rounded-"][class*="text-white"][class*="px-"] {
+  min-height: 44px;
+  border-radius: var(--storefront-control-radius);
+  font-weight: 700;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.elz-storefront button[class*="bg-[#101828]"][class*="text-white"] {
+  border-color: var(--storefront-primary);
+  background-color: var(--storefront-primary);
+}
+
+.elz-storefront button[class*="bg-[#101828]"][class*="text-white"]:hover:not(:disabled) {
+  border-color: var(--storefront-primary-hover);
+  background-color: var(--storefront-primary-hover);
+}
+
+.elz-storefront :is(article, aside, div, form, section)[class*="rounded-"][class*="border"][class*="bg-white"][class*="p-"] {
+  border-color: var(--storefront-border);
+  border-radius: var(--storefront-card-radius);
+  box-shadow: var(--storefront-card-shadow);
+}
+
+.elz-storefront article.group {
+  border-color: var(--storefront-border);
+  border-radius: var(--storefront-card-radius);
+  box-shadow: var(--storefront-card-shadow);
+  transition:
+    border-color var(--transition-normal),
+    box-shadow var(--transition-normal),
+    transform var(--transition-normal);
+}
+
+.elz-storefront article.group:hover {
+  border-color: rgba(7, 85, 233, 0.28);
+  box-shadow: var(--storefront-card-shadow-hover);
+  transform: translateY(-2px);
+}
+
+.elz-storefront :focus-visible {
+  outline-color: var(--storefront-primary);
+  outline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+  .elz-storefront {
+    --storefront-card-radius: 16px;
+    --storefront-gutter: 16px;
+  }
+
+  .elz-storefront__footer {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ==========================================================================
+   09. ADMIN WORKSPACE SYSTEM
    Shared layout, typography, controls and data surfaces for every admin route.
    ========================================================================== */
 
@@ -1067,6 +1306,11 @@ body::-webkit-scrollbar-thumb:hover {
   backdrop-filter: blur(14px);
 }
 
+.elz-admin-header-inner,
+.elz-admin-breadcrumb-inner {
+  padding-inline: var(--admin-page-padding);
+}
+
 .elz-admin-header-actions > * {
   flex-shrink: 0;
 }
@@ -1086,8 +1330,13 @@ body::-webkit-scrollbar-thumb:hover {
   color: #c0cad7;
 }
 
+.elz-admin-breadcrumbs .ant-breadcrumb ol {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
 .elz-admin-page-frame {
-  padding: 26px var(--admin-page-padding) 40px;
+  padding: 24px var(--admin-page-padding) 40px;
 }
 
 .elz-admin-page {
@@ -1147,6 +1396,7 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 .elz-admin-page .ant-card {
+  min-width: 0;
   overflow: hidden;
   border: 1px solid var(--admin-border);
   border-radius: 14px;
@@ -1161,6 +1411,7 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 .elz-admin-page .ant-card-head-title {
+  min-width: 0;
   color: var(--admin-text-primary);
   font-size: 14px;
   font-weight: 700;
@@ -1191,6 +1442,7 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 .elz-admin-page .ant-table-thead > tr > th {
+  padding-block: 12px;
   color: #5b6678;
   font-size: 11px;
   font-weight: 750;
@@ -1199,6 +1451,7 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 .elz-admin-page .ant-table-tbody > tr > td {
+  padding-block: 12px;
   color: #344054;
   font-size: 13px;
   line-height: 1.45;
@@ -1213,6 +1466,10 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 .elz-admin-page .ant-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
   margin: 16px 18px;
 }
 
@@ -1238,6 +1495,10 @@ body::-webkit-scrollbar-thumb:hover {
   border-radius: 9px;
 }
 
+.elz-admin-page :is(.ant-input-number, .ant-picker, .ant-select) {
+  max-width: 100%;
+}
+
 .elz-admin-page .ant-input-affix-wrapper .ant-input {
   min-height: 0;
 }
@@ -1248,6 +1509,7 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 .elz-admin-page .ant-form-item-label > label {
+  min-height: 22px;
   color: #475569;
   font-size: 12px;
   font-weight: 650;
@@ -1302,20 +1564,47 @@ body::-webkit-scrollbar-thumb:hover {
   color: var(--admin-text-secondary);
 }
 
-.elz-admin-root .ant-modal .ant-modal-content {
+.elz-admin-modal .ant-modal-content {
+  overflow: hidden;
+  padding: 0;
   border: 1px solid rgba(228, 234, 242, 0.8);
   border-radius: 16px;
   box-shadow: 0 24px 64px rgba(16, 24, 40, 0.18);
 }
 
-.elz-admin-root .ant-modal .ant-modal-title {
+.elz-admin-modal .ant-modal-header {
+  margin-bottom: 0;
+  padding: 20px 22px 14px;
+  border-bottom: 1px solid #edf1f6;
+}
+
+.elz-admin-modal .ant-modal-title {
   color: var(--admin-text-primary);
   font-size: 16px;
   font-weight: 700;
 }
 
-.elz-admin-root .ant-drawer .ant-drawer-content {
+.elz-admin-modal .ant-modal-body {
+  padding: 18px 22px 22px;
+}
+
+.elz-admin-modal .ant-modal-footer {
+  margin-top: 0;
+  padding: 14px 22px 20px;
+  border-top: 1px solid #edf1f6;
+}
+
+.elz-admin-drawer-root .ant-drawer-content {
   background: #ffffff;
+}
+
+.elz-admin-drawer-root .ant-drawer-header {
+  padding: 18px 20px;
+  border-bottom-color: #edf1f6;
+}
+
+.elz-admin-drawer-root .ant-drawer-body {
+  padding: 20px;
 }
 
 .elz-admin-loading-mark {
@@ -1334,6 +1623,10 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 @media (max-width: 767px) {
+  .elz-admin-header-inner {
+    gap: 8px;
+  }
+
   .elz-admin-page-frame {
     padding: 20px var(--admin-page-padding) 30px;
   }
@@ -1370,13 +1663,34 @@ body::-webkit-scrollbar-thumb:hover {
     margin: 14px 12px;
   }
 
-  .elz-admin-root .ant-modal {
+  .elz-admin-modal .ant-modal {
     max-width: calc(100vw - 24px);
     margin-inline: auto;
   }
 
-  .elz-admin-root .ant-modal .ant-modal-content {
-    padding: 18px;
+  .elz-admin-modal .ant-modal-content {
+    max-height: calc(100dvh - 24px);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .elz-admin-modal .ant-modal-body {
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px 18px 18px;
+  }
+
+  .elz-admin-modal .ant-modal-header {
+    padding: 17px 18px 13px;
+  }
+
+  .elz-admin-modal .ant-modal-footer {
+    padding: 12px 18px 16px;
+  }
+
+  .elz-admin-page .ant-pagination {
+    justify-content: center;
+    margin: 14px 12px;
   }
 }
 

@@ -27,11 +27,7 @@ import axiosInstance from "@/lib/axios";
 export default function RegisterPage() {
   const { dispatch, isLoading } = useAuth();
 
-  const [currentYear, setCurrentYear] = useState("");
-
-  useEffect(() => {
-    setCurrentYear(String(new Date().getFullYear()));
-  }, []);
+  const currentYear = new Date().getFullYear();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -619,7 +615,7 @@ export default function RegisterPage() {
                   </div>
 
                   <p className="mt-2 text-center text-[10px] leading-4 text-slate-400">
-                    By creating an account, you agree to ELENZO's{" "}
+                    By creating an account, you agree to ELENZO&apos;s{" "}
                     <Link
                       href="/terms"
                       className="text-blue-600 hover:underline"

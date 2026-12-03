@@ -1,5 +1,6 @@
 import {
   initiatePayment,
+  retryPayment as retryPaymentService,
   verifyPayment,
   handleRazorpayWebhook,
   refundPayment,
@@ -10,6 +11,7 @@ import {
   getAdminRefundsList,
   sanitizePaymentForCustomer,
 } from "../services/payment.service.js";
+import { toPaise } from "../utils/razorpayGateway.js";
 
 export const createPayment = async (req, res, next) => {
   try {
@@ -24,8 +26,40 @@ export const createPayment = async (req, res, next) => {
       data: {
         paymentId: payment._id,
         razorpayOrderId: payment.razorpayOrderId,
-        amount: payment.amount,
+        amount: toPaise(payment.amount),
         currency: payment.currency,
+        keyId: process.env.RAZORPAY_KEY_ID,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const retryCustomerPayment = async (req, res, next) => {
+  try {
+    const result = await retryPaymentService(
+      req.validatedData.body.orderId,
+      req.user._id,
+    );
+
+    if (result.alreadyPaid) {
+      return res.status(200).json({
+        success: true,
+        message: "This order is already paid",
+        data: { alreadyPaid: true },
+      });
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: "A fresh payment attempt was created",
+      data: {
+        alreadyPaid: false,
+        paymentId: result.payment._id,
+        razorpayOrderId: result.payment.razorpayOrderId,
+        amount: toPaise(result.payment.amount),
+        currency: result.payment.currency,
         keyId: process.env.RAZORPAY_KEY_ID,
       },
     });

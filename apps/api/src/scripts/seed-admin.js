@@ -1,6 +1,7 @@
 import "dotenv/config";
 import mongoose from "mongoose";
 import User from "../models/user.model.js";
+import { logSafeError } from "../utils/safe-log.js";
 
 const createAdmin = async () => {
   try {
@@ -10,8 +11,14 @@ const createAdmin = async () => {
 
     await mongoose.connect(process.env.MONGODB_URI);
 
-    const email = "anas9895559625@gmail.com";
-    const password = "Admin@12345";
+    const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const password = process.env.ADMIN_PASSWORD;
+
+    if (!email || !password || password.length < 12) {
+      throw new Error(
+        "Set ADMIN_EMAIL and an ADMIN_PASSWORD of at least 12 characters before seeding",
+      );
+    }
 
     const existingAdmin = await User.findOne({ email });
 
@@ -29,10 +36,10 @@ const createAdmin = async () => {
       console.log("Admin password reset successfully");
     } else {
       await User.create({
-        name: "ELEZIO Admin",
+        name: process.env.ADMIN_NAME?.trim() || "ELENZO Admin",
         email,
         password,
-        phone: "9876543211",
+        phone: process.env.ADMIN_PHONE?.trim() || undefined,
         role: "admin",
         isActive: true,
         isEmailVerified: true,
@@ -41,10 +48,8 @@ const createAdmin = async () => {
       console.log("Admin created successfully");
     }
 
-    console.log("Email:", email);
-    console.log("Password:", password);
   } catch (error) {
-    console.error("Admin seed failed:", error.message);
+    logSafeError("Admin seed failed", error);
     process.exitCode = 1;
   } finally {
     if (mongoose.connection.readyState !== 0) {

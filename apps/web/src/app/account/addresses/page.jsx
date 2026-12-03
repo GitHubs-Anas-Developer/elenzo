@@ -78,7 +78,7 @@ function AddressPageContent() {
   }, []);
 
   useEffect(() => {
-    fetchAddresses();
+    queueMicrotask(() => void fetchAddresses());
   }, [fetchAddresses]);
 
   const resetForm = () => {

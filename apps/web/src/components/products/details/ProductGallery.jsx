@@ -1,6 +1,7 @@
 "use client";
+import DynamicImage from "@/components/common/DynamicImage";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import {
   Package,
   Maximize2,
@@ -27,12 +28,16 @@ export default function ProductGallery({
   const [isZoomed, setIsZoomed] = useState(false);
   const touchStartX = useRef(null);
 
-  const images = Array.from(
-    new Set(
-      (Array.isArray(productImages) ? productImages : []).filter(
-        (image) => typeof image === "string" && image.trim() !== ""
-      )
-    )
+  const images = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          (Array.isArray(productImages) ? productImages : []).filter(
+            (image) => typeof image === "string" && image.trim() !== ""
+          )
+        )
+      ),
+    [productImages]
   );
 
   const safeSelectedImage = images.includes(selectedImage)
@@ -59,20 +64,20 @@ export default function ProductGallery({
   }, [images, selectedImage, setSelectedImage]);
 
   useEffect(() => {
-    setIsZoomed(false);
+    queueMicrotask(() => setIsZoomed(false));
   }, [safeSelectedImage]);
 
-  const showNext = () => {
+  const showNext = useCallback(() => {
     if (totalImages <= 1) return;
     const nextIndex = (currentIndex + 1) % totalImages;
     setSelectedImage?.(images[nextIndex]);
-  };
+  }, [currentIndex, images, setSelectedImage, totalImages]);
 
-  const showPrevious = () => {
+  const showPrevious = useCallback(() => {
     if (totalImages <= 1) return;
     const previousIndex = (currentIndex - 1 + totalImages) % totalImages;
     setSelectedImage?.(images[previousIndex]);
-  };
+  }, [currentIndex, images, setSelectedImage, totalImages]);
 
   const handleTouchStart = (event) => {
     touchStartX.current = event.touches[0].clientX;
@@ -116,7 +121,7 @@ export default function ProductGallery({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isFullscreen, currentIndex, totalImages]);
+  }, [isFullscreen, currentIndex, showNext, showPrevious, totalImages]);
 
   if (!totalImages) {
     return (
@@ -146,7 +151,7 @@ export default function ProductGallery({
               isZoomed ? "cursor-zoom-out" : "cursor-zoom-in"
             }`}
           >
-            <img
+            <DynamicImage
               src={safeSelectedImage}
               alt={`${productName} view ${currentIndex + 1}`}
               draggable="false"
@@ -260,7 +265,7 @@ export default function ProductGallery({
                       : "border-[#E2E8F0] hover:border-[#0755E9]/45"
                   }`}
                 >
-                  <img
+                  <DynamicImage
                     src={image}
                     alt={`${productName} thumbnail ${index + 1}`}
                     loading="lazy"
@@ -306,7 +311,7 @@ export default function ProductGallery({
             className="flex h-full w-full items-center justify-center overflow-hidden"
             onClick={(event) => event.stopPropagation()}
           >
-            <img
+            <DynamicImage
               src={safeSelectedImage}
               alt={`${productName} fullscreen view ${currentIndex + 1}`}
               draggable="false"

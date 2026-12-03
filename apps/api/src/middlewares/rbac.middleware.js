@@ -1,4 +1,6 @@
 
+import { logSafeError } from "../utils/safe-log.js";
+
 export const authorizeRoles = (...allowedRoles) => {
   return (req, res, next) => {
     try {
@@ -21,7 +23,7 @@ export const authorizeRoles = (...allowedRoles) => {
       // 3. Allow access
       next();
     } catch (error) {
-      console.error("RBAC Error:", error);
+      logSafeError("Authorization middleware failed", error);
 
       return res.status(500).json({
         success: false,

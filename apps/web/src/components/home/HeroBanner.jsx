@@ -1,4 +1,5 @@
 "use client";
+import DynamicImage from "@/components/common/DynamicImage";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
@@ -118,7 +119,7 @@ function FeaturedSpotlightCard({ product }) {
           className="group mt-4 flex aspect-[5/4] w-full items-center justify-center overflow-hidden rounded-[22px] border border-[#e6edf8] bg-white p-3 shadow-[0_8px_30px_rgba(16,24,40,0.04)] transition-colors duration-200 hover:border-[#0755E9]/30"
         >
           {imageUrl ? (
-            <img
+            <DynamicImage
               src={imageUrl}
               alt={product.name}
               loading="lazy"

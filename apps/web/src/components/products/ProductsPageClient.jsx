@@ -152,6 +152,7 @@ function ProductsListingContent({ categoryId = "" }) {
 
   const requestIdRef = useRef(0);
   const categoryRequestStartedRef = useRef(false);
+  const productResultsRef = useRef(null);
 
   // ========================================
   // LOAD CATEGORIES FROM THE SHARED REDUX CACHE
@@ -558,9 +559,10 @@ function ProductsListingContent({ categoryId = "" }) {
   const handlePageChange = (nextPage) => {
     setPage(nextPage);
     syncBrowserUrl({ page: nextPage });
-    if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
+    productResultsRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
   };
 
   // ========================================
@@ -897,6 +899,14 @@ function ProductsListingContent({ categoryId = "" }) {
               {/* Sidebar + Catalog Layout */}
               <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[272px_minmax(0,1fr)] xl:gap-6">
                 <ProductFilters
+                  key={[
+                    category,
+                    brand,
+                    minPrice,
+                    maxPrice,
+                    minRating,
+                    inStock,
+                  ].join("|")}
                   categories={rootCategories}
                   brands={brands}
                   category={category}
@@ -911,7 +921,11 @@ function ProductsListingContent({ categoryId = "" }) {
                   onClose={() => setShowFilters(false)}
                 />
 
-                <section className="min-w-0" aria-label="Product results">
+                <section
+                  ref={productResultsRef}
+                  className="min-w-0 scroll-mt-28"
+                  aria-label="Product results"
+                >
                   <ProductToolbar
                     total={pagination.total}
                     shownCount={products.length}

@@ -1,6 +1,8 @@
 import transporter from "../config/mailer.js";
 import passwordResetTemplate from "../templates/emails/password-reset.template.js";
 import emailVerificationTemplate from "../templates/emails/email-verification.template.js";
+import { logSafeError } from "../utils/safe-log.js";
+import { BRAND_SUPPORT_EMAIL } from "../config/brand.js";
 
 export const sendEmail = async ({ to, subject, html, text }) => {
   if (!to || !subject || !html) {
@@ -13,30 +15,21 @@ export const sendEmail = async ({ to, subject, html, text }) => {
         name: process.env.EMAIL_FROM_NAME,
         address: process.env.EMAIL_FROM_ADDRESS,
       },
+      replyTo: BRAND_SUPPORT_EMAIL,
       to,
       subject,
       html,
       text: text || "",
     });
 
-    console.log("EMAIL SENT:", {
-      to,
-      subject,
-      messageId: info.messageId,
-      accepted: info.accepted,
-      rejected: info.rejected,
-    });
+    console.log("Email delivered", { messageId: info.messageId });
 
     return {
       success: true,
       messageId: info.messageId,
     };
   } catch (error) {
-    console.error("EMAIL FAILED:", {
-      to,
-      subject,
-      error: error.message,
-    });
+    logSafeError("Email delivery failed", error);
 
     throw error;
   }

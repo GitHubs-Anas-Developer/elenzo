@@ -1,6 +1,7 @@
 
 "use client";
 
+import DynamicImage from "@/components/common/DynamicImage";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -240,9 +241,11 @@ function OrderSuccessContent() {
     };
 
     if (!orderId || typeof orderId !== "string") {
-      setOrder(null);
-      setError("Order ID is missing from the URL.");
-      setLoading(false);
+      queueMicrotask(() => {
+        setOrder(null);
+        setError("Order ID is missing from the URL.");
+        setLoading(false);
+      });
     } else {
       fetchOrder();
     }
@@ -467,7 +470,7 @@ function OrderSuccessContent() {
 
                   <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
                     {getThumbnailUrl(item.thumbnail) ? (
-                      <img
+                      <DynamicImage
                         src={getThumbnailUrl(item.thumbnail)}
                         alt={item.productName || "Product"}
                         className="h-full w-full object-contain p-2"

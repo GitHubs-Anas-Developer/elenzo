@@ -1,4 +1,5 @@
 "use client";
+import DynamicImage from "@/components/common/DynamicImage";
 
 import { useMemo } from "react";
 import Link from "next/link";
@@ -100,7 +101,7 @@ export default function CategorySection() {
             >
               <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-[19px] bg-[linear-gradient(145deg,#f6f9fd,#edf4ff)] p-4 transition-colors sm:p-5">
                 {category.image?.url ? (
-                  <img
+                  <DynamicImage
                     src={category.image.url}
                     alt={category.name || "Category"}
                     loading="lazy"

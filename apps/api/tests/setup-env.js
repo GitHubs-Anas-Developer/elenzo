@@ -1,6 +1,7 @@
 process.env.RAZORPAY_KEY_ID ||= "rzp_test_mock_key";
 process.env.RAZORPAY_KEY_SECRET ||= "rzp_test_mock_secret";
 process.env.RAZORPAY_WEBHOOK_SECRET ||= "rzp_test_webhook_secret";
+process.env.RAZORPAY_MODE ||= "test";
 process.env.EMAIL_HOST ||= "localhost";
 process.env.EMAIL_PORT ||= "587";
 process.env.EMAIL_USER ||= "test@example.com";

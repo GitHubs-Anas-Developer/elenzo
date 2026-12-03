@@ -1,4 +1,5 @@
 "use client";
+import DynamicImage from "@/components/common/DynamicImage";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -143,7 +144,7 @@ function AccountOverviewContent() {
   }, [dispatch]);
 
   useEffect(() => {
-    loadDashboardData();
+    queueMicrotask(() => void loadDashboardData());
   }, [loadDashboardData]);
 
   const recentOrders = useMemo(() => orders.slice(0, 3), [orders]);
@@ -359,7 +360,7 @@ function AccountOverviewContent() {
                         <div className="flex min-w-0 items-center gap-3.5">
                           <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2E8F0] bg-white p-1.5">
                             {thumb ? (
-                              <img
+                              <DynamicImage
                                 src={thumb}
                                 alt={itemName}
                                 className="h-full w-full object-contain"

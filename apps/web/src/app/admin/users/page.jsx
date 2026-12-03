@@ -247,6 +247,7 @@ export default function AdminUsersPage() {
       </Card>
 
       <Modal
+        rootClassName="elz-admin-modal"
         open={Boolean(confirmTarget)}
         title={
           confirmTarget?.isActive

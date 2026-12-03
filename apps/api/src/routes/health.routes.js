@@ -1,11 +1,15 @@
 import { Router } from "express";
+import mongoose from "mongoose";
 
 const router = Router();
 
 router.get("/", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "ELEZIO API is running",
+  const databaseReady = mongoose.connection.readyState === 1;
+
+  res.status(databaseReady ? 200 : 503).json({
+    success: databaseReady,
+    status: databaseReady ? "ready" : "not_ready",
+    checks: { database: databaseReady ? "connected" : "disconnected" },
     timestamp: new Date().toISOString(),
   });
 });

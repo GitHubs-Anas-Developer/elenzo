@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import { Spin } from "antd";
+import Image from "next/image";
 import { BRAND_ASSETS, BRAND_NAME } from "@/config/brand";
 
 export default function AdminGuard({ children }) {
@@ -29,9 +30,11 @@ export default function AdminGuard({ children }) {
   if (!isInitialized || !isAuthenticated || user?.role !== "admin") {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F8FAFC] p-6">
-        <img
+        <Image
           src={BRAND_ASSETS.icon}
           alt={BRAND_NAME}
+          width={48}
+          height={48}
           className="h-12 w-12 object-contain"
         />
         <Spin size="medium" />

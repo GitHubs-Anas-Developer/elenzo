@@ -466,6 +466,7 @@ export default function AdminOrdersPage() {
 
       {/* Quick Order Details Drawer */}
       <Drawer
+        rootClassName="elz-admin-drawer-root"
         title={
           quickOrder
             ? `Order #${quickOrder.orderNumber}`

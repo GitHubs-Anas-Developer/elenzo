@@ -6,6 +6,7 @@ import { useSelector } from "react-redux";
 
 import recentlyViewedService from "@/services/recentlyViewed.service";
 import ProductSection from "../home/ProductSection";
+import useClientMounted from "@/hooks/useClientMounted";
 
 export default function RecentlyViewed({
   title = "Recently Viewed Products",
@@ -17,21 +18,18 @@ export default function RecentlyViewed({
     (state) => state.auth?.isAuthenticated ?? false
   );
 
-  const [mounted, setMounted] = useState(false);
+  const mounted = useClientMounted();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Prevent hydration mismatch
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   useEffect(() => {
     if (!mounted || !isAuthenticated) {
-      setProducts([]);
-      setLoading(false);
-      setError("");
+      queueMicrotask(() => {
+        setProducts([]);
+        setLoading(false);
+        setError("");
+      });
       return;
     }
 

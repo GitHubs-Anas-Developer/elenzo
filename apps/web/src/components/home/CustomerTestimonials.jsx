@@ -7,7 +7,10 @@ import { ArrowUpRight, Quote, Star } from "lucide-react";
 import reviewService from "@/services/reviewService";
 
 export default function CustomerTestimonials({ products = [] }) {
-  const [reviews, setReviews] = useState([]);
+  const [loadedReviewSet, setLoadedReviewSet] = useState({
+    productKey: "",
+    reviews: [],
+  });
   const reviewProducts = useMemo(
     () =>
       products
@@ -21,12 +24,13 @@ export default function CustomerTestimonials({ products = [] }) {
     [products],
   );
   const productKey = reviewProducts.map((product) => product._id).join("|");
+  const reviews =
+    loadedReviewSet.productKey === productKey ? loadedReviewSet.reviews : [];
 
   useEffect(() => {
     let isCurrent = true;
 
     if (!reviewProducts.length) {
-      setReviews([]);
       return () => {
         isCurrent = false;
       };
@@ -63,13 +67,16 @@ export default function CustomerTestimonials({ products = [] }) {
       realReviews.sort(
         (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0),
       );
-      setReviews(realReviews.slice(0, 3));
+      setLoadedReviewSet({
+        productKey,
+        reviews: realReviews.slice(0, 3),
+      });
     });
 
     return () => {
       isCurrent = false;
     };
-  }, [productKey]);
+  }, [productKey, reviewProducts]);
 
   if (reviews.length === 0) return null;
 

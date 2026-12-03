@@ -327,6 +327,7 @@ export default function AdminInventoryPage() {
       </Card>
 
       <Modal
+        rootClassName="elz-admin-modal"
         open={Boolean(adjustTarget)}
         title={`Adjust Stock · ${adjustTarget?.sku || ""}`}
         onCancel={() => !savingAdjust && setAdjustTarget(null)}

@@ -6,10 +6,17 @@ import {
   updateProductVideoService,
   deleteProductVideoService,
 } from "../services/product-video.service.js";
+import { hasSupportedVideoSignature } from "../utils/file-signatures.js";
 
 // Upload product video
 export const uploadProductVideo = async (req, res, next) => {
   try {
+    if (!hasSupportedVideoSignature(req.file)) {
+      const error = new Error("Video content does not match a supported file format");
+      error.statusCode = 400;
+      throw error;
+    }
+
     const video = await createProductVideoService(
       req.validatedData.body,
       req.file,

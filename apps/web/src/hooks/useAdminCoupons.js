@@ -74,7 +74,7 @@ export default function useAdminCoupons() {
   ]);
 
   useEffect(() => {
-    fetchCoupons();
+    queueMicrotask(() => void fetchCoupons());
   }, [fetchCoupons]);
 
   // Update filters and reset pagination

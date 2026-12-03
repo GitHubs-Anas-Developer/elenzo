@@ -134,9 +134,11 @@ function ProfilePageContent() {
 
   useEffect(() => {
     if (user) {
-      setProfileForm({
-        name: user.name || "",
-        phone: user.phone || "",
+      queueMicrotask(() => {
+        setProfileForm({
+          name: user.name || "",
+          phone: user.phone || "",
+        });
       });
     }
   }, [user]);

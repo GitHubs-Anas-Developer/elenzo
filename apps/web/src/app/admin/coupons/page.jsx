@@ -466,6 +466,7 @@ export default function AdminCouponsPage() {
 
       {/* Delete Modal */}
       <Modal
+        rootClassName="elz-admin-modal"
         open={Boolean(couponToDelete)}
         title="Delete Coupon"
         onCancel={() => !deletingCouponId && setCouponToDelete(null)}

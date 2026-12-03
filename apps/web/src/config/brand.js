@@ -11,7 +11,7 @@ export const BRAND_BACKGROUND = "#FFFFFF";
 export const BRAND_TEXT_PRIMARY = "#101828";
 export const BRAND_TEXT_SECONDARY = "#64748B";
 
-export const BRAND_SUPPORT_EMAIL = "support@elenzo.com";
+export const BRAND_SUPPORT_EMAIL = "elenzo.support@gmail.com";
 export const BRAND_ADMIN_EMAIL = "admin@elenzo.com";
 export const BRAND_SEARCH_EVENT = "elenzo-search";
 

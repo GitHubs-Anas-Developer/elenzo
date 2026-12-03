@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "sonner";
@@ -59,7 +59,7 @@ function NotificationsPageContent() {
   const [message, setMessage] = useState("");
   const [localError, setLocalError] = useState("");
 
-  const loadNotifications = (nextPage = page, nextFilter = filter) => {
+  const loadNotifications = useCallback((nextPage, nextFilter) => {
     const params = {
       page: nextPage,
       limit: 10,
@@ -70,11 +70,11 @@ function NotificationsPageContent() {
     }
 
     dispatch(fetchNotifications(params));
-  };
+  }, [dispatch]);
 
   useEffect(() => {
-    loadNotifications(1, "all");
-  }, []);
+    queueMicrotask(() => loadNotifications(1, "all"));
+  }, [loadNotifications]);
 
   const handleFilterChange = (value) => {
     setFilter(value);
@@ -86,7 +86,7 @@ function NotificationsPageContent() {
 
   const handlePageChange = (nextPage) => {
     setPage(nextPage);
-    loadNotifications(nextPage);
+    loadNotifications(nextPage, filter);
   };
 
   const handleMarkAsRead = async (notificationId) => {

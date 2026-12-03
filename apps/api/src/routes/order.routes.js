@@ -16,6 +16,9 @@ import {
   fetchAdminOrderById,
   fetchUserOrderTracking,
   changeShipmentTracking,
+  checkShippingServiceability,
+  bookShiprocketShipment,
+  syncShiprocketTracking,
 } from "../controllers/order.controller.js";
 
 // ==========================================
@@ -39,6 +42,8 @@ import {
   updatePaymentStatusSchema,
   orderQuerySchema,
   updateShipmentTrackingSchema,
+  shiprocketPackageSchema,
+  createShiprocketShipmentSchema,
 } from "../validators/order.validator.js";
 
 // ==========================================
@@ -58,6 +63,29 @@ router.use(authenticate);
 // ==========================================
 
 // Update Shipment Tracking (Manual Admin Update)
+router.post(
+  "/admin/:orderId/shipping/serviceability",
+  authorize("admin"),
+  validate(orderIdSchema, "params"),
+  validate(shiprocketPackageSchema, "body"),
+  checkShippingServiceability,
+);
+
+router.post(
+  "/admin/:orderId/shipping/shiprocket",
+  authorize("admin"),
+  validate(orderIdSchema, "params"),
+  validate(createShiprocketShipmentSchema, "body"),
+  bookShiprocketShipment,
+);
+
+router.post(
+  "/admin/:orderId/shipping/sync",
+  authorize("admin"),
+  validate(orderIdSchema, "params"),
+  syncShiprocketTracking,
+);
+
 router.patch(
   "/admin/:orderId/shipment",
   authorize("admin"),

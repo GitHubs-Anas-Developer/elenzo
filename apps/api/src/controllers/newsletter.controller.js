@@ -5,6 +5,7 @@ import {
 } from "../services/newsletter.service.js";
 
 import { validateNewsletterEmail } from "../validators/newsletter.validator.js";
+import { logSafeError } from "../utils/safe-log.js";
 
 export const subscribeNewsletter = async (req, res) => {
   try {
@@ -30,7 +31,7 @@ export const subscribeNewsletter = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Newsletter subscription error:", error);
+    logSafeError("Newsletter subscription failed", error);
 
     return res.status(500).json({
       success: false,
@@ -53,7 +54,7 @@ export const getAllNewsletterSubscribers = async (req, res) => {
       data: result,
     });
   } catch (error) {
-    console.error("Get newsletter subscribers error:", error);
+    logSafeError("Newsletter subscriber lookup failed", error);
 
     return res.status(500).json({
       success: false,
@@ -72,7 +73,7 @@ export const getNewsletterStatistics = async (req, res) => {
       data: stats,
     });
   } catch (error) {
-    console.error("Newsletter statistics error:", error);
+    logSafeError("Newsletter statistics lookup failed", error);
 
     return res.status(500).json({
       success: false,

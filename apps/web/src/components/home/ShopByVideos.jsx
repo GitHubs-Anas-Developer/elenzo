@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import useClientMounted from "@/hooks/useClientMounted";
 
 import Link from "next/link";
 import { useDispatch, useSelector } from "react-redux";
@@ -492,7 +493,7 @@ export default function ShopByVideos() {
     error = null,
   } = useSelector((state) => state.productVideos || {});
 
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useClientMounted();
   const [swiper, setSwiper] = useState(null);
 
   const [navigation, setNavigation] = useState({
@@ -503,11 +504,6 @@ export default function ShopByVideos() {
   const [activeVideo, setActiveVideo] = useState(null);
 
   const closeButtonRef = useRef(null);
-
-  // Browser mount
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   // Fetch active videos
   useEffect(() => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -21,6 +21,13 @@ import couponService from "@/services/couponService";
 import orderService from "@/services/orderService";
 import paymentService from "@/services/paymentService";
 import productService from "@/services/productService";
+import { loadRazorpayScript } from "@/lib/razorpayCheckout.mjs";
+import {
+  getSessionStorage,
+  readPendingCheckoutOrderId,
+  subscribeToPendingCheckoutOrderId,
+  writePendingCheckoutOrderId,
+} from "@/lib/pendingCheckoutPayment.mjs";
 
 import { useAuth } from "@/hooks/useAuth";
 import { fetchCart } from "@/store/thunks/cartThunks";
@@ -32,8 +39,6 @@ import DeliveryAddress from "./DeliveryAddress";
 import PaymentMethod from "./PaymentMethod";
 import OrderSummary from "./OrderSummary";
 import CheckoutSkeleton from "../loading/skeletons/CheckoutSkeleton";
-
-const RAZORPAY_SCRIPT_URL = "https://checkout.razorpay.com/v1/checkout.js";
 
 const initialAddressForm = {
   fullName: "",
@@ -79,47 +84,12 @@ export const getCartItemDetails = (item) => {
   };
 };
 
-const loadRazorpayScript = () =>
-  new Promise((resolve) => {
-    if (typeof window === "undefined") {
-      resolve(false);
-      return;
-    }
-
-    if (window.Razorpay) {
-      resolve(true);
-      return;
-    }
-
-    const existingScript = document.querySelector(
-      `script[src="${RAZORPAY_SCRIPT_URL}"]`
-    );
-
-    if (existingScript) {
-      existingScript.addEventListener(
-        "load",
-        () => resolve(Boolean(window.Razorpay)),
-        { once: true }
-      );
-      existingScript.addEventListener("error", () => resolve(false), {
-        once: true,
-      });
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.src = RAZORPAY_SCRIPT_URL;
-    script.async = true;
-    script.onload = () => resolve(Boolean(window.Razorpay));
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-
 export default function CheckoutContent() {
   const dispatch = useDispatch();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuth();
+  const userId = user?._id || user?.id || null;
 
   const isDirectCheckout = searchParams.get("mode") === "direct";
   const directProductId = searchParams.get("productId") || "";
@@ -168,9 +138,26 @@ export default function CheckoutContent() {
 
   // Order & Razorpay States
   const [isProcessing, setIsProcessing] = useState(false);
-  const [pendingOnlineOrderId, setPendingOnlineOrderId] = useState(null);
   const [pendingVerificationData, setPendingVerificationData] = useState(null);
   const [checkoutError, setCheckoutError] = useState("");
+  const subscribeToPendingOrder = useCallback(
+    (listener) => subscribeToPendingCheckoutOrderId(userId, listener),
+    [userId],
+  );
+  const getPendingOrderSnapshot = useCallback(
+    () => readPendingCheckoutOrderId(getSessionStorage(), userId),
+    [userId],
+  );
+  const pendingOnlineOrderId = useSyncExternalStore(
+    subscribeToPendingOrder,
+    getPendingOrderSnapshot,
+    () => null,
+  );
+  const setPendingOnlineOrderId = useCallback(
+    (orderId) =>
+      writePendingCheckoutOrderId(getSessionStorage(), userId, orderId),
+    [userId],
+  );
 
   useEffect(() => {
     if (!isDirectCheckout) {
@@ -180,9 +167,11 @@ export default function CheckoutContent() {
 
   useEffect(() => {
     if (!isDirectCheckout) {
-      setDirectProduct(null);
-      setDirectError("");
-      setDirectLoading(false);
+      queueMicrotask(() => {
+        setDirectProduct(null);
+        setDirectError("");
+        setDirectLoading(false);
+      });
       return;
     }
 
@@ -297,7 +286,7 @@ export default function CheckoutContent() {
   }, []);
 
   useEffect(() => {
-    fetchAddresses();
+    queueMicrotask(() => void fetchAddresses());
   }, [fetchAddresses]);
 
   const checkoutItems = isDirectCheckout
@@ -607,6 +596,29 @@ export default function CheckoutContent() {
     try {
       setIsProcessing(true);
       setCheckoutError("");
+
+      const orderResponse = await orderService.getOrderById(pendingOnlineOrderId);
+      const existingOrder = orderResponse?.data;
+      if (!existingOrder?._id) {
+        throw new Error("Unable to confirm the pending order status.");
+      }
+
+      if (existingOrder.paymentStatus === "Paid") {
+        setPendingOnlineOrderId(null);
+        router.replace(`/order-success/${pendingOnlineOrderId}`);
+        return;
+      }
+
+      if (
+        existingOrder.orderStatus === "Cancelled" ||
+        existingOrder.paymentStatus === "Refunded"
+      ) {
+        setPendingOnlineOrderId(null);
+        setCheckoutError(
+          "This order can no longer accept payment. Please check My Orders.",
+        );
+        return;
+      }
 
       const response = await paymentService.initiatePayment(
         pendingOnlineOrderId

@@ -1,4 +1,5 @@
 "use client";
+import DynamicImage from "@/components/common/DynamicImage";
 
 import Link from "next/link";
 import { ShoppingBag, Trash2, LoaderCircle, AlertTriangle } from "lucide-react";
@@ -59,7 +60,7 @@ export default function CartItemCard({
           className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2 sm:h-28 sm:w-28"
         >
           {image ? (
-            <img
+            <DynamicImage
               src={image}
               alt={productName}
               className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"

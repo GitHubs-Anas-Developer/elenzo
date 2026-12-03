@@ -1,6 +1,7 @@
 import { Readable } from "stream";
 
 import ProductVideo from "../models/product-video.model.js";
+import { logSafeError } from "../utils/safe-log.js";
 import Product from "../models/product.model.js";
 import cloudinary from "../config/cloudinary.js";
 
@@ -70,7 +71,7 @@ export const createProductVideoService = async (data, file, adminId) => {
     if (uploadedVideo?.public_id) {
       await deleteFromCloudinary(uploadedVideo.public_id).catch(
         (cleanupError) => {
-          console.error("Cloudinary cleanup failed:", cleanupError);
+          logSafeError("Video upload cleanup failed", cleanupError);
         },
       );
     }

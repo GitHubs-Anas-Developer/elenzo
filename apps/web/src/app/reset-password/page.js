@@ -24,7 +24,7 @@ function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
 
-  const [currentYear, setCurrentYear] = useState("");
+  const currentYear = new Date().getFullYear();
 
   const [formData, setFormData] = useState({
     password: "",
@@ -39,10 +39,6 @@ function ResetPasswordForm() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
-
-  useEffect(() => {
-    setCurrentYear(String(new Date().getFullYear()));
-  }, []);
 
   const getPasswordStrength = (password) => {
     let score = 0;

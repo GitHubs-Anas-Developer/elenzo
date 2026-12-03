@@ -77,7 +77,7 @@ export default function useProductReviews(productId, filters = {}) {
   );
 
   useEffect(() => {
-    fetchReviews(page);
+    queueMicrotask(() => void fetchReviews(page));
   }, [fetchReviews, page]);
 
   const refreshReviews = useCallback(

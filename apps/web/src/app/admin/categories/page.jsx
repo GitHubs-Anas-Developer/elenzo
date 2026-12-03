@@ -1,4 +1,5 @@
 "use client";
+import DynamicImage from "@/components/common/DynamicImage";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -99,7 +100,7 @@ export default function AdminCategoriesPage() {
       render: (_, record) => (
         <div className="flex items-center gap-3">
           {record.image?.url ? (
-            <img
+            <DynamicImage
               src={record.image.url}
               alt={record.name}
               className="h-10 w-10 rounded-lg border border-[#E2E8F0] object-cover"
@@ -225,6 +226,7 @@ export default function AdminCategoriesPage() {
       </Card>
 
       <Modal
+        rootClassName="elz-admin-modal"
         open={Boolean(deleteTarget)}
         title="Delete Category?"
         onCancel={() => !deleting && setDeleteTarget(null)}

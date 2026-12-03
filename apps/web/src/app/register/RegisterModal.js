@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Image from "next/image";
 import { motion } from "motion/react";
 
 import {
@@ -19,6 +20,7 @@ import {
 import { BRAND_ASSETS, BRAND_NAME, BRAND_TAGLINE } from "@/config/brand";
 
 import { useAuth } from "@/hooks/useAuth";
+import useClientMounted from "@/hooks/useClientMounted";
 import { registerUser } from "@/store/thunks/authThunks";
 import axiosInstance from "@/lib/axios";
 
@@ -28,7 +30,7 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }) {
   const modalRef = useRef(null);
   const previousFocusRef = useRef(null);
 
-  const [mounted, setMounted] = useState(false);
+  const mounted = useClientMounted();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -47,11 +49,6 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }) {
 
   const [resendingEmail, setResendingEmail] = useState(false);
   const [resendMessage, setResendMessage] = useState("");
-
-  // CLIENT MOUNT
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // MODAL OPEN / CLOSE
   useEffect(() => {
@@ -232,9 +229,11 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }) {
         <div className="px-4 py-5 sm:px-6 sm:py-6">
           {/* BRAND */}
           <div className="mb-4 flex items-center justify-center">
-            <img
+            <Image
               src={BRAND_ASSETS.logo}
               alt={`${BRAND_NAME} - ${BRAND_TAGLINE}`}
+              width={180}
+              height={40}
               className="h-9 w-auto object-contain"
             />
           </div>

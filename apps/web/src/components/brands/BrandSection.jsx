@@ -1,23 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSelector } from "react-redux";
 import Marquee from "react-fast-marquee";
 import { ChevronRight } from "lucide-react";
+import useClientMounted from "@/hooks/useClientMounted";
 
 const BrandSection = () => {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useClientMounted();
 
   const brandState = useSelector((state) => state.brands);
 
   const brands = brandState?.brands || [];
   const loading = brandState?.loading || false;
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const activeBrands = brands.filter((brand) => brand.isActive);
 

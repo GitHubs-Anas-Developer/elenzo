@@ -242,6 +242,7 @@ export default function AdminSubcategoriesPage() {
       </Card>
 
       <Modal
+        rootClassName="elz-admin-modal"
         open={Boolean(deleteTarget)}
         title="Delete Subcategory?"
         onCancel={() => !deleting && setDeleteTarget(null)}

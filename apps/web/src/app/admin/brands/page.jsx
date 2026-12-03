@@ -1,4 +1,5 @@
 "use client";
+import DynamicImage from "@/components/common/DynamicImage";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -89,7 +90,7 @@ export default function AdminBrandsPage() {
       render: (_, r) => (
         <div className="flex items-center gap-3">
           {r.logo?.url ? (
-            <img
+            <DynamicImage
               src={r.logo.url}
               alt={r.name}
               className="h-10 w-10 rounded-lg border border-[#E2E8F0] object-contain p-1"
@@ -208,6 +209,7 @@ export default function AdminBrandsPage() {
       </Card>
 
       <Modal
+        rootClassName="elz-admin-modal"
         open={Boolean(deleteTarget)}
         title="Delete Brand?"
         onCancel={() => !deleting && setDeleteTarget(null)}

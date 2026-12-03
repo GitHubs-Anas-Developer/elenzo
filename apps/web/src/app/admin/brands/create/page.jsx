@@ -1,6 +1,7 @@
 
 "use client";
 
+import DynamicImage from "@/components/common/DynamicImage";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -168,7 +169,7 @@ export default function CreateBrandPage() {
 
           {preview ? (
             <div className="relative flex h-40 w-40 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <img
+              <DynamicImage
                 src={preview}
                 alt="Brand logo preview"
                 className="h-full w-full object-contain"

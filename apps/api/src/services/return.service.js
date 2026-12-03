@@ -6,14 +6,15 @@ import Return from "../models/return.model.js";
 import Product from "../models/product.model.js";
 import User from "../models/user.model.js";
 import { createError } from "../utils/createError.js";
+import { logSafeError } from "../utils/safe-log.js";
 import { updateVariantStock } from "./inventory.service.js";
 import Payment from "../models/payment.model.js";
 import PaymentRefund from "../models/payment-refund.model.js";
-import razorpay from "../config/razorpay.js";
 import { createNotification } from "./notification.service.js";
 import { uploadImage, deleteImage } from "./cloudinary.service.js";
 import {
   createRazorpayRefund,
+  fetchRazorpayPayment,
   fetchRazorpayRefund,
   toPaise,
 } from "../utils/razorpayGateway.js";
@@ -113,7 +114,7 @@ export const sendReturnUpdate = async (
       });
     }
   } catch (error) {
-    console.error(`Return update delivery failed (${returnRequest.returnNumber}):`, error.message);
+    logSafeError("Return update delivery failed", error);
   }
 };
 
@@ -1182,13 +1183,11 @@ export const processReturnRefund = async (returnId, adminId, data = {}) => {
       );
     }
 
-    const razorpayPayment = await razorpay.payments.fetch(
-      payment.razorpayPaymentId,
-    );
+    const razorpayPayment = await fetchRazorpayPayment(payment.razorpayPaymentId);
 
     if (
       razorpayPayment.status !== "captured" ||
-      razorpayPayment.amount !== Math.round(payment.amount * 100) ||
+      razorpayPayment.amount !== toPaise(payment.amount) ||
       razorpayPayment.currency?.toUpperCase() !==
         payment.currency?.toUpperCase()
     ) {
@@ -1235,7 +1234,7 @@ export const processReturnRefund = async (returnId, adminId, data = {}) => {
     try {
       providerRefund = await fetchRazorpayRefund(previousAttempt.providerRefundId);
     } catch (error) {
-      console.error("Previous Razorpay refund verification failed:", error);
+      logSafeError("Previous Razorpay refund verification failed", error);
 
       throw createError(
         "Unable to verify previous Razorpay refund status. Retry is blocked.",
@@ -1247,7 +1246,7 @@ export const processReturnRefund = async (returnId, adminId, data = {}) => {
     if (
       providerRefund.id !== previousAttempt.providerRefundId ||
       providerRefund.payment_id !== payment.razorpayPaymentId ||
-      providerRefund.amount !== Math.round(previousAttempt.amount * 100) ||
+      providerRefund.amount !== toPaise(previousAttempt.amount) ||
       !["pending", "processed", "failed"].includes(providerRefund.status)
     ) {
       throw createError(
@@ -1631,7 +1630,6 @@ export const processReturnRefund = async (returnId, adminId, data = {}) => {
     console.error("Razorpay Return Refund Error:", {
       status: error.statusCode,
       code: error.gatewayCode,
-      message: error.message,
     });
 
     try {
@@ -1642,7 +1640,7 @@ export const processReturnRefund = async (returnId, adminId, data = {}) => {
         error,
       });
     } catch (recordError) {
-      console.error("Return refund failure recording error:", recordError.message);
+      logSafeError("Return refund failure recording failed", recordError);
     }
 
     throw createError(

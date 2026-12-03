@@ -1,6 +1,7 @@
 
 "use client";
 
+import DynamicImage from "@/components/common/DynamicImage";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, ImagePlus, Loader2, Save, X } from "lucide-react";
@@ -272,7 +273,7 @@ export default function EditBrandPage() {
 
           {preview ? (
             <div className="relative flex h-40 w-40 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <img
+              <DynamicImage
                 src={preview}
                 alt="Brand logo preview"
                 className="h-full w-full object-contain"

@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import User from "../models/user.model.js";
+import { logSafeError } from "../utils/safe-log.js";
 
 export const authenticate = async (req, res, next) => {
   try {
@@ -58,7 +59,7 @@ export const authenticate = async (req, res, next) => {
       });
     }
 
-    console.error("Authentication Error:", error);
+    logSafeError("Authentication failed", error);
 
     return res.status(500).json({
       success: false,

@@ -167,7 +167,7 @@ const createHarness = () => {
   };
 };
 
-test("Order model and validator accept manual shipping fields and reject invalid URLs", () => {
+test("Order model and validator accept manual shipping fields and reject invalid URLs", async () => {
   const document = new Order({
     orderNumber: "EL-MANUAL-1",
     user: makeOid(),
@@ -210,7 +210,7 @@ test("Order model and validator accept manual shipping fields and reject invalid
 
   document.shipment.trackingHistory.push({ status: "NEW" });
 
-  assert.equal(document.validateSync(), undefined);
+  assert.equal(await document.validate(), undefined);
   assert.equal(document.shipment.provider, "SHIPROCKET");
   assert.equal(document.shipment.shiprocketOrderId, "SR-12345");
   assert.equal(document.shipment.shipmentId, "SH-67890");

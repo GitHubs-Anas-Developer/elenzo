@@ -1,4 +1,5 @@
 "use client";
+import DynamicImage from "@/components/common/DynamicImage";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -109,7 +110,7 @@ export default function AdminReturnsPage() {
       title: "Product",
       key: "product",
       width: 250,
-      render: (_, record) => <div className="flex min-w-0 items-center gap-2.5">{record.items?.[0]?.thumbnail ? <img src={record.items[0].thumbnail} alt="" className="h-10 w-10 rounded-lg border border-[#E2E8F0] bg-white object-contain p-1" /> : <div className="h-10 w-10 rounded-lg bg-[#F1F5F9]" />}<div className="min-w-0"><p className="truncate font-semibold text-[#101828]">{record.items?.[0]?.productName || "Product"}{record.items?.length > 1 ? ` +${record.items.length - 1} more` : ""}</p><p className="text-xs text-[#64748B]">{record.items?.[0]?.sku || "—"} · Qty {record.items?.reduce((sum, item) => sum + Number(item.returnQuantity || 0), 0) || 0}</p></div></div>,
+      render: (_, record) => <div className="flex min-w-0 items-center gap-2.5">{record.items?.[0]?.thumbnail ? <DynamicImage src={record.items[0].thumbnail} alt="" className="h-10 w-10 rounded-lg border border-[#E2E8F0] bg-white object-contain p-1" /> : <div className="h-10 w-10 rounded-lg bg-[#F1F5F9]" />}<div className="min-w-0"><p className="truncate font-semibold text-[#101828]">{record.items?.[0]?.productName || "Product"}{record.items?.length > 1 ? ` +${record.items.length - 1} more` : ""}</p><p className="text-xs text-[#64748B]">{record.items?.[0]?.sku || "—"} · Qty {record.items?.reduce((sum, item) => sum + Number(item.returnQuantity || 0), 0) || 0}</p></div></div>,
     },
     { title: "Refund", dataIndex: "refundAmount", key: "refundAmount", width: 130, render: (amount) => <span className="font-bold tabular-nums text-[#101828]">{money(amount)}</span> },
     { title: "Status", dataIndex: "status", key: "status", width: 175, render: (status) => <Tag color={STATUS_COLORS[status] || "default"}>{status?.replace(/([a-z])([A-Z])/g, "$1 $2")}</Tag> },

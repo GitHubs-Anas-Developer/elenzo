@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import Image from "next/image";
 import { useAuth } from "@/hooks/useAuth";
+import useClientMounted from "@/hooks/useClientMounted";
 import { BRAND_ASSETS, BRAND_NAME } from "@/config/brand";
 
 export default function ProtectedRoute({ children }) {
@@ -12,12 +14,7 @@ export default function ProtectedRoute({ children }) {
 
   const { isAuthenticated, isInitialized } = useAuth();
 
-  const [mounted, setMounted] = useState(false);
-
-  // Ensure client-side hydration is complete
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useClientMounted();
 
   // Redirect unauthenticated users
   useEffect(() => {
@@ -33,9 +30,11 @@ export default function ProtectedRoute({ children }) {
     return (
       <div className="flex h-screen w-full items-center justify-center overflow-hidden bg-white">
         <div className="flex flex-col items-center text-center">
-          <img
+          <Image
             src={BRAND_ASSETS.icon}
             alt={BRAND_NAME}
+            width={44}
+            height={44}
             className="mb-4 h-11 w-11 object-contain"
           />
 
@@ -58,9 +57,11 @@ export default function ProtectedRoute({ children }) {
     return (
       <div className="flex h-screen w-full items-center justify-center overflow-hidden bg-white">
         <div className="flex flex-col items-center text-center">
-          <img
+          <Image
             src={BRAND_ASSETS.icon}
             alt={BRAND_NAME}
+            width={44}
+            height={44}
             className="mb-4 h-11 w-11 object-contain"
           />
 

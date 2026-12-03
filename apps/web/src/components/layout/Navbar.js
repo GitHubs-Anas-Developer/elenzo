@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X, Search, ArrowLeft } from "lucide-react";
 
 import { useAuth } from "@/hooks/useAuth";
+import useClientMounted from "@/hooks/useClientMounted";
 import { logoutUser } from "@/store/thunks/authThunks";
 import { fetchUnreadCount } from "@/store/thunks/notificationThunks";
 
@@ -36,7 +37,7 @@ export default function Navbar() {
     (state) => state.notifications?.unreadCount ?? 0
   );
 
-  const [mounted, setMounted] = useState(false);
+  const mounted = useClientMounted();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
@@ -61,11 +62,6 @@ export default function Navbar() {
     closeMobileSearch();
     router.push("/register");
   }, [router, closeMobileSearch]);
-
-  // HYDRATION
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const authenticated = Boolean(
     mounted && isInitialized && isAuthenticated
@@ -96,8 +92,10 @@ export default function Navbar() {
 
   // CLOSE MENUS ON ROUTE CHANGE
   useEffect(() => {
-    setMobileMenuOpen(false);
-    closeMobileSearch();
+    queueMicrotask(() => {
+      setMobileMenuOpen(false);
+      closeMobileSearch();
+    });
   }, [pathname, closeMobileSearch]);
 
   // BODY SCROLL LOCK
@@ -170,7 +168,7 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full border-b border-[#e8edf4] bg-white/95 shadow-[0_4px_24px_rgba(16,24,40,0.035)] backdrop-blur-xl">
+      <header className="elz-storefront__header sticky top-0 z-50 w-full border-b border-[#e8edf4] bg-white/95 shadow-[0_4px_24px_rgba(16,24,40,0.035)] backdrop-blur-xl">
         <div className="mx-auto w-full max-w-[1536px] px-3 sm:px-6 lg:px-8">
           <div className="flex h-[64px] items-center justify-between gap-2 sm:h-[76px] sm:gap-3 lg:gap-6">
 

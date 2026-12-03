@@ -27,7 +27,7 @@ export default function useAdminBrands() {
   }, []);
 
   useEffect(() => {
-    fetchBrands();
+    queueMicrotask(() => void fetchBrands());
   }, [fetchBrands]);
 
   return {

@@ -1,4 +1,5 @@
 "use client";
+import DynamicImage from "@/components/common/DynamicImage";
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -607,7 +608,7 @@ export default function AdminOrderDetailsPage() {
                   >
                     <div className="h-18 w-18 shrink-0 overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
                       {thumbnailUrl ? (
-                        <img
+                        <DynamicImage
                           src={thumbnailUrl}
                           alt={item.productName}
                           className="h-full w-full object-contain p-1"

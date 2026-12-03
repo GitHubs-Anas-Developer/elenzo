@@ -418,6 +418,7 @@ export default function AdminShippingPage() {
       </Card>
 
       <Drawer
+        rootClassName="elz-admin-drawer-root"
         title={
           drawerOrder
             ? `Update Shipment · ${drawerOrder.orderNumber}`

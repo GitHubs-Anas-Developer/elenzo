@@ -190,6 +190,11 @@ const shipmentSchema = new mongoose.Schema(
       enum: ["SHIPROCKET"],
       default: "SHIPROCKET",
     },
+    bookingState: {
+      type: String,
+      enum: ["NOT_BOOKED", "BOOKING", "BOOKED", "FAILED", "UNKNOWN"],
+      default: "NOT_BOOKED",
+    },
     shiprocketOrderId: {
       type: String,
       default: null,

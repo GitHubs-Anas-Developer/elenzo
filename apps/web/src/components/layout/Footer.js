@@ -103,7 +103,7 @@ export default function Footer() {
   });
 
   return (
-    <footer className="relative mt-auto w-full overflow-hidden border-t border-[#163a76] bg-[#071d48] pb-20 text-white sm:pb-0">
+    <footer className="elz-storefront__footer relative mt-auto w-full overflow-hidden border-t border-[#163a76] bg-[#071d48] pb-20 text-white sm:pb-0">
 
       {/* Scroll Progress */}
       <motion.div

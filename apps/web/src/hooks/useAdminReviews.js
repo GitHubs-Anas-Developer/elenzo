@@ -74,7 +74,7 @@ export default function useAdminReviews() {
   ]);
 
   useEffect(() => {
-    fetchReviews();
+    queueMicrotask(() => void fetchReviews());
   }, [fetchReviews]);
 
   // Update filters

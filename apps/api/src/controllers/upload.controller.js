@@ -1,4 +1,5 @@
 import { deleteImages as deleteCloudinaryImages, uploadImage } from "../services/cloudinary.service.js";
+import { hasSupportedImageSignature } from "../utils/file-signatures.js";
 
 const allowedFolders = {
   products: "mobi-hub/products",
@@ -22,6 +23,12 @@ export const uploadImages = async (req, res, next) => {
 
     if (!req.files || req.files.length === 0) {
       const error = new Error("Please select at least one image");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    if (req.files.some((file) => !hasSupportedImageSignature(file))) {
+      const error = new Error("Image content does not match a supported file format");
       error.statusCode = 400;
       throw error;
     }

@@ -60,7 +60,7 @@ export default function useMyProductReview(productId, isAuthenticated) {
   }, [productId, isAuthenticated]);
 
   useEffect(() => {
-    fetchMyReview();
+    queueMicrotask(() => void fetchMyReview());
   }, [fetchMyReview]);
 
   const updateMyReview = useCallback(
