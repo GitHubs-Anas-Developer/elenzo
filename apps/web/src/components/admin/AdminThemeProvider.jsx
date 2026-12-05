@@ -7,11 +7,11 @@ const ADMIN_COLORS = {
   primaryHover: "#0645C4",
   primaryActive: "#0539A3",
   primaryLight: "#EFF6FF",
-  page: "#F4F7FB",
+  page: "#F8FAFC",
   surface: "#FFFFFF",
   text: "#101828",
   textSecondary: "#64748B",
-  border: "#E4EAF2",
+  border: "#E2E8F0",
   borderHover: "#C9D3E0",
 };
 
@@ -35,14 +35,14 @@ const ELENZO_ADMIN_THEME = {
     colorBgContainer: ADMIN_COLORS.surface,
     colorFillSecondary: ADMIN_COLORS.page,
     colorPrimaryBg: ADMIN_COLORS.primaryLight,
-    borderRadius: 10,
+    borderRadius: 9,
     borderRadiusLG: 14,
     borderRadiusSM: 8,
     fontFamily: "var(--font-family-sans)",
     fontSize: 14,
     controlHeight: 40,
     controlHeightSM: 32,
-    controlHeightLG: 44,
+    controlHeightLG: 40,
   },
   components: {
     Layout: {

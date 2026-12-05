@@ -86,7 +86,7 @@ export default function AdminHeader({
   };
 
   const searchContent = (
-    <div className="w-[290px] sm:w-[340px]">
+    <div className="elz-admin-popover-panel">
       {trimmedQuery && (
         <div className="mb-3 space-y-1 border-b border-[#E2E8F0] pb-3">
           <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">
@@ -190,7 +190,7 @@ export default function AdminHeader({
   };
 
   const notificationContent = (
-    <div className="w-[300px] sm:w-[340px]">
+    <div className="elz-admin-notification-panel">
       <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
         <div className="flex items-center gap-2">
           <span className="text-sm font-bold text-[#101828]">

@@ -30,6 +30,7 @@ import {
 
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import orderService from "@/services/orderService";
+import { trackAnalyticsPurchase } from "@/lib/analyticsTracking";
 import OrderDetailsSkeleton from "@/components/loading/skeletons/OrderDetailsSkeleton";
 import { hasTrackingInfo } from "@/components/orders/shipmentTrackingUtils";
 
@@ -254,6 +255,16 @@ function OrderSuccessContent() {
       isMounted = false;
     };
   }, [orderId]);
+
+  useEffect(() => {
+    if (
+      order?._id &&
+      ["Paid", "PartiallyRefunded"].includes(order.paymentStatus) &&
+      order.orderStatus !== "Cancelled"
+    ) {
+      void trackAnalyticsPurchase(String(order._id));
+    }
+  }, [order?._id, order?.paymentStatus, order?.orderStatus]);
 
   /* Loading State */
 

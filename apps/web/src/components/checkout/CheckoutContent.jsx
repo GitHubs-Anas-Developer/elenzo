@@ -36,6 +36,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { fetchCart } from "@/store/thunks/cartThunks";
 import { retryShoppingSync } from "@/store/thunks/shoppingThunks";
+import { trackAnalyticsEvent } from "@/lib/analyticsTracking";
 
 import Breadcrumb from "@/components/common/Breadcrumb";
 import CheckoutProgress from "./CheckoutProgress";
@@ -95,6 +96,10 @@ export default function CheckoutContent() {
   const searchParams = useSearchParams();
   const { user } = useAuth();
   const userId = user?._id || user?.id || null;
+
+  useEffect(() => {
+    void trackAnalyticsEvent("begin_checkout", { path: "/checkout" });
+  }, []);
 
   const isDirectCheckout = searchParams.get("mode") === "direct";
   const directProductId = searchParams.get("productId") || "";

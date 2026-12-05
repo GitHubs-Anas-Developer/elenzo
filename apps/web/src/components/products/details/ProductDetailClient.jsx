@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { fetchProductBySlug } from "@/store/thunks/productThunks";
 import recentlyViewedService from "@/services/recentlyViewed.service";
 import { addToCart } from "@/store/thunks/cartThunks";
+import { trackAnalyticsEvent } from "@/lib/analyticsTracking";
 
 import Breadcrumb from "@/components/common/Breadcrumb";
 import RecentlyViewed from "@/components/recently-viewed/RecentlyViewed";
@@ -125,6 +126,19 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
 
     recentlyViewedService.addRecentlyViewed(product._id).catch(() => {});
   }, [product?._id, isAuthenticated]);
+
+  useEffect(() => {
+    if (!product?._id) return;
+    void trackAnalyticsEvent("product_view", {
+      path: `/products/${slug}`,
+      productId: String(product._id),
+      productName: product.name || "",
+      category:
+        typeof product.category === "object"
+          ? product.category?.name || ""
+          : "",
+    });
+  }, [product?._id, product?.name, product?.category, slug]);
 
   const activeVariants = useMemo(
     () =>

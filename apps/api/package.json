@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "nodemon src/server.js",
-    "seed:admin": "node src/scripts/seed-admin.js"
+    "seed:admin": "node src/scripts/seed-admin.js",
+    "analytics:indexes": "node src/scripts/create-analytics-indexes.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

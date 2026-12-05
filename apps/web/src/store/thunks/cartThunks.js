@@ -9,6 +9,7 @@ import {
   readGuestShopping,
   writeGuestShopping,
 } from "@/lib/guestShopping.mjs";
+import { trackAnalyticsEvent } from "@/lib/analyticsTracking";
 
 const errorMessage = (error, fallback) =>
   error?.response?.data?.message || error?.message || fallback;
@@ -89,6 +90,10 @@ export const addToCart = createAsyncThunk(
         state.shopping?.status !== "failed"
       ) {
         const response = await cartService.addToCart({ productId, variantId, quantity });
+        void trackAnalyticsEvent("add_to_cart", {
+          path: typeof window === "undefined" ? "/" : window.location?.pathname || "/",
+          productId: String(productId),
+        });
         return response.data;
       }
 
@@ -114,6 +119,10 @@ export const addToCart = createAsyncThunk(
       const items = await validateCart(toApiCart(nextCart));
       ensureGuestItemsAvailable(items, nextCart);
       writeGuestShopping({ cart: nextCart });
+      void trackAnalyticsEvent("add_to_cart", {
+        path: typeof window === "undefined" ? "/" : window.location?.pathname || "/",
+        productId: normalizedProductId,
+      });
       return guestCart(items);
     } catch (error) {
       return rejectWithValue(errorMessage(error, "Failed to add product to cart"));
@@ -166,18 +175,24 @@ export const removeCartItem = createAsyncThunk(
     try {
       const state = getState();
       assertAccountShoppingReady(state);
+      const currentItem = state.cart?.items?.find(
+        (item) => String(item?._id) === String(itemId),
+      );
+      const productId = getProductIdFromCartItem(currentItem);
       if (
         state.auth?.isAuthenticated &&
         state.shopping?.status !== "failed"
       ) {
         const response = await cartService.removeCartItem(itemId);
+        if (productId) {
+          void trackAnalyticsEvent("remove_from_cart", {
+            path: typeof window === "undefined" ? "/" : window.location?.pathname || "/",
+            productId,
+          });
+        }
         return response.data;
       }
 
-      const currentItem = getState().cart?.items?.find(
-        (item) => String(item?._id) === String(itemId),
-      );
-      const productId = getProductIdFromCartItem(currentItem);
       const variantId = getVariantIdFromCartItem(currentItem);
       const snapshot = readGuestShopping();
       if (!productId || !variantId) throw new Error("Cart item could not be found.");
@@ -189,6 +204,10 @@ export const removeCartItem = createAsyncThunk(
       const items = getState().cart?.items?.filter(
         (item) => String(item?._id) !== String(itemId),
       ) || [];
+      void trackAnalyticsEvent("remove_from_cart", {
+        path: typeof window === "undefined" ? "/" : window.location?.pathname || "/",
+        productId,
+      });
       return guestCart(items.map((item) => ({
         ...item,
         _id: getGuestCartItemId(

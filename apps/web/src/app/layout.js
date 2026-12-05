@@ -15,7 +15,6 @@ import {
   BRAND_SITE_URL,
   BRAND_TAGLINE,
 } from "@/config/brand";
-import { GoogleAnalytics } from "@next/third-parties/google";
 
 export const metadata = {
   metadataBase: new URL(BRAND_SITE_URL),
@@ -117,9 +116,6 @@ export default function RootLayout({ children }) {
             </StoreProvider>
           </AntdRegistry>
         </Suspense>
-
-        {/* Google Analytics - ELENZO */}
-        <GoogleAnalytics gaId="G-64BRFBYZWW" />
       </body>
     </html>
   );

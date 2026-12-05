@@ -14,6 +14,7 @@ import {
 import useAdminDashboard from "@/hooks/useAdminDashboard";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 import SalesAnalytics from "@/components/admin/dashboard/SalesAnalytics";
+import WebsiteAnalytics from "@/components/admin/analytics/WebsiteAnalytics";
 
 const formatINR = (amount = 0) =>
   new Intl.NumberFormat("en-IN", {
@@ -70,6 +71,8 @@ export default function AdminAnalyticsPage() {
           </div>
         }
       />
+
+      <WebsiteAnalytics />
 
       {error && <Alert type="error" showIcon title={error} />}
 

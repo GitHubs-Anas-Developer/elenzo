@@ -117,7 +117,6 @@ export default function OverviewCards({ overview, orderStats = {}, loading }) {
             <Link href={card.href} className="group block">
               <Card
                 className="h-full !border-[#E2E8F0] transition-all group-hover:!border-[#0755E9]/40 group-hover:shadow-sm"
-                styles={{ body: { padding: "18px 20px" } }}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
@@ -137,14 +136,6 @@ export default function OverviewCards({ overview, orderStats = {}, loading }) {
                           }
                           value={card.value}
                           formatter={card.formatter}
-                          styles={{
-                            content: {
-                              fontSize: "1.5rem",
-                              fontWeight: 800,
-                              color: "#101828",
-                              lineHeight: 1.3,
-                            },
-                          }}
                         />
                         <p className="mt-1.5 truncate text-xs text-[#64748B]">
                           {card.subtitle}

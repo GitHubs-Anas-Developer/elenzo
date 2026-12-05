@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   /* config options here */
+  distDir: process.env.ELENZO_ADMIN_UI_BUILD_DIR || ".next",
   cacheComponents: true,
   partialPrefetching: true,
 

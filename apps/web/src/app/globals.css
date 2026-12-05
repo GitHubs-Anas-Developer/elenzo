@@ -84,6 +84,9 @@
   --admin-section-gap: 24px;
   --admin-card-padding: 20px;
   --admin-control-height: 40px;
+  --admin-control-radius: 9px;
+  --admin-card-radius: 14px;
+  --admin-card-shadow: 0 1px 3px rgba(16, 24, 40, 0.045);
   --admin-header-height: 68px;
   --admin-sidebar-width: 256px;
   --admin-sidebar-collapsed-width: 76px;
@@ -1220,6 +1223,8 @@ body::-webkit-scrollbar-thumb:hover {
    ========================================================================== */
 
 .elz-admin-root {
+  --admin-page-background: #f8fafc;
+  --admin-border: #e2e8f0;
   min-width: 320px;
   background: var(--admin-page-background);
   color: var(--admin-text-primary);
@@ -1311,6 +1316,10 @@ body::-webkit-scrollbar-thumb:hover {
   padding-inline: var(--admin-page-padding);
 }
 
+.elz-admin-header-inner {
+  min-width: 0;
+}
+
 .elz-admin-header-actions > * {
   flex-shrink: 0;
 }
@@ -1399,9 +1408,9 @@ body::-webkit-scrollbar-thumb:hover {
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--admin-border);
-  border-radius: 14px;
+  border-radius: var(--admin-card-radius);
   background: #ffffff;
-  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.035);
+  box-shadow: var(--admin-card-shadow);
 }
 
 .elz-admin-page .ant-card-head {
@@ -1410,15 +1419,36 @@ body::-webkit-scrollbar-thumb:hover {
   border-bottom-color: #edf1f6;
 }
 
+.elz-admin-page .ant-card-head-wrapper {
+  min-width: 0;
+  gap: 12px;
+}
+
 .elz-admin-page .ant-card-head-title {
   min-width: 0;
   color: var(--admin-text-primary);
   font-size: 14px;
   font-weight: 700;
+  white-space: normal;
 }
 
 .elz-admin-page .ant-card-body {
   padding: var(--admin-card-padding);
+}
+
+.elz-admin-page .ant-statistic-content {
+  color: var(--admin-text-primary);
+  font-size: 24px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.elz-admin-page .ant-statistic-title {
+  color: var(--admin-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .elz-admin-page .ant-card-body:has(> .ant-table-wrapper:only-child) {
@@ -1473,6 +1503,15 @@ body::-webkit-scrollbar-thumb:hover {
   margin: 16px 18px;
 }
 
+.elz-admin-page .ant-pagination-item-active {
+  border-color: var(--admin-primary);
+  background: var(--admin-primary);
+}
+
+.elz-admin-page .ant-pagination-item-active a {
+  color: #ffffff;
+}
+
 .elz-admin-page .ant-btn {
   font-weight: 600;
 }
@@ -1492,7 +1531,7 @@ body::-webkit-scrollbar-thumb:hover {
 .elz-admin-page .ant-picker,
 .elz-admin-page .ant-select-single .ant-select-selector {
   min-height: 40px;
-  border-radius: 9px;
+  border-radius: var(--admin-control-radius);
 }
 
 .elz-admin-page :is(.ant-input-number, .ant-picker, .ant-select) {
@@ -1550,6 +1589,70 @@ body::-webkit-scrollbar-thumb:hover {
   outline: none;
 }
 
+.elz-admin-page form > :is(div, section)[class*="rounded-xl"][class*="border"][class*="bg-white"],
+.elz-admin-page form > div > :is(div, section)[class*="rounded-xl"][class*="border"][class*="bg-white"] {
+  border-color: var(--admin-border);
+  border-radius: var(--admin-card-radius);
+  box-shadow: var(--admin-card-shadow);
+}
+
+.elz-admin-page form.rounded-xl[class*="border"][class*="bg-white"] {
+  border-color: var(--admin-border);
+  border-radius: var(--admin-card-radius);
+  box-shadow: var(--admin-card-shadow);
+}
+
+.elz-admin-page form
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not(.ant-input),
+    select,
+    textarea:not(.ant-input)
+  ) {
+  min-height: var(--admin-control-height);
+  padding: 9px 12px;
+  border: 1px solid #d6deea;
+  border-radius: var(--admin-control-radius);
+  background-color: #ffffff;
+  color: var(--admin-text-primary);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.elz-admin-page form textarea:not(.ant-input) {
+  min-height: 104px;
+}
+
+.elz-admin-page form
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not(.ant-input),
+    select,
+    textarea:not(.ant-input)
+  ):focus-visible {
+  border-color: var(--admin-primary);
+  box-shadow: 0 0 0 3px rgba(7, 85, 233, 0.13);
+  outline: none;
+}
+
+.elz-admin-page form > :is(div, section)[class*="rounded-xl"][class*="border"][class*="bg-white"] > h2,
+.elz-admin-page form > div > :is(div, section)[class*="rounded-xl"][class*="border"][class*="bg-white"] > h2 {
+  color: var(--admin-text-primary);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.elz-admin-page button[class*="bg-blue-600"],
+.elz-admin-page button[role="switch"][class*="bg-blue-700"] {
+  border-color: var(--admin-primary);
+  background-color: var(--admin-primary);
+}
+
+.elz-admin-page button[class*="hover:bg-blue-700"]:hover:not(:disabled) {
+  border-color: var(--admin-primary-hover);
+  background-color: var(--admin-primary-hover);
+}
+
 .elz-admin-page .ant-alert {
   border-radius: 12px;
 }
@@ -1557,6 +1660,14 @@ body::-webkit-scrollbar-thumb:hover {
 .elz-admin-page .ant-tag {
   border-radius: 9999px;
   font-weight: 650;
+}
+
+.elz-admin-page .ant-tabs-tab {
+  font-weight: 600;
+}
+
+.elz-admin-page .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--admin-primary);
 }
 
 .elz-admin-page .ant-empty {
@@ -1616,6 +1727,11 @@ body::-webkit-scrollbar-thumb:hover {
   animation: elz-admin-spin 700ms linear infinite;
 }
 
+.elz-admin-popover-panel,
+.elz-admin-notification-panel {
+  width: min(340px, calc(100vw - 32px));
+}
+
 @keyframes elz-admin-spin {
   to {
     transform: rotate(360deg);
@@ -1646,6 +1762,15 @@ body::-webkit-scrollbar-thumb:hover {
     padding-inline: 15px;
   }
 
+  .elz-admin-page .ant-card-head-wrapper {
+    flex-wrap: wrap;
+  }
+
+  .elz-admin-page .ant-card-extra {
+    margin-inline-start: 0;
+    padding-block: 0;
+  }
+
   .elz-admin-page .ant-card-body {
     padding: 16px;
   }
@@ -1657,10 +1782,6 @@ body::-webkit-scrollbar-thumb:hover {
   .elz-admin-page .ant-table-wrapper {
     overflow-x: auto;
     overscroll-behavior-inline: contain;
-  }
-
-  .elz-admin-page .ant-pagination {
-    margin: 14px 12px;
   }
 
   .elz-admin-modal .ant-modal {
@@ -1691,6 +1812,10 @@ body::-webkit-scrollbar-thumb:hover {
   .elz-admin-page .ant-pagination {
     justify-content: center;
     margin: 14px 12px;
+  }
+
+  .elz-admin-page .ant-statistic-content {
+    font-size: 21px;
   }
 }
 

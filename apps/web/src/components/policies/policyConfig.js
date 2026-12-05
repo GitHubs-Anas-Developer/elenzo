@@ -92,7 +92,7 @@ export const PRIVACY_POLICY_SECTIONS = [
     number: "06",
     title: "Device and Usage Information",
     paragraphs: [
-      "As you browse products and submit requests from your browser, standard HTTP request metadata, session state, product reviews you author, wishlist items, cart contents, and recently viewed products may be processed so store features work properly across visits.",
+      "As you browse products and submit requests from your browser, standard HTTP request metadata, session state, product reviews you author, wishlist items, cart contents, and recently viewed products may be processed so store features work properly across visits. If you opt in to analytics, ELENZO also records anonymous visitor/session identifiers, page and product views, cart/checkout actions, coarse device/browser categories, referral/campaign source, and an approximate country when provided by hosting infrastructure. Analytics does not store raw IP addresses, search terms, account credentials, payment details, or customer identity in visitor activity reports. Approximate location is not collected where reliable country metadata is unavailable.",
     ],
   },
   {
@@ -105,6 +105,7 @@ export const PRIVACY_POLICY_SECTIONS = [
       "Dispatch shipments, provide AWB/shipment tracking updates, and process order cancellations or return inspections.",
       "Send transactional emails (such as verification, password resets, and order status updates) and in-app notifications.",
       "Deliver promotional updates when you voluntarily subscribe to the store newsletter.",
+      "When you opt in, measure anonymous storefront visits and interactions to improve product discovery and store performance.",
     ],
   },
   {
@@ -120,7 +121,7 @@ export const PRIVACY_POLICY_SECTIONS = [
     number: "09",
     title: "Cookies and Similar Technologies",
     paragraphs: [
-      "Our storefront uses HTTP-only authentication/refresh and session cookies so you remain securely signed in across API requests and token refreshes. Browser local storage is also used strictly for convenience features such as saving your recent product search queries locally on your device.",
+      "Our storefront uses HTTP-only authentication/refresh and session cookies so you remain securely signed in across API requests and token refreshes. Browser local storage is also used for convenience features such as saving recent product searches. Optional first-party analytics identifiers are stored only after you choose Allow analytics in the privacy notice; you can change that choice through Privacy choices at any time. Declining analytics does not affect store functionality.",
     ],
   },
   {

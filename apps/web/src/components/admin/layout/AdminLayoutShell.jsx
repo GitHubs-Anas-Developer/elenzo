@@ -24,10 +24,10 @@ export default function AdminLayoutShell({ children }) {
       key: "home",
       title: (
         <Link
-          href="/"
+          href="/admin"
           className="inline-flex items-center gap-1 text-xs font-medium text-[#64748B] hover:text-[#0755E9]"
         >
-          <span>Store</span>
+          <span>Admin</span>
         </Link>
       ),
     },
@@ -49,7 +49,7 @@ export default function AdminLayoutShell({ children }) {
   ];
 
   return (
-    <Layout className="elz-admin-root min-h-screen !bg-[#F4F7FB]">
+    <Layout className="elz-admin-root min-h-screen !bg-[#F8FAFC]">
       {/* Desktop Collapsible Sider */}
       <Sider
         width={256}
@@ -87,7 +87,7 @@ export default function AdminLayoutShell({ children }) {
       </Drawer>
 
       {/* Main Content Area */}
-      <Layout className="elz-admin-main min-w-0 flex-1 !bg-[#F4F7FB]">
+      <Layout className="elz-admin-main min-w-0 flex-1 !bg-[#F8FAFC]">
         <AdminHeader
           collapsed={collapsed}
           onToggleCollapse={() => setCollapsed((prev) => !prev)}

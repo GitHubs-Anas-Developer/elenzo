@@ -1,5 +1,6 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import authService from "@/services/authService";
+import { trackAnalyticsEvent } from "@/lib/analyticsTracking";
 
 // Login
 export const loginUser = createAsyncThunk(
@@ -7,6 +8,7 @@ export const loginUser = createAsyncThunk(
   async (credentials, { rejectWithValue }) => {
     try {
       const response = await authService.login(credentials);
+      void trackAnalyticsEvent("login", { path: "/login" });
       return response.user;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || "Login failed");
@@ -20,6 +22,7 @@ export const registerUser = createAsyncThunk(
   async (userData, { rejectWithValue }) => {
     try {
       const response = await authService.register(userData);
+      void trackAnalyticsEvent("sign_up", { path: "/register" });
       return response.user;
     } catch (error) {
       return rejectWithValue(

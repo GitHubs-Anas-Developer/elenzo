@@ -7,6 +7,7 @@ import Footer from "./Footer";
 import AnnouncementBar from "../home/AnnouncementBar";
 import BottomNavigation from "./BottomNavigation";
 import PageTransition from "@/components/motion/PageTransition";
+import AnalyticsConsent from "@/components/analytics/AnalyticsConsent";
 
 const AUTH_ROUTES = [
   "/login",
@@ -41,6 +42,7 @@ function AppShellContent({ children }) {
     return (
       <div className="elz-storefront elz-storefront--auth">
         <PageTransition>{children}</PageTransition>
+        <AnalyticsConsent />
       </div>
     );
   }
@@ -60,6 +62,7 @@ function AppShellContent({ children }) {
 
       {/* Mobile Bottom Navigation */}
       <BottomNavigation />
+      <AnalyticsConsent />
     </div>
   );
 }
