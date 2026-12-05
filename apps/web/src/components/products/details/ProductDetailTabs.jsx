@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   FileText,
   SlidersHorizontal,
@@ -24,6 +25,7 @@ export default function ProductDetailTabs({
   isAuthenticated,
   onRequireLogin,
 }) {
+  const shouldReduceMotion = useReducedMotion();
   const hasDescription =
     typeof product?.description === "string" && product.description.trim() !== "";
 
@@ -112,7 +114,15 @@ export default function ProductDetailTabs({
       </div>
 
       {/* Tab Content Panel */}
-      <div className="mt-5">
+      <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={resolvedTab}
+        className="mt-5"
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
+        transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
+      >
         {resolvedTab === "description" && hasDescription && (
           <div
             role="tabpanel"
@@ -216,8 +226,8 @@ export default function ProductDetailTabs({
             </div>}
           </div>
         )}
-      </div>
+      </motion.div>
+      </AnimatePresence>
     </section>
   );
 }
-

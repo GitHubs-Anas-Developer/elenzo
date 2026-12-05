@@ -6,6 +6,7 @@ import Navbar from "./Navbar";
 import Footer from "./Footer";
 import AnnouncementBar from "../home/AnnouncementBar";
 import BottomNavigation from "./BottomNavigation";
+import PageTransition from "@/components/motion/PageTransition";
 
 const AUTH_ROUTES = [
   "/login",
@@ -28,12 +29,20 @@ function AppShellContent({ children }) {
 
   // Keep the admin workspace outside the storefront design system.
   if (isAdminRoute) {
-    return <main className="min-h-screen flex-1 bg-white">{children}</main>;
+    return (
+      <main className="min-h-screen flex-1 bg-white">
+        <PageTransition>{children}</PageTransition>
+      </main>
+    );
   }
 
   // Authentication pages use the storefront design system without store navigation.
   if (isAuthRoute) {
-    return <div className="elz-storefront elz-storefront--auth">{children}</div>;
+    return (
+      <div className="elz-storefront elz-storefront--auth">
+        <PageTransition>{children}</PageTransition>
+      </div>
+    );
   }
 
   // Store Layout
@@ -44,7 +53,7 @@ function AppShellContent({ children }) {
       <Navbar />
 
       <div className="elz-storefront__main flex-1">
-        {children}
+        <PageTransition>{children}</PageTransition>
       </div>
 
       <Footer />

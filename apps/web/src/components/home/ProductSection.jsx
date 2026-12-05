@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import { ChevronRight, Package } from "lucide-react";
 import { toast } from "sonner";
+import MotionReveal from "@/components/motion/MotionReveal";
 
 import { addToCart } from "@/store/thunks/cartThunks";
 import {
@@ -36,6 +37,7 @@ export default function ProductSection({
   showViewAll = true,
   onAddedToCart,
   catalogHeader = false,
+  showWishlist = true,
 }) {
   const dispatch = useDispatch();
   const router = useRouter();
@@ -257,15 +259,21 @@ export default function ProductSection({
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
           {products.map((product) => (
-            <ProductCard
+            <MotionReveal
               key={product._id}
-              product={product}
-              onAddToCart={handleAddToCart}
-              onWishlistToggle={handleWishlistToggle}
-              isWishlisted={wishlistedIds.has(String(product._id))}
-              addingToCart={addingProductId === product._id}
-              wishlistIsMutating={wishlistIsMutating}
-            />
+              className="min-w-0"
+              amount={0.12}
+            >
+              <ProductCard
+                product={product}
+                onAddToCart={handleAddToCart}
+                onWishlistToggle={handleWishlistToggle}
+                showWishlist={showWishlist}
+                isWishlisted={wishlistedIds.has(String(product._id))}
+                addingToCart={addingProductId === product._id}
+                wishlistIsMutating={wishlistIsMutating}
+              />
+            </MotionReveal>
           ))}
         </div>
       )}

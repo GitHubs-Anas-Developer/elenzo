@@ -35,9 +35,9 @@ export default function ProductInfo({
   return (
     <section className="w-full" aria-label="Product summary">
       {/* Brand, Category & Genuine Pill */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-md bg-[#EFF6FF] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#0755E9]">
+          <span className="rounded-md bg-[#EFF6FF] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#0755E9]">
             {product?.brand || BRAND_NAME}
           </span>
 
@@ -55,7 +55,7 @@ export default function ProductInfo({
       </div>
 
       {/* Product Title */}
-      <h1 className="mt-3 text-2xl font-bold leading-snug tracking-tight text-[#101828] sm:text-3xl">
+      <h1 className="mt-3 text-[1.65rem] font-bold leading-[1.2] tracking-[-0.025em] text-[#101828] sm:text-3xl">
         {product?.name || "Product Name"}
       </h1>
 
@@ -109,11 +109,11 @@ export default function ProductInfo({
       </div>
 
       {/* Pricing & Stock Card */}
-      <div className="mt-5 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 sm:p-5">
+      <div className="mt-5 rounded-2xl border border-[#E2E8F0] bg-gradient-to-br from-white to-[#F8FAFC] p-4 shadow-[0_8px_24px_rgba(16,24,40,0.04)] sm:p-5">
         {selectedVariant ? (
           <>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
-              <span className="text-3xl font-extrabold tracking-tight text-[#101828] tabular-nums sm:text-[34px]">
+              <span className="text-[2rem] font-extrabold tracking-[-0.035em] text-[#101828] tabular-nums sm:text-[36px]">
                 {formatPrice(currentPrice)}
               </span>
 
@@ -124,19 +124,23 @@ export default function ProductInfo({
               )}
 
               {discount > 0 && (
-                <span className="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                <span className="inline-flex items-center rounded-lg border border-[#D7E7FF] bg-[#EFF6FF] px-2.5 py-0.5 text-xs font-bold text-[#0755E9]">
                   {discount}% OFF
                 </span>
               )}
             </div>
 
             {savings > 0 && (
-              <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 tabular-nums sm:text-sm">
+              <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#082B70] tabular-nums sm:text-sm">
                 <Tag size={14} aria-hidden="true" />
                 <span>You save {formatPrice(savings)}</span>
               </p>
             )}
-            {product?.warranty && <p className="mt-2 text-xs text-[#475569]">Warranty: {product.warranty}</p>}
+            {product?.warranty && (
+              <p className="mt-2 text-xs font-medium text-[#475569]">
+                Warranty: {product.warranty}
+              </p>
+            )}
 
             <div className="mt-3.5 border-t border-[#E2E8F0] pt-3">
               {canPurchase ? (

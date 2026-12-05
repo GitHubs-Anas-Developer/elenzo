@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { useDispatch, useSelector } from "react-redux";
 import { AlertCircle, LoaderCircle, Package, RefreshCw } from "lucide-react";
 
@@ -17,6 +18,7 @@ const getParentId = (category) => {
 };
 
 export default function CategoryGrid() {
+  const shouldReduceMotion = useReducedMotion();
   const dispatch = useDispatch();
   const allCategories = useSelector(
     (state) => state.categories?.categories || []
@@ -125,20 +127,39 @@ export default function CategoryGrid() {
         </div>
       )}
 
-      <ul className="grid grid-cols-2 items-start gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 2xl:grid-cols-5">
+      <motion.ul
+        className="grid grid-cols-2 items-start gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 2xl:grid-cols-5"
+        initial={shouldReduceMotion ? false : "hidden"}
+        animate="visible"
+        variants={{
+          hidden: {},
+          visible: { transition: { staggerChildren: 0.045 } },
+        }}
+      >
         {parentCategories.map((category) => {
           const categoryId = String(category._id);
           return (
-            <li key={categoryId} className="min-w-0">
+            <motion.li
+              key={categoryId}
+              className="min-w-0"
+              variants={{
+                hidden: { opacity: 0, y: 10 },
+                visible: {
+                  opacity: 1,
+                  y: 0,
+                  transition: { duration: shouldReduceMotion ? 0 : 0.25 },
+                },
+              }}
+            >
               <CategoryCard
                 category={category}
                 href={`/categories/${categoryId}`}
                 variant="catalog"
               />
-            </li>
+            </motion.li>
           );
         })}
-      </ul>
+      </motion.ul>
     </div>
   );
 }

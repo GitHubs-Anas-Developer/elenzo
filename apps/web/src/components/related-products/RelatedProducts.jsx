@@ -51,6 +51,7 @@ export default function RelatedProducts({
       products={products}
       loading={loading}
       error={error}
+      showWishlist={false}
     />
   );
 }

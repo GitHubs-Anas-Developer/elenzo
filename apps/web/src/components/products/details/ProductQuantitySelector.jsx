@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 
@@ -9,6 +10,7 @@ export default function ProductQuantitySelector({
   stock,
   canPurchase,
 }) {
+  const shouldReduceMotion = useReducedMotion();
   const availableStock = Math.max(0, Number(stock) || 0);
   const currentQuantity = Math.max(
     1,
@@ -43,7 +45,7 @@ export default function ProductQuantitySelector({
   };
 
   return (
-    <section className="mt-5" aria-label="Product quantity">
+    <section className="mt-4" aria-label="Product quantity">
       <div className="flex flex-wrap items-center gap-4">
         <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
           Quantity
@@ -67,9 +69,19 @@ export default function ProductQuantitySelector({
           <span
             aria-live="polite"
             aria-atomic="true"
-            className="flex h-full min-w-11 items-center justify-center border-x border-[#E2E8F0] bg-white px-3 text-sm font-bold text-[#101828] tabular-nums"
+            className="flex h-full min-w-11 items-center justify-center overflow-hidden border-x border-[#E2E8F0] bg-white px-3 text-sm font-bold text-[#101828] tabular-nums"
           >
-            {currentQuantity}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={currentQuantity}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 5 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={shouldReduceMotion ? undefined : { opacity: 0, y: -5 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.14 }}
+              >
+                {currentQuantity}
+              </motion.span>
+            </AnimatePresence>
           </span>
 
           <button

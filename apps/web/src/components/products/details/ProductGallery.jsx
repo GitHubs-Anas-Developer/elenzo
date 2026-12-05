@@ -2,14 +2,13 @@
 import DynamicImage from "@/components/common/DynamicImage";
 
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Package,
   Maximize2,
   X,
   ChevronLeft,
   ChevronRight,
-  Heart,
-  LoaderCircle,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -20,10 +19,8 @@ export default function ProductGallery({
   selectedImage,
   setSelectedImage,
   discountPercentage = 0,
-  onWishlist,
-  isInWishlist = false,
-  wishlistIsMutating = false,
 }) {
+  const shouldReduceMotion = useReducedMotion();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isZoomed, setIsZoomed] = useState(false);
   const touchStartX = useRef(null);
@@ -93,13 +90,6 @@ export default function ProductGallery({
     touchStartX.current = null;
   };
 
-  const handleWishlist = (event) => {
-    event.stopPropagation();
-    if (!wishlistIsMutating) {
-      onWishlist?.();
-    }
-  };
-
   useEffect(() => {
     if (!isFullscreen) return;
 
@@ -136,12 +126,12 @@ export default function ProductGallery({
 
   return (
     <section className="w-full" aria-label="Product gallery">
-      <div className="flex flex-col gap-3 lg:flex-row-reverse lg:gap-4">
+      <div className="flex flex-col gap-2 lg:flex-row-reverse lg:items-center lg:gap-3">
         {/* Main Product Stage */}
         <div
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
-          className="relative aspect-square w-full flex-1 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white"
+          className="relative aspect-square w-full min-w-0 flex-1 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white"
         >
           <button
             type="button"
@@ -151,14 +141,27 @@ export default function ProductGallery({
               isZoomed ? "cursor-zoom-out" : "cursor-zoom-in"
             }`}
           >
-            <DynamicImage
-              src={safeSelectedImage}
-              alt={`${productName} view ${currentIndex + 1}`}
-              draggable="false"
-              className={`h-full w-full select-none object-contain transition-transform duration-300 ease-out ${
-                isZoomed ? "scale-125" : "scale-100"
-              }`}
-            />
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={safeSelectedImage}
+                initial={
+                  shouldReduceMotion ? false : { opacity: 0, scale: 0.985 }
+                }
+                animate={{ opacity: 1, scale: 1 }}
+                exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
+                className="h-full w-full"
+              >
+                <DynamicImage
+                  src={safeSelectedImage}
+                  alt={`${productName} view ${currentIndex + 1}`}
+                  draggable="false"
+                  className={`h-full w-full select-none object-contain transition-transform duration-300 ease-out ${
+                    isZoomed ? "scale-125" : "scale-100"
+                  }`}
+                />
+              </motion.div>
+            </AnimatePresence>
           </button>
 
           {/* Discount Pill */}
@@ -168,31 +171,8 @@ export default function ProductGallery({
             </span>
           )}
 
-          {/* Top-right Controls: Wishlist + Fullscreen */}
-          <div className="absolute right-3.5 top-3.5 z-20 flex items-center gap-2 sm:right-4 sm:top-4">
-            <button
-              type="button"
-              onClick={handleWishlist}
-              disabled={wishlistIsMutating}
-              aria-label={isInWishlist ? "Remove from wishlist" : "Add to wishlist"}
-              aria-pressed={isInWishlist}
-              className={`flex h-9 w-9 items-center justify-center rounded-full border shadow-xs backdrop-blur-xs transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-60 sm:h-10 sm:w-10 ${
-                isInWishlist
-                  ? "border-red-200 bg-red-50 text-red-500"
-                  : "border-[#E2E8F0] bg-white/95 text-[#64748B] hover:border-red-200 hover:bg-red-50 hover:text-red-500"
-              }`}
-            >
-              {wishlistIsMutating ? (
-                <LoaderCircle size={17} className="animate-spin" />
-              ) : (
-                <Heart
-                  size={18}
-                  strokeWidth={1.9}
-                  fill={isInWishlist ? "currentColor" : "none"}
-                />
-              )}
-            </button>
-
+          {/* Fullscreen control */}
+          <div className="absolute right-3.5 top-3.5 z-20 sm:right-4 sm:top-4">
             <button
               type="button"
               onClick={() => {
@@ -248,18 +228,19 @@ export default function ProductGallery({
 
         {/* Thumbnails: Vertical column on Desktop, horizontal row on Mobile/Tablet */}
         {totalImages > 1 && (
-          <div className="flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:thin] lg:max-h-[540px] lg:w-[82px] lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden lg:pb-0">
+          <div className="flex min-w-0 gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:max-h-[480px] lg:w-[82px] lg:shrink-0 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto">
             {images.map((image, index) => {
               const isActive = safeSelectedImage === image;
 
               return (
-                <button
+                <motion.button
                   key={`${image}-${index}`}
                   type="button"
                   onClick={() => setSelectedImage?.(image)}
                   aria-label={`Select image ${index + 1}`}
                   aria-pressed={isActive}
-                  className={`relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl border-2 bg-white p-1.5 transition-all lg:h-[78px] lg:w-[78px] ${
+                  whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
+                  className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white p-1.5 transition-all lg:h-[72px] lg:w-[72px] ${
                     isActive
                       ? "border-[#0755E9] ring-2 ring-[#EFF6FF]"
                       : "border-[#E2E8F0] hover:border-[#0755E9]/45"
@@ -272,7 +253,7 @@ export default function ProductGallery({
                     draggable="false"
                     className="h-full w-full object-contain"
                   />
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -280,17 +261,22 @@ export default function ProductGallery({
       </div>
 
       {/* Fullscreen Lightbox */}
-      {isFullscreen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Fullscreen product gallery"
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/95 p-4"
-          onClick={() => {
-            setIsFullscreen(false);
-            setIsZoomed(false);
-          }}
-        >
+      <AnimatePresence>
+        {isFullscreen && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Fullscreen product gallery"
+            initial={shouldReduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/95 p-4"
+            onClick={() => {
+              setIsFullscreen(false);
+              setIsZoomed(false);
+            }}
+          >
           <button
             type="button"
             onClick={() => {
@@ -311,15 +297,28 @@ export default function ProductGallery({
             className="flex h-full w-full items-center justify-center overflow-hidden"
             onClick={(event) => event.stopPropagation()}
           >
-            <DynamicImage
-              src={safeSelectedImage}
-              alt={`${productName} fullscreen view ${currentIndex + 1}`}
-              draggable="false"
-              onClick={() => setIsZoomed((value) => !value)}
-              className={`max-h-[85vh] max-w-full select-none object-contain transition-transform duration-300 ${
-                isZoomed ? "scale-150 cursor-zoom-out" : "scale-100 cursor-zoom-in"
-              }`}
-            />
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={safeSelectedImage}
+                initial={
+                  shouldReduceMotion ? false : { opacity: 0, scale: 0.985 }
+                }
+                animate={{ opacity: 1, scale: 1 }}
+                exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
+                className="flex h-full w-full items-center justify-center"
+              >
+                <DynamicImage
+                  src={safeSelectedImage}
+                  alt={`${productName} fullscreen view ${currentIndex + 1}`}
+                  draggable="false"
+                  onClick={() => setIsZoomed((value) => !value)}
+                  className={`max-h-[85vh] max-w-full select-none object-contain transition-transform duration-300 ${
+                    isZoomed ? "scale-150 cursor-zoom-out" : "scale-100 cursor-zoom-in"
+                  }`}
+                />
+              </motion.div>
+            </AnimatePresence>
           </div>
 
           {totalImages > 1 && (
@@ -349,8 +348,9 @@ export default function ProductGallery({
               </button>
             </>
           )}
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

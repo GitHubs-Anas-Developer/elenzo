@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Minus, Plus, LoaderCircle } from "lucide-react";
 
 export default function CartQuantityControl({
@@ -10,6 +11,7 @@ export default function CartQuantityControl({
   onDecrease,
   onIncrease,
 }) {
+  const shouldReduceMotion = useReducedMotion();
   const safeQuantity = Math.max(1, Number(quantity) || 1);
   const safeStock = Math.max(0, Number(stock) || 0);
   const canDecrease = !disabled && !isUpdating && safeQuantity > 1;
@@ -35,17 +37,35 @@ export default function CartQuantityControl({
 
         <span
           aria-live="polite"
-          className="flex h-full min-w-9 items-center justify-center border-x border-[#E2E8F0] bg-white px-2 text-xs font-bold text-[#101828] tabular-nums sm:min-w-10 sm:text-sm"
+          className="flex h-full min-w-9 items-center justify-center overflow-hidden border-x border-[#E2E8F0] bg-white px-2 text-xs font-bold text-[#101828] tabular-nums sm:min-w-10 sm:text-sm"
         >
-          {isUpdating ? (
-            <LoaderCircle
-              size={14}
-              className="animate-spin text-[#0755E9]"
-              aria-label="Updating quantity"
-            />
-          ) : (
-            safeQuantity
-          )}
+          <AnimatePresence mode="wait" initial={false}>
+            {isUpdating ? (
+              <motion.span
+                key="updating"
+                initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.85 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.14 }}
+              >
+                <LoaderCircle
+                  size={14}
+                  className="animate-spin text-[#0755E9]"
+                  aria-label="Updating quantity"
+                />
+              </motion.span>
+            ) : (
+              <motion.span
+                key={safeQuantity}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 5 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={shouldReduceMotion ? undefined : { opacity: 0, y: -5 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.14 }}
+              >
+                {safeQuantity}
+              </motion.span>
+            )}
+          </AnimatePresence>
         </span>
 
         <button

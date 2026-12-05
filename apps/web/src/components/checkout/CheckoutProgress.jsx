@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { motion, useReducedMotion } from "motion/react";
 import { Check, ShoppingBag, MapPin, CreditCard, PackageCheck } from "lucide-react";
 
 export default function CheckoutProgress({
@@ -9,6 +10,7 @@ export default function CheckoutProgress({
   isDirectCheckout = false,
   directSlug = "",
 }) {
+  const shouldReduceMotion = useReducedMotion();
   const steps = [
     {
       id: "cart",
@@ -57,7 +59,10 @@ export default function CheckoutProgress({
 
           const content = (
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <span
+              <motion.span
+                layout={!shouldReduceMotion}
+                animate={{ scale: isCurrent ? 1.04 : 1 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
                 className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold transition sm:h-8 sm:w-8 sm:text-xs ${
                   isCompleted
                     ? "border-[#0755E9] bg-[#0755E9] text-white"
@@ -71,7 +76,7 @@ export default function CheckoutProgress({
                 ) : (
                   <Icon size={14} aria-hidden="true" />
                 )}
-              </span>
+              </motion.span>
 
               <div className="min-w-0">
                 <span className="hidden text-[9px] font-semibold uppercase tracking-wider text-[#64748B] md:block">

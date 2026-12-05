@@ -19,6 +19,7 @@ import WhyChooseUs from "@/components/home/WhyChooseUs";
 import BottomPromotionalBanner from "@/components/home/BottomPromotionalBanner";
 import Newsletter from "@/components/home/Newsletter";
 import MiniCartDrawer from "@/components/cart/MiniCartDrawer";
+import MotionReveal from "@/components/motion/MotionReveal";
 
 function ProductSectionFallback() {
   return (
@@ -137,38 +138,42 @@ export default function Home({ initialHeroBanners = [] }) {
     <>
       <main className="min-h-screen w-full overflow-x-clip bg-white">
         {/* 01. DYNAMIC CATEGORY NAVIGATION BAR */}
-        <HomeCategoryNav />
+        <MotionReveal amount={0.05}>
+          <HomeCategoryNav />
+        </MotionReveal>
 
         {/* 02. EDITORIAL HERO & FEATURED SPOTLIGHT */}
-        <HeroBanner
-          initialBanners={initialHeroBanners}
-          featuredProducts={featuredProducts}
-          featuredLoading={featuredLoading}
-        />
+        <MotionReveal amount={0.05}>
+          <HeroBanner
+            initialBanners={initialHeroBanners}
+            featuredProducts={featuredProducts}
+            featuredLoading={featuredLoading}
+          />
+        </MotionReveal>
 
         {/* 03. STORE TRUST ASSURANCES */}
-        <div className="py-6 sm:py-8">
+        <MotionReveal className="py-6 sm:py-8">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
             <TrustBar />
           </div>
-        </div>
+        </MotionReveal>
 
         {/* 04. SHOP BY CATEGORY */}
-        <div className="py-6 sm:py-10">
+        <MotionReveal className="py-6 sm:py-10">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
             <CategorySection />
           </div>
-        </div>
+        </MotionReveal>
 
         {/* 05. OFFICIAL BRAND PARTNERS */}
-        <div className="border-y border-[#E2E8F0]/70 bg-[#F8FAFC]/60 py-7 sm:py-9 [&:not(:has(section))]:hidden">
+        <MotionReveal className="border-y border-[#E2E8F0]/70 bg-[#F8FAFC]/60 py-7 sm:py-9 [&:not(:has(section))]:hidden">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
             <BrandSection />
           </div>
-        </div>
+        </MotionReveal>
 
         {/* 06. FEATURED & TRENDING PRODUCTS */}
-        <div className="py-8 sm:py-12">
+        <MotionReveal className="py-8 sm:py-12">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
             <Suspense fallback={<ProductSectionFallback />}>
               <ProductSection
@@ -183,17 +188,17 @@ export default function Home({ initialHeroBanners = [] }) {
               />
             </Suspense>
           </div>
-        </div>
+        </MotionReveal>
 
         {/* 07. MID-PAGE PROMOTIONAL BANNER */}
-        <div className="py-2 sm:py-4 [&:not(:has(section))]:hidden">
+        <MotionReveal className="py-2 sm:py-4 [&:not(:has(section))]:hidden">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
             <PromotionalBanners />
           </div>
-        </div>
+        </MotionReveal>
 
         {/* 08. BEST SELLERS / TOP-RATED FAVORITES */}
-        <div className="border-y border-[#E2E8F0]/70 bg-[#F8FAFC]/70 py-8 sm:py-12">
+        <MotionReveal className="border-y border-[#E2E8F0]/70 bg-[#F8FAFC]/70 py-8 sm:py-12">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
             <Suspense fallback={<ProductSectionFallback />}>
               <ProductSection
@@ -208,10 +213,10 @@ export default function Home({ initialHeroBanners = [] }) {
               />
             </Suspense>
           </div>
-        </div>
+        </MotionReveal>
 
         {/* 09. NEW ARRIVALS */}
-        <div className="py-8 sm:py-12">
+        <MotionReveal className="py-8 sm:py-12">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
             <Suspense fallback={<ProductSectionFallback />}>
               <ProductSection
@@ -227,10 +232,10 @@ export default function Home({ initialHeroBanners = [] }) {
               />
             </Suspense>
           </div>
-        </div>
+        </MotionReveal>
 
         {/* RECENTLY VIEWED (Authenticated users with history) */}
-        <div className="py-6 sm:py-8 [&:not(:has(section))]:hidden">
+        <MotionReveal className="py-6 sm:py-8 [&:not(:has(section))]:hidden">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
             <RecentlyViewed
               title="Recently Viewed"
@@ -238,33 +243,33 @@ export default function Home({ initialHeroBanners = [] }) {
               limit={8}
             />
           </div>
-        </div>
+        </MotionReveal>
 
         {/* VIDEO PRODUCT STORIES */}
-        <div className="py-6 sm:py-10 [&:not(:has(section))]:hidden">
+        <MotionReveal className="py-6 sm:py-10 [&:not(:has(section))]:hidden">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
             <ShopByVideos />
           </div>
-        </div>
+        </MotionReveal>
 
         {/* 10. WHY SHOP WITH ELENZO */}
-        <div className="py-6 sm:py-10">
+        <MotionReveal className="py-6 sm:py-10">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
             <WhyChooseUs />
           </div>
-        </div>
+        </MotionReveal>
 
         {/* BOTTOM PROMOTIONAL BANNER */}
-        <div className="py-4 sm:py-6 [&:not(:has(section))]:hidden">
+        <MotionReveal className="py-4 sm:py-6 [&:not(:has(section))]:hidden">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
             <BottomPromotionalBanner />
           </div>
-        </div>
+        </MotionReveal>
 
         {/* 11. NEWSLETTER */}
-        <div className="pb-10 pt-2 sm:pb-14">
+        <MotionReveal className="pb-10 pt-2 sm:pb-14">
           <Newsletter />
-        </div>
+        </MotionReveal>
       </main>
 
       {/* SLIDE-OVER MINI CART DRAWER */}

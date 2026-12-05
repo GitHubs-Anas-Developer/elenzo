@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "sonner";
 import {
@@ -76,6 +77,7 @@ function WishlistError({ message, onRetry }) {
 }
 
 function WishlistPageContent() {
+  const shouldReduceMotion = useReducedMotion();
   const dispatch = useDispatch();
 
   const wishlistState = useSelector((state) => state.wishlist);
@@ -253,23 +255,41 @@ function WishlistPageContent() {
                 aria-label="Saved wishlist products"
                 className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4"
               >
-                {products.map((product) => {
-                  const productId = getProductId(product);
-                  if (!productId) return null;
+                <AnimatePresence initial={false}>
+                  {products.map((product) => {
+                    const productId = getProductId(product);
+                    if (!productId) return null;
 
-                  return (
-                    <div key={productId} className="min-w-0">
-                      <WishlistProductCard
-                        product={product}
-                        isMutating={isMutating || isClearing}
-                        isRemoving={String(removingId) === String(productId)}
-                        isAdding={String(addingId) === String(productId)}
-                        onRemove={handleRemove}
-                        onAddToCart={handleAddToCart}
-                      />
-                    </div>
-                  );
-                })}
+                    return (
+                      <motion.div
+                        key={productId}
+                        layout={!shouldReduceMotion}
+                        initial={
+                          shouldReduceMotion ? false : { opacity: 0, y: 10 }
+                        }
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={
+                          shouldReduceMotion
+                            ? undefined
+                            : { opacity: 0, scale: 0.98 }
+                        }
+                        transition={{
+                          duration: shouldReduceMotion ? 0 : 0.24,
+                        }}
+                        className="min-w-0"
+                      >
+                        <WishlistProductCard
+                          product={product}
+                          isMutating={isMutating || isClearing}
+                          isRemoving={String(removingId) === String(productId)}
+                          isAdding={String(addingId) === String(productId)}
+                          onRemove={handleRemove}
+                          onAddToCart={handleAddToCart}
+                        />
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
               </section>
 
               <WishlistPromoBanner />

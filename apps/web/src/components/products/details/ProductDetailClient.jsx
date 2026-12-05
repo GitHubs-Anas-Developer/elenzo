@@ -10,10 +10,6 @@ import { toast } from "sonner";
 import { fetchProductBySlug } from "@/store/thunks/productThunks";
 import recentlyViewedService from "@/services/recentlyViewed.service";
 import { addToCart } from "@/store/thunks/cartThunks";
-import {
-  addToWishlist,
-  removeFromWishlist,
-} from "@/store/thunks/wishlistThunks";
 
 import Breadcrumb from "@/components/common/Breadcrumb";
 import RecentlyViewed from "@/components/recently-viewed/RecentlyViewed";
@@ -25,6 +21,7 @@ import ProductInfo from "./ProductInfo";
 import ProductVariantSelector from "./ProductVariantSelector";
 import ProductQuantitySelector from "./ProductQuantitySelector";
 import ProductActions from "./ProductActions";
+import ProductDeliveryCheck from "./ProductDeliveryCheck";
 import ProductServiceHighlights from "./ProductServiceHighlights";
 import ProductDetailTabs from "./ProductDetailTabs";
 
@@ -38,14 +35,6 @@ function getVariantMrp(variant) {
   return mrp > price ? mrp : price;
 }
 
-const getWishlistItemId = (item) => {
-  if (!item) return "";
-  if (typeof item === "string") return item;
-  return String(
-    item?._id ?? item?.id ?? item?.product?._id ?? item?.product ?? ""
-  );
-};
-
 export default function ProductDetailClient({ slug, initialProduct = null }) {
   const router = useRouter();
   const dispatch = useDispatch();
@@ -56,13 +45,6 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
   const cartIsMutating = useSelector(
     (state) => state.cart?.isMutating ?? false
   );
-  const wishlistIsMutating = useSelector(
-    (state) => state.wishlist?.isMutating ?? false
-  );
-  const wishlistProducts = useSelector(
-    (state) => state.wishlist?.products || []
-  );
-
   const [product, setProduct] = useState(initialProduct);
   const [loading, setLoading] = useState(!initialProduct);
   const [error, setError] = useState("");
@@ -189,14 +171,6 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
     return [];
   }, [product]);
 
-  const isInWishlist = useMemo(
-    () =>
-      (wishlistProducts || []).some(
-        (item) => getWishlistItemId(item) === String(product?._id || "")
-      ),
-    [wishlistProducts, product?._id]
-  );
-
   const handleVariantChange = (variantId) => {
     setSelectedVariantId(variantId);
     setQuantity(1);
@@ -275,26 +249,6 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
     router.push(`/checkout?${checkoutParams.toString()}`);
   };
 
-  const handleWishlist = async () => {
-    if (!product?._id) return;
-
-    try {
-      if (isInWishlist) {
-        await dispatch(removeFromWishlist(product._id)).unwrap();
-        toast.success("Removed from wishlist.");
-      } else {
-        await dispatch(addToWishlist(product._id)).unwrap();
-        toast.success("Saved to wishlist.");
-      }
-    } catch (err) {
-      toast.error(
-        typeof err === "string"
-          ? err
-          : err?.message || "Unable to update wishlist."
-      );
-    }
-  };
-
   if (loading) {
     return (
       <main className="min-h-screen bg-white">
@@ -358,7 +312,7 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
   ];
 
   return (
-    <main className="min-h-screen bg-white pb-24 sm:pb-12">
+    <main className="min-h-screen bg-white pb-12">
       <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
         {/* Top Navigation Row */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -374,18 +328,15 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
         </div>
 
         {/* Main 2-Column Product Hero */}
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-10">
           {/* Left Column: Product Gallery */}
-          <div className="min-w-0 lg:sticky lg:top-24 lg:col-span-6">
+          <div className="min-w-0 self-start lg:col-span-6">
             <ProductGallery
               productImages={productImages}
               productName={product.name}
               selectedImage={selectedImage}
               setSelectedImage={setSelectedImage}
               discountPercentage={discount}
-              onWishlist={handleWishlist}
-              isInWishlist={isInWishlist}
-              wishlistIsMutating={wishlistIsMutating}
             />
           </div>
 
@@ -416,20 +367,17 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
             />
 
             <ProductActions
-              sellingPrice={sellingPrice}
-              mrp={mrp}
               onAddToCart={handleAddToCart}
               onBuyNow={handleBuyNow}
-              onWishlist={handleWishlist}
-              isInWishlist={isInWishlist}
               cartIsMutating={cartIsMutating}
-              wishlistIsMutating={wishlistIsMutating}
               canPurchase={canPurchase}
             />
 
-            <ProductServiceHighlights />
+            <ProductDeliveryCheck />
           </div>
         </div>
+
+        <ProductServiceHighlights />
 
         {/* Below-the-Fold Tabbed Details & Reviews */}
         <ProductDetailTabs
@@ -456,6 +404,7 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
             title="Recently Viewed Products"
             limit={5}
             excludeProductId={product._id}
+            showWishlist={false}
           />
         </section>
       </div>

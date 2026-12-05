@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, ShoppingCart, Trash2 } from "lucide-react";
 import CartItemCard from "./CartItemCard";
 
@@ -18,6 +19,7 @@ export default function CartItemsList({
   onRemove,
   onClear,
 }) {
+  const shouldReduceMotion = useReducedMotion();
   const [confirmClear, setConfirmClear] = useState(false);
 
   const cartItems = Array.isArray(items)
@@ -91,16 +93,31 @@ export default function CartItemsList({
       {/* Product Rows */}
       <div className="px-4 sm:px-6">
         {cartItems.length > 0 ? (
-          cartItems.map((item) => (
-            <CartItemCard
-              key={item._id}
-              item={item}
-              isMutating={isMutating}
-              isItemBusy={String(activeItemId) === String(item._id)}
-              onQuantityChange={onQuantityChange}
-              onRemove={onRemove}
-            />
-          ))
+          <AnimatePresence initial={false}>
+            {cartItems.map((item) => (
+              <motion.div
+                key={item._id}
+                layout={!shouldReduceMotion}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={
+                  shouldReduceMotion
+                    ? undefined
+                    : { opacity: 0, height: 0, marginBottom: 0 }
+                }
+                transition={{ duration: shouldReduceMotion ? 0 : 0.22 }}
+                className="overflow-hidden"
+              >
+                <CartItemCard
+                  item={item}
+                  isMutating={isMutating}
+                  isItemBusy={String(activeItemId) === String(item._id)}
+                  onQuantityChange={onQuantityChange}
+                  onRemove={onRemove}
+                />
+              </motion.div>
+            ))}
+          </AnimatePresence>
         ) : (
           <div className="flex flex-col items-center justify-center py-12 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#0755E9]/15 bg-[#EFF6FF] text-[#0755E9]">

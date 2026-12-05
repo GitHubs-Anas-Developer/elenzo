@@ -17,6 +17,7 @@ export default function ProductCard({
   product,
   onAddToCart,
   onWishlistToggle,
+  showWishlist = true,
   isWishlisted = false,
   addingToCart = false,
   wishlistIsMutating = false,
@@ -95,29 +96,31 @@ export default function ProductCard({
         )}
 
         {/* Top-right Wishlist Button */}
-        <button
-          type="button"
-          onClick={() => onWishlistToggle?.(product)}
-          disabled={wishlistIsMutating}
-          aria-label={
-            isWishlisted ? "Remove from wishlist" : "Add to wishlist"
-          }
-          aria-pressed={isWishlisted}
-          className={`absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border shadow-sm backdrop-blur transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60 sm:right-4 sm:top-4 sm:h-10 sm:w-10 ${isWishlisted
-              ? "border-red-100 bg-red-50 text-red-500"
-              : "border-[#E2E8F0] bg-white text-[#64748B] hover:border-red-200 hover:bg-red-50 hover:text-red-500"
-            }`}
-        >
-          {wishlistIsMutating ? (
-            <Loader2 size={15} className="animate-spin" />
-          ) : (
-            <Heart
-              size={16}
-              strokeWidth={1.9}
-              fill={isWishlisted ? "currentColor" : "none"}
-            />
-          )}
-        </button>
+        {showWishlist && (
+          <button
+            type="button"
+            onClick={() => onWishlistToggle?.(product)}
+            disabled={wishlistIsMutating}
+            aria-label={
+              isWishlisted ? "Remove from wishlist" : "Add to wishlist"
+            }
+            aria-pressed={isWishlisted}
+            className={`absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border shadow-sm backdrop-blur transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60 sm:right-4 sm:top-4 sm:h-10 sm:w-10 ${isWishlisted
+                ? "border-red-100 bg-red-50 text-red-500"
+                : "border-[#E2E8F0] bg-white text-[#64748B] hover:border-red-200 hover:bg-red-50 hover:text-red-500"
+              }`}
+          >
+            {wishlistIsMutating ? (
+              <Loader2 size={15} className="animate-spin" />
+            ) : (
+              <Heart
+                size={16}
+                strokeWidth={1.9}
+                fill={isWishlisted ? "currentColor" : "none"}
+              />
+            )}
+          </button>
+        )}
 
         {/* Out of Stock Badge Overlay */}
         {!inStock && (

@@ -13,6 +13,7 @@ export default function RecentlyViewed({
   subtitle = "Products you explored recently.",
   limit = 10,
   excludeProductId,
+  showWishlist = true,
 }) {
   const isAuthenticated = useSelector(
     (state) => state.auth?.isAuthenticated ?? false
@@ -107,6 +108,7 @@ export default function RecentlyViewed({
       error={error}
       showViewAll={false}
       showNavigation={false}
+      showWishlist={showWishlist}
     />
   );
 }

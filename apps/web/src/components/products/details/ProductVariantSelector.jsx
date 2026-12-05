@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useCallback } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
 
 const normalizeValue = (value) => String(value ?? "").trim().toLowerCase();
@@ -93,6 +94,7 @@ export default function ProductVariantSelector({
   selectedVariantId,
   onVariantChange,
 }) {
+  const shouldReduceMotion = useReducedMotion();
   const activeVariants = useMemo(
     () =>
       Array.isArray(variants)
@@ -278,7 +280,7 @@ export default function ProductVariantSelector({
   }
 
   return (
-    <section className="mt-5 w-full space-y-5" aria-label="Product options">
+    <section className="mt-4 w-full space-y-4" aria-label="Product options">
       {/* Color Swatches */}
       {colorOptions.length > 0 && (
         <div className="space-y-2.5">
@@ -299,13 +301,16 @@ export default function ProductVariantSelector({
               const available = color.variants.some(isAvailable);
 
               return (
-                <button
+                <motion.button
                   key={normalizeValue(color.name)}
                   type="button"
                   disabled={!available}
                   onClick={() => handleColorChange(color)}
                   aria-label={`Color ${color.name}${!available ? " (Out of stock)" : ""}`}
                   aria-pressed={isSelected}
+                  whileTap={
+                    shouldReduceMotion || !available ? undefined : { scale: 0.97 }
+                  }
                   className={`group flex items-center gap-2 rounded-xl border px-3 py-2 transition-all ${
                     isSelected
                       ? "border-[#0755E9] bg-[#EFF6FF] text-[#082B70] ring-1 ring-[#0755E9]"
@@ -320,23 +325,39 @@ export default function ProductVariantSelector({
                     className="relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-black/15"
                     style={{ backgroundColor: color.hex }}
                   >
-                    {isSelected && (
-                      <Check
-                        size={12}
-                        strokeWidth={3}
-                        className={
-                          isLightColor(color.name)
-                            ? "text-[#101828]"
-                            : "text-white"
-                        }
-                      />
-                    )}
+                    <AnimatePresence initial={false}>
+                      {isSelected && (
+                        <motion.span
+                          key="selected"
+                          initial={
+                            shouldReduceMotion
+                              ? false
+                              : { opacity: 0, scale: 0.7 }
+                          }
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={
+                            shouldReduceMotion ? undefined : { opacity: 0, scale: 0.7 }
+                          }
+                          transition={{ duration: shouldReduceMotion ? 0 : 0.14 }}
+                        >
+                          <Check
+                            size={12}
+                            strokeWidth={3}
+                            className={
+                              isLightColor(color.name)
+                                ? "text-[#101828]"
+                                : "text-white"
+                            }
+                          />
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
                   </span>
 
                   <span className="text-xs font-semibold capitalize">
                     {color.name}
                   </span>
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -361,12 +382,15 @@ export default function ProductVariantSelector({
               const available = isAttributeValueAvailable(group.key, value);
 
               return (
-                <button
+                <motion.button
                   key={`${group.key}-${value}`}
                   type="button"
                   disabled={!available}
                   onClick={() => handleAttributeChange(group.key, value)}
                   aria-pressed={isSelected}
+                  whileTap={
+                    shouldReduceMotion || !available ? undefined : { scale: 0.97 }
+                  }
                   className={`min-w-16 rounded-xl border px-4 py-2 text-xs font-bold transition-all sm:text-sm ${
                     isSelected
                       ? "border-[#0755E9] bg-[#EFF6FF] text-[#0755E9] ring-1 ring-[#0755E9]"
@@ -378,7 +402,7 @@ export default function ProductVariantSelector({
                   }`}
                 >
                   {value}
-                </button>
+                </motion.button>
               );
             })}
           </div>

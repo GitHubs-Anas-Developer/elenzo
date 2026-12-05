@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Card, Skeleton, Statistic } from "antd";
+import { motion, useReducedMotion } from "motion/react";
 import {
   Ban,
   Clock,
@@ -21,6 +22,7 @@ const formatCurrency = (amount = 0) =>
   }).format(Number(amount || 0));
 
 export default function OverviewCards({ overview, orderStats = {}, loading }) {
+  const shouldReduceMotion = useReducedMotion();
   const cards = [
     {
       title: "Total Revenue",
@@ -99,53 +101,67 @@ export default function OverviewCards({ overview, orderStats = {}, loading }) {
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {cards.map((card) => {
+      {cards.map((card, index) => {
         const Icon = card.icon;
 
         return (
-          <Link key={card.title} href={card.href} className="block group">
-            <Card
-              className="h-full !border-[#E2E8F0] transition-all group-hover:!border-[#0755E9]/40 group-hover:shadow-sm"
-              styles={{ body: { padding: "18px 20px" } }}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  {loading ? (
-                    <Skeleton active paragraph={{ rows: 1 }} title={{ width: "60%" }} />
-                  ) : (
-                    <>
-                      <Statistic
-                        title={
-                          <span className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-                            {card.title}
-                          </span>
-                        }
-                        value={card.value}
-                        formatter={card.formatter}
-                        styles={{
-                          content: {
-                            fontSize: "1.5rem",
-                            fontWeight: 800,
-                            color: "#101828",
-                            lineHeight: 1.3,
-                          },
-                        }}
+          <motion.div
+            key={card.title}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: shouldReduceMotion ? 0 : 0.28,
+              delay: shouldReduceMotion ? 0 : index * 0.035,
+            }}
+          >
+            <Link href={card.href} className="group block">
+              <Card
+                className="h-full !border-[#E2E8F0] transition-all group-hover:!border-[#0755E9]/40 group-hover:shadow-sm"
+                styles={{ body: { padding: "18px 20px" } }}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    {loading ? (
+                      <Skeleton
+                        active
+                        paragraph={{ rows: 1 }}
+                        title={{ width: "60%" }}
                       />
-                      <p className="mt-1.5 truncate text-xs text-[#64748B]">
-                        {card.subtitle}
-                      </p>
-                    </>
-                  )}
-                </div>
+                    ) : (
+                      <>
+                        <Statistic
+                          title={
+                            <span className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+                              {card.title}
+                            </span>
+                          }
+                          value={card.value}
+                          formatter={card.formatter}
+                          styles={{
+                            content: {
+                              fontSize: "1.5rem",
+                              fontWeight: 800,
+                              color: "#101828",
+                              lineHeight: 1.3,
+                            },
+                          }}
+                        />
+                        <p className="mt-1.5 truncate text-xs text-[#64748B]">
+                          {card.subtitle}
+                        </p>
+                      </>
+                    )}
+                  </div>
 
-                <div
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${card.accentBg} ${card.accentText}`}
-                >
-                  <Icon size={20} strokeWidth={2} />
+                  <div
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${card.accentBg} ${card.accentText}`}
+                  >
+                    <Icon size={20} strokeWidth={2} />
+                  </div>
                 </div>
-              </div>
-            </Card>
-          </Link>
+              </Card>
+            </Link>
+          </motion.div>
         );
       })}
     </div>

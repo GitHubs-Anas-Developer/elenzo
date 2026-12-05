@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import ProductCard from "./ProductCard";
 import ProductSkeleton from "./ProductSkeleton";
 import ProductEmptyState from "./ProductEmptyState";
@@ -30,6 +31,7 @@ export default function ProductGrid({
   addingProductId = null,
   wishlistIsMutating = false,
 }) {
+  const shouldReduceMotion = useReducedMotion();
   const safeProducts = useMemo(
     () => (Array.isArray(products) ? products : []),
     [products]
@@ -78,34 +80,46 @@ export default function ProductGrid({
   }
 
   return (
-    <div
+    <motion.div
       className={`${gridClassName} transition-opacity duration-150 ${
         loading ? "opacity-65" : "opacity-100"
       }`}
       aria-busy={loading}
+      layout={!shouldReduceMotion}
     >
-      {safeProducts.map((product) => {
-        const productId = product?._id ?? product?.id;
-        if (!productId) return null;
+      <AnimatePresence initial={false}>
+        {safeProducts.map((product) => {
+          const productId = product?._id ?? product?.id;
+          if (!productId) return null;
 
-        const normalizedId = String(productId);
-        const isWishlisted = wishlistedIds.has(normalizedId);
-        const isAddingToCart = String(addingProductId ?? "") === normalizedId;
+          const normalizedId = String(productId);
+          const isWishlisted = wishlistedIds.has(normalizedId);
+          const isAddingToCart = String(addingProductId ?? "") === normalizedId;
 
-        return (
-          <div key={normalizedId} className="min-w-0">
-            <ProductCard
-              product={product}
-              viewMode={viewMode}
-              onAddToCart={onAddToCart}
-              onWishlistToggle={onWishlistToggle}
-              isWishlisted={isWishlisted}
-              addingToCart={isAddingToCart}
-              wishlistIsMutating={wishlistIsMutating}
-            />
-          </div>
-        );
-      })}
-    </div>
+          return (
+            <motion.div
+              key={normalizedId}
+              layout={!shouldReduceMotion}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0, y: 6 }}
+              viewport={{ once: true, amount: 0.12 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.24 }}
+              className="min-w-0"
+            >
+              <ProductCard
+                product={product}
+                viewMode={viewMode}
+                onAddToCart={onAddToCart}
+                onWishlistToggle={onWishlistToggle}
+                isWishlisted={isWishlisted}
+                addingToCart={isAddingToCart}
+                wishlistIsMutating={wishlistIsMutating}
+              />
+            </motion.div>
+          );
+        })}
+      </AnimatePresence>
+    </motion.div>
   );
 }
