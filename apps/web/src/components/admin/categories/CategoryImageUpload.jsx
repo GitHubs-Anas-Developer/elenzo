@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { App as AntdApp, Button, Card } from "antd";
 import { ImagePlus, Trash2 } from "lucide-react";
 
 export default function CategoryImageUpload({
@@ -10,6 +11,7 @@ export default function CategoryImageUpload({
   onImageChange,
   onImageRemove,
 }) {
+  const { notification } = AntdApp.useApp();
   const [previewUrl, setPreviewUrl] = useState("");
   const preview = image instanceof File ? previewUrl : image?.url || "";
 
@@ -31,13 +33,19 @@ export default function CategoryImageUpload({
     ];
 
     if (!allowedTypes.includes(file.type)) {
-      alert("Please select a JPG, PNG or WEBP image.");
+      notification.error({
+        message: "Unsupported format",
+        description: "Please select a JPG, PNG or WEBP image.",
+      });
       e.target.value = "";
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      alert("Image size must be less than 5MB.");
+      notification.error({
+        message: "File too large",
+        description: "Image size must be less than 5MB.",
+      });
       e.target.value = "";
       return;
     }
@@ -53,21 +61,23 @@ export default function CategoryImageUpload({
   };
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <Card
+      className="!border-[#E2E8F0]"
+      title={
+        <div className="py-0.5">
+          <h2 className="!m-0 text-base font-bold text-[#101828]">
+            Category Image
+          </h2>
+          <p className="mt-0.5 text-xs font-normal text-[#64748B]">
+            Upload a category image. JPG, PNG or WEBP, maximum 5MB.
+          </p>
+        </div>
+      }
+    >
       <div>
-        <h2 className="text-lg font-semibold text-slate-900">
-          Category Image
-        </h2>
-
-        <p className="mt-1 text-sm text-slate-500">
-          Upload a category image. JPG, PNG or WEBP, maximum 5MB.
-        </p>
-      </div>
-
-      <div className="mt-5">
         {preview ? (
           <div className="relative max-w-sm">
-            <div className="relative aspect-video overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+            <div className="relative aspect-video overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
               <Image
                 src={preview}
                 alt="Category preview"
@@ -77,24 +87,26 @@ export default function CategoryImageUpload({
               />
             </div>
 
-            <button
-              type="button"
+            <Button
+              type="primary"
+              danger
+              size="small"
+              shape="circle"
               onClick={handleImageRemove}
-              className="absolute -right-2 -top-2 rounded-full bg-red-600 p-2 text-white shadow hover:bg-red-700"
+              className="!absolute !-right-2 !-top-2 shadow-sm"
               aria-label="Remove category image"
-            >
-              <Trash2 size={15} />
-            </button>
+              icon={<Trash2 size={14} />}
+            />
           </div>
         ) : (
-          <label className="flex min-h-48 max-w-sm cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center transition hover:border-blue-500 hover:bg-blue-50">
-            <ImagePlus size={32} className="text-slate-400" />
+          <label className="flex min-h-48 max-w-sm cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center transition hover:border-[#0755E9] hover:bg-[#EFF6FF]/60">
+            <ImagePlus size={32} className="text-[#94A3B8]" />
 
-            <span className="mt-3 text-sm font-medium text-slate-700">
+            <span className="mt-3 text-sm font-semibold text-[#101828]">
               Click to select category image
             </span>
 
-            <span className="mt-1 text-xs text-slate-500">
+            <span className="mt-1 text-xs text-[#64748B]">
               JPG, PNG or WEBP (Max 5MB)
             </span>
 
@@ -108,11 +120,11 @@ export default function CategoryImageUpload({
         )}
 
         {image instanceof File && (
-          <p className="mt-3 max-w-sm truncate text-xs text-slate-500">
+          <p className="mt-3 max-w-sm truncate text-xs text-[#64748B]">
             Selected: {image.name}
           </p>
         )}
       </div>
-    </section>
+    </Card>
   );
 }

@@ -49,7 +49,7 @@ export default function AdminSidebar({ collapsed = false, onNavigate }) {
         href="/admin"
         onClick={() => onNavigate?.()}
         aria-label={`${BRAND_NAME} Admin Dashboard`}
-        className={`elz-admin-brand flex h-[68px] shrink-0 items-center border-b border-[#E2E8F0] transition-all ${
+        className={`elz-admin-brand flex h-16 shrink-0 items-center border-b border-[#E2E8F0] transition-all ${
           collapsed ? "justify-center px-2" : "justify-between gap-2 px-5"
         }`}
       >

@@ -18,6 +18,7 @@ import {
 import { Eye, RefreshCw, Search, Truck } from "lucide-react";
 
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import { AdminEmptyState, AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 import adminOrderService from "@/services/adminOrderService";
 import { formatDateShort } from "@/components/orders/orderTimelineUtils";
 import {
@@ -364,7 +365,7 @@ export default function AdminShippingPage() {
       />
 
       <Card className="!border-[#E2E8F0]">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="md:col-span-2">
             <Input
               allowClear
@@ -393,11 +394,18 @@ export default function AdminShippingPage() {
             ]}
           />
         </div>
-      </Card>
 
-      {error && <Alert type="error" showIcon title={error} />}
+        {error && (
+          <div className="mb-4">
+            <AdminErrorState
+              title="Unable to load shipments"
+              description={error}
+              onRetry={loadShipments}
+              retrying={loading}
+            />
+          </div>
+        )}
 
-      <Card className="!border-[#E2E8F0]" styles={{ body: { padding: 0 } }}>
         <Table
           rowKey="_id"
           columns={columns}
@@ -405,9 +413,20 @@ export default function AdminShippingPage() {
           loading={loading}
           pagination={false}
           scroll={{ x: 880 }}
+          locale={{
+            emptyText: (
+              <AdminEmptyState
+                title="No shipments found"
+                description="Try clearing your search or fulfillment stage filter."
+              />
+            ),
+          }}
         />
 
-        <div className="flex justify-end border-t border-[#E2E8F0] px-5 py-4">
+        <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-[#E2E8F0] pt-4 sm:flex-row">
+          <p className="text-xs text-[#64748B]">
+            Showing {orders.length} of {pagination.totalOrders || 0} shipments
+          </p>
           <Pagination
             current={pagination.currentPage || filters.page}
             total={pagination.totalOrders || 0}

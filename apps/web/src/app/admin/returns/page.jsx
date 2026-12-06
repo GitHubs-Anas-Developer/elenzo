@@ -3,10 +3,12 @@ import DynamicImage from "@/components/common/DynamicImage";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { App as AntdApp, Button, Card, DatePicker, Input, Pagination, Select, Statistic, Table, Tag } from "antd";
-import { ArrowUpDown, CalendarDays, Eye, RefreshCw, RotateCcw, Search } from "lucide-react";
+import { App as AntdApp, Button, Card, DatePicker, Input, Pagination, Select, Table, Tag } from "antd";
+import { ArrowUpDown, CalendarDays, CheckCircle2, ClipboardCheck, Clock, Eye, RefreshCw, RotateCcw, Search } from "lucide-react";
 
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import AdminStatCard from "@/components/admin/ui/AdminStatCard";
+import { AdminEmptyState, AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 import adminReturnService from "@/services/adminReturnService";
 
 const STATUS_OPTIONS = [
@@ -120,6 +122,10 @@ export default function AdminReturnsPage() {
 
   const updateFilter = (key, value) => setFilters((current) => ({ ...current, [key]: value, page: 1 }));
 
+  const inspectionQueueCount =
+    Number(statusCounts.Approved || 0) +
+    Number(statusCounts.ProductReceived || 0);
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
@@ -129,8 +135,39 @@ export default function AdminReturnsPage() {
         extra={<Button icon={<RefreshCw size={15} className={loading ? "animate-spin" : ""} />} onClick={loadReturns}>Refresh</Button>}
       />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        {statCards.map(([label, value], index) => <Card key={label} size="small" className="!border-[#E2E8F0]"><Statistic title={<span className="text-xs">{label}</span>} value={value} prefix={index === 0 ? <RotateCcw size={15} className="mr-1 text-[#0755E9]" /> : null} /></Card>)}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <AdminStatCard
+          title="Total Requests"
+          value={totalRequestCount.toLocaleString("en-IN")}
+          subtitle="All-time return requests"
+          icon={RotateCcw}
+          tone="primary"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Pending Review"
+          value={Number(statusCounts.Requested || 0).toLocaleString("en-IN")}
+          subtitle="Awaiting approval"
+          icon={Clock}
+          tone="amber"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Pickup & Inspection"
+          value={inspectionQueueCount.toLocaleString("en-IN")}
+          subtitle={`${statusCounts.ProductReceived || 0} received · ${statusCounts.Approved || 0} awaiting`}
+          icon={ClipboardCheck}
+          tone="indigo"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Refunded"
+          value={Number(statusCounts.Refunded || 0).toLocaleString("en-IN")}
+          subtitle={`${statusCounts.RefundProcessing || 0} processing`}
+          icon={CheckCircle2}
+          tone="emerald"
+          loading={loading}
+        />
       </div>
 
       <Card className="!border-[#E2E8F0]">
@@ -142,9 +179,33 @@ export default function AdminReturnsPage() {
           <Select value={filters.sort} onChange={(value) => updateFilter("sort", value)} suffixIcon={<ArrowUpDown size={14} />} options={[{ value: "newest", label: "Newest first" }, { value: "oldest", label: "Oldest first" }]} />
         </div>
 
-        {error && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-        <Table rowKey="_id" columns={columns} dataSource={rows} loading={loading} pagination={false} scroll={{ x: 1120 }} locale={{ emptyText: <div className="py-8 text-sm text-[#64748B]">{filters.search || filters.status !== "all" ? "No return requests match these filters." : "No return requests yet."}</div> }} />
-        <div className="mt-4 flex flex-col gap-2 text-xs text-[#64748B] sm:flex-row sm:items-center sm:justify-between">
+        {error && (
+          <div className="mb-4">
+            <AdminErrorState
+              title="Unable to load return requests"
+              description={error}
+              onRetry={loadReturns}
+              retrying={loading}
+            />
+          </div>
+        )}
+        <Table
+          rowKey="_id"
+          columns={columns}
+          dataSource={rows}
+          loading={loading}
+          pagination={false}
+          scroll={{ x: 1120 }}
+          locale={{
+            emptyText: (
+              <AdminEmptyState
+                title={filters.search || filters.status !== "all" ? "No matching return requests" : "No return requests yet"}
+                description="Try clearing your search or status filter."
+              />
+            ),
+          }}
+        />
+        <div className="mt-4 flex flex-col gap-2 border-t border-[#E2E8F0] pt-4 text-xs text-[#64748B] sm:flex-row sm:items-center sm:justify-between">
           <span>{pagination.total || 0} requests · Page {pagination.page || filters.page} of {pagination.totalPages || 1}</span>
           <Pagination current={pagination.page || filters.page} total={pagination.total || 0} pageSize={filters.limit} showSizeChanger onChange={(page, limit) => setFilters((current) => ({ ...current, page, limit }))} />
         </div>

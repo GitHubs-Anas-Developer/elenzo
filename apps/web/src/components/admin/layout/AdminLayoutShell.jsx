@@ -94,15 +94,11 @@ export default function AdminLayoutShell({ children }) {
           onOpenMobileDrawer={() => setMobileOpen(true)}
         />
 
-        {/* Breadcrumb Strip */}
-        <div className="elz-admin-breadcrumbs border-b border-[#E2E8F0] bg-white py-2.5">
-          <div className="elz-admin-breadcrumb-inner mx-auto w-full max-w-[1600px]">
-            <Breadcrumb items={breadcrumbItems} />
-          </div>
-        </div>
-
         <Content className="elz-admin-content w-full min-w-0 flex-1 !p-0">
           <div className="elz-admin-page-frame mx-auto w-full min-w-0 max-w-[1600px]">
+            <div className="elz-admin-breadcrumbs-inline mb-3">
+              <Breadcrumb items={breadcrumbItems} />
+            </div>
             <div className="elz-admin-page">{children}</div>
           </div>
         </Content>

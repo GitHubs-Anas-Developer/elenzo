@@ -26,6 +26,8 @@ import {
 } from "lucide-react";
 
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import AdminStatCard from "@/components/admin/ui/AdminStatCard";
+import { AdminEmptyState, AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 import adminPaymentService from "@/services/adminPaymentService";
 
 const STATUS_COLORS = {
@@ -229,39 +231,43 @@ export default function AdminPaymentsPage() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Total Gateway Records"
-            value={pagination.total || 0}
-            prefix={<CreditCard size={16} className="mr-1 text-[#0755E9]" />}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Paid (Page)"
-            value={paidOnPage}
-            prefix={<CheckCircle2 size={16} className="mr-1 text-emerald-600" />}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Refunded / Partial (Page)"
-            value={refundedOnPage}
-            prefix={<Clock size={16} className="mr-1 text-[#0755E9]" />}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Reconciliation Flags"
-            value={reconCount}
-            prefix={<ShieldAlert size={16} className="mr-1 text-orange-600" />}
-          />
-        </Card>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <AdminStatCard
+          title="Total Gateway Records"
+          value={(pagination.total || 0).toLocaleString("en-IN")}
+          subtitle="All Razorpay transactions"
+          icon={CreditCard}
+          tone="primary"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Paid (Page)"
+          value={paidOnPage.toLocaleString("en-IN")}
+          subtitle="Captured payments"
+          icon={CheckCircle2}
+          tone="emerald"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Refunded / Partial"
+          value={refundedOnPage.toLocaleString("en-IN")}
+          subtitle="On current page"
+          icon={Clock}
+          tone="indigo"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Reconciliation Flags"
+          value={reconCount.toLocaleString("en-IN")}
+          subtitle="Needs verification"
+          icon={ShieldAlert}
+          tone="orange"
+          loading={loading}
+        />
       </div>
 
       <Card className="!border-[#E2E8F0]">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="md:col-span-2">
             <Input
               allowClear
@@ -289,11 +295,18 @@ export default function AdminPaymentsPage() {
             ]}
           />
         </div>
-      </Card>
 
-      {error && <Alert type="error" showIcon title={error} />}
+        {error && (
+          <div className="mb-4">
+            <AdminErrorState
+              title="Unable to load payments"
+              description={error}
+              onRetry={loadPayments}
+              retrying={loading}
+            />
+          </div>
+        )}
 
-      <Card className="!border-[#E2E8F0]" styles={{ body: { padding: 0 } }}>
         <Table
           rowKey="_id"
           columns={columns}
@@ -301,9 +314,20 @@ export default function AdminPaymentsPage() {
           loading={loading}
           pagination={false}
           scroll={{ x: 980 }}
+          locale={{
+            emptyText: (
+              <AdminEmptyState
+                title="No payment transactions found"
+                description="Try clearing your search or status filter."
+              />
+            ),
+          }}
         />
 
-        <div className="flex justify-end border-t border-[#E2E8F0] px-5 py-4">
+        <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-[#E2E8F0] pt-4 sm:flex-row">
+          <p className="text-xs text-[#64748B]">
+            Showing {payments.length} of {pagination.total || 0} transactions
+          </p>
           <Pagination
             current={pagination.page || filters.page}
             total={pagination.total || 0}

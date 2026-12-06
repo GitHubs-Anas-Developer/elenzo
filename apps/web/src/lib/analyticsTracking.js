@@ -75,6 +75,9 @@ const getAttribution = () => {
   return Object.values(attribution).some(Boolean) ? attribution : undefined;
 };
 
+const normalizeConsentChoice = (value) =>
+  value === "granted" || value === "denied" ? value : null;
+
 export const hasAnalyticsConsent = () =>
   typeof window !== "undefined" &&
   (() => {
@@ -91,21 +94,40 @@ export const hasAnalyticsConsent = () =>
 
 export const getAnalyticsConsentChoice = () => {
   if (typeof window === "undefined") return null;
-  if (sessionConsentOverride !== null) return sessionConsentOverride;
+  if (sessionConsentOverride !== null) {
+    return normalizeConsentChoice(sessionConsentOverride);
+  }
   try {
-    return window.localStorage.getItem(CONSENT_KEY);
+    return normalizeConsentChoice(window.localStorage.getItem(CONSENT_KEY));
   } catch (error) {
     console.warn("Analytics consent could not be read.", error);
     return null;
   }
 };
 
+export const subscribeAnalyticsConsent = (callback) => {
+  if (typeof window === "undefined") return () => {};
+  const handleStorage = (event) => {
+    if (!event.key || event.key === CONSENT_KEY) {
+      callback();
+    }
+  };
+  window.addEventListener("storage", handleStorage);
+  window.addEventListener("elenzo-analytics-consent-change", callback);
+  return () => {
+    window.removeEventListener("storage", handleStorage);
+    window.removeEventListener("elenzo-analytics-consent-change", callback);
+  };
+};
+
 export const setAnalyticsConsent = (choice) => {
   if (typeof window === "undefined") return false;
-  sessionConsentOverride = choice;
+  const normalized = normalizeConsentChoice(choice);
+  if (!normalized) return false;
+  sessionConsentOverride = normalized;
   try {
-    window.localStorage.setItem(CONSENT_KEY, choice);
-    if (choice === "denied") {
+    window.localStorage.setItem(CONSENT_KEY, normalized);
+    if (normalized === "denied") {
       window.localStorage.removeItem(VISITOR_KEY);
       window.sessionStorage.removeItem(SESSION_KEY);
       documentReferrerCaptured = false;

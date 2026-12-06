@@ -3,11 +3,12 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Alert, Card, Spin } from "antd";
 
 import adminCouponService from "@/services/adminCouponService";
 import CouponForm from "@/components/admin/coupons/CouponForm";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import { AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 
 export default function EditCouponPage() {
   const router = useRouter();
@@ -113,21 +114,20 @@ export default function EditCouponPage() {
       />
 
       {loading ? (
-        <div className="flex min-h-64 items-center justify-center gap-3 text-slate-500">
-          <Loader2 size={22} className="animate-spin" />
-          Loading coupon details...
-        </div>
+        <Card className="!border-[#E2E8F0]">
+          <div className="flex min-h-64 flex-col items-center justify-center gap-3">
+            <Spin size="large" />
+            <p className="text-sm text-[#64748B]">Loading coupon details...</p>
+          </div>
+        </Card>
       ) : error && !coupon ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
+        <AdminErrorState
+          title="Unable to load coupon"
+          description={error}
+        />
       ) : coupon ? (
         <>
-          {error && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {error}
-            </div>
-          )}
+          {error && <Alert type="error" showIcon title={error} />}
 
           <CouponForm
             key={coupon._id}

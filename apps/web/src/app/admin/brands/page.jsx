@@ -21,6 +21,8 @@ import { Pencil, Plus, RefreshCw, Search, Store, Trash2 } from "lucide-react";
 import useAdminBrands from "@/hooks/useAdminBrands";
 import brandService from "@/services/brandService";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import AdminFilterBar from "@/components/admin/ui/AdminFilterBar";
+import { AdminEmptyState, AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 
 export default function AdminBrandsPage() {
   const { notification } = AntdApp.useApp();
@@ -184,18 +186,22 @@ export default function AdminBrandsPage() {
         }
       />
 
-      <Card className="!border-[#E2E8F0]">
-        <Input
-          allowClear
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          prefix={<Search size={15} className="text-[#94A3B8]" />}
-          placeholder="Search brands..."
-          className="max-w-md"
-        />
-      </Card>
+      <AdminFilterBar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search brands..."
+        hasActiveFilters={Boolean(search.trim())}
+        onReset={() => setSearch("")}
+      />
 
-      {error && <Alert type="error" showIcon title={error} />}
+      {error && (
+        <AdminErrorState
+          title="Unable to load brands"
+          description={error}
+          onRetry={refreshBrands}
+          retrying={loading}
+        />
+      )}
 
       <Card className="!border-[#E2E8F0]" styles={{ body: { padding: 0 } }}>
         <Table
@@ -205,6 +211,14 @@ export default function AdminBrandsPage() {
           loading={loading}
           pagination={{ pageSize: 12 }}
           scroll={{ x: 700 }}
+          locale={{
+            emptyText: (
+              <AdminEmptyState
+                title="No brands found"
+                description="Add a new brand or clear your search query."
+              />
+            ),
+          }}
         />
       </Card>
 

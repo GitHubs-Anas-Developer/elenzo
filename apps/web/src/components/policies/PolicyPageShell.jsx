@@ -20,6 +20,7 @@ export default function PolicyPageShell({
   title,
   introduction,
   sections = [],
+  children = null,
 }) {
   const { brandName, supportEmail, effectiveDate } = POLICY_BUSINESS_CONFIG;
 
@@ -171,6 +172,8 @@ export default function PolicyPageShell({
                 ))}
               </div>
             </div>
+
+            {children}
 
             {/* Policy Bottom CTA */}
             <section className="rounded-2xl border border-[#082B70] bg-[#082B70] p-6 text-white sm:p-7">

@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Alert, Button, Card, Spin } from "antd";
 
 import adminProductService from "@/services/adminProductService";
 import categoryService from "@/services/categoryService";
@@ -710,30 +710,45 @@ export default function EditProductPage() {
     brandsLoading
   ) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center gap-3 text-slate-500">
-        <Loader2
-          className="animate-spin text-blue-600"
-          size={32}
+      <div className="space-y-6">
+        <AdminPageHeader
+          title="Edit Product"
+          subtitle="Update product information, images, specifications and variants."
+          backHref="/admin/products"
+          backLabel="Back to Products"
         />
-        Loading product information...
+        <Card className="!border-[#E2E8F0]">
+          <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3">
+            <Spin size="large" />
+            <p className="text-sm text-[#64748B]">
+              Loading product information...
+            </p>
+          </div>
+        </Card>
       </div>
     );
   }
 
   if (productError || !product) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-6">
-        <p className="text-sm text-red-700">
-          {productError || "Product not found."}
-        </p>
-
-        <button
-          type="button"
-          onClick={() => router.push("/admin/products")}
-          className="mt-4 text-sm font-medium text-blue-600 hover:underline"
-        >
-          Back to Products
-        </button>
+      <div className="space-y-6">
+        <AdminPageHeader
+          title="Edit Product"
+          subtitle="Update product information, images, specifications and variants."
+          backHref="/admin/products"
+          backLabel="Back to Products"
+        />
+        <Alert
+          type="error"
+          showIcon
+          title="Unable to load product"
+          description={productError || "Product not found."}
+          action={
+            <Button size="small" onClick={() => router.push("/admin/products")}>
+              Back to Products
+            </Button>
+          }
+        />
       </div>
     );
   }
@@ -747,11 +762,7 @@ export default function EditProductPage() {
         backLabel="Back to Products"
       />
 
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <Alert type="error" showIcon title={error} />}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <ProductBasicInformation

@@ -337,22 +337,153 @@ export default function ProductBasicInformation({
 
       <Card
         className="!border-[#E2E8F0] shadow-xs"
-        title={<div className="flex items-center gap-2"><Truck size={16} className="text-[#0755E9]" /><span className="font-bold">SEO, Shipping & Tax</span></div>}
+        title={
+          <div className="flex items-center gap-2.5 py-1">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#0755E9]">
+              <Truck size={17} />
+            </div>
+            <div>
+              <h2 className="!m-0 text-base font-bold text-[#101828]">
+                SEO, Shipping & Tax
+              </h2>
+              <p className="mt-0.5 text-xs font-normal text-[#64748B]">
+                Configure search metadata, HSN/GST tax classification, package dimensions, and fulfillment policies.
+              </p>
+            </div>
+          </div>
+        }
       >
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div><label className={labelClass}>SEO Title</label><Input maxLength={180} showCount value={formData.seoTitle || ""} onChange={(e) => triggerSynthetic("seoTitle", e.target.value)} /></div>
-          <div><label className={labelClass}>SEO Keywords</label><Input value={formData.seoKeywords || ""} onChange={(e) => triggerSynthetic("seoKeywords", e.target.value)} placeholder="Comma separated" /></div>
-          <div className="md:col-span-2"><label className={labelClass}>SEO Description</label><Input.TextArea maxLength={320} showCount rows={2} value={formData.seoDescription || ""} onChange={(e) => triggerSynthetic("seoDescription", e.target.value)} /></div>
-          <div><label className={labelClass}>HSN Code</label><Input value={formData.hsnCode || ""} onChange={(e) => triggerSynthetic("hsnCode", e.target.value)} /></div>
-          <div><label className={labelClass}>GST Rate (%)</label><InputNumber min={0} max={100} className="!w-full" value={formData.gstRate === "" ? null : Number(formData.gstRate)} onChange={(value) => triggerSynthetic("gstRate", value ?? "")} placeholder="Set only after tax review" /></div>
-          <div><label className={labelClass}>Weight (grams)</label><InputNumber min={0} className="!w-full" value={formData.weight === "" ? null : Number(formData.weight)} onChange={(value) => triggerSynthetic("weight", value ?? "")} /></div>
-          <div className="grid grid-cols-3 gap-2"><div><label className={labelClass}>Length (cm)</label><InputNumber min={0} className="!w-full" value={formData.length === "" ? null : Number(formData.length)} onChange={(value) => triggerSynthetic("length", value ?? "")} /></div><div><label className={labelClass}>Width (cm)</label><InputNumber min={0} className="!w-full" value={formData.width === "" ? null : Number(formData.width)} onChange={(value) => triggerSynthetic("width", value ?? "")} /></div><div><label className={labelClass}>Height (cm)</label><InputNumber min={0} className="!w-full" value={formData.height === "" ? null : Number(formData.height)} onChange={(value) => triggerSynthetic("height", value ?? "")} /></div></div>
-          <div><label className={labelClass}>Warranty</label><Input value={formData.warranty || ""} onChange={(e) => triggerSynthetic("warranty", e.target.value)} placeholder="e.g. 1 year manufacturer warranty" /></div>
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div>
+            <label className={labelClass}>SEO Title</label>
+            <Input
+              size="large"
+              maxLength={180}
+              showCount
+              value={formData.seoTitle || ""}
+              onChange={(e) => triggerSynthetic("seoTitle", e.target.value)}
+              placeholder="Custom search title (optional)"
+            />
+          </div>
+          <div>
+            <label className={labelClass}>SEO Keywords</label>
+            <Input
+              size="large"
+              value={formData.seoKeywords || ""}
+              onChange={(e) => triggerSynthetic("seoKeywords", e.target.value)}
+              placeholder="e.g. earbuds, bluetooth, anc, wireless"
+            />
+          </div>
+          <div className="md:col-span-2">
+            <label className={labelClass}>SEO Description</label>
+            <Input.TextArea
+              maxLength={320}
+              showCount
+              rows={2}
+              value={formData.seoDescription || ""}
+              onChange={(e) => triggerSynthetic("seoDescription", e.target.value)}
+              placeholder="Brief search engine summary for this product..."
+            />
+          </div>
+          <div>
+            <label className={labelClass}>HSN Code</label>
+            <Input
+              size="large"
+              value={formData.hsnCode || ""}
+              onChange={(e) => triggerSynthetic("hsnCode", e.target.value)}
+              placeholder="e.g. 85183000"
+            />
+          </div>
+          <div>
+            <label className={labelClass}>GST Rate (%)</label>
+            <InputNumber
+              size="large"
+              min={0}
+              max={100}
+              className="!w-full"
+              value={formData.gstRate === "" ? null : Number(formData.gstRate)}
+              onChange={(value) => triggerSynthetic("gstRate", value ?? "")}
+              placeholder="e.g. 18"
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Weight (grams)</label>
+            <InputNumber
+              size="large"
+              min={0}
+              className="!w-full"
+              value={formData.weight === "" ? null : Number(formData.weight)}
+              onChange={(value) => triggerSynthetic("weight", value ?? "")}
+              placeholder="e.g. 250"
+            />
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className={labelClass}>Length (cm)</label>
+              <InputNumber
+                size="large"
+                min={0}
+                className="!w-full"
+                value={formData.length === "" ? null : Number(formData.length)}
+                onChange={(value) => triggerSynthetic("length", value ?? "")}
+                placeholder="L"
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Width (cm)</label>
+              <InputNumber
+                size="large"
+                min={0}
+                className="!w-full"
+                value={formData.width === "" ? null : Number(formData.width)}
+                onChange={(value) => triggerSynthetic("width", value ?? "")}
+                placeholder="W"
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Height (cm)</label>
+              <InputNumber
+                size="large"
+                min={0}
+                className="!w-full"
+                value={formData.height === "" ? null : Number(formData.height)}
+                onChange={(value) => triggerSynthetic("height", value ?? "")}
+                placeholder="H"
+              />
+            </div>
+          </div>
+          <div className="md:col-span-2">
+            <label className={labelClass}>Warranty</label>
+            <Input
+              size="large"
+              value={formData.warranty || ""}
+              onChange={(e) => triggerSynthetic("warranty", e.target.value)}
+              placeholder="e.g. 1 year manufacturer warranty"
+            />
+          </div>
         </div>
-        <div className="mt-4 flex flex-wrap gap-5">
-          <label className="flex items-center gap-2 text-sm"><Switch checked={formData.isTaxable !== false} onChange={(checked) => triggerSynthetic("isTaxable", checked)} /> Taxable</label>
-          <label className="flex items-center gap-2 text-sm"><Switch checked={formData.returnEligible !== false} onChange={(checked) => triggerSynthetic("returnEligible", checked)} /> Returns eligible</label>
-          <label className="flex items-center gap-2 text-sm"><Switch checked={Boolean(formData.isFreeShipping)} onChange={(checked) => triggerSynthetic("isFreeShipping", checked)} /> Free shipping</label>
+        <div className="mt-5 flex flex-wrap gap-6 border-t border-[#E2E8F0] pt-4">
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-[#101828]">
+            <Switch
+              checked={formData.isTaxable !== false}
+              onChange={(checked) => triggerSynthetic("isTaxable", checked)}
+            />
+            Taxable
+          </label>
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-[#101828]">
+            <Switch
+              checked={formData.returnEligible !== false}
+              onChange={(checked) => triggerSynthetic("returnEligible", checked)}
+            />
+            Returns eligible
+          </label>
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-[#101828]">
+            <Switch
+              checked={Boolean(formData.isFreeShipping)}
+              onChange={(checked) => triggerSynthetic("isFreeShipping", checked)}
+            />
+            Free shipping
+          </label>
         </div>
       </Card>
 

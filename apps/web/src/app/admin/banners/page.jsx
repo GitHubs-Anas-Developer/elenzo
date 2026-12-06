@@ -31,6 +31,8 @@ import {
   Trash2,
 } from "lucide-react";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import AdminStatCard from "@/components/admin/ui/AdminStatCard";
+import { AdminEmptyState, AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 import {
   deleteBanner,
   fetchAdminBanners,
@@ -360,36 +362,35 @@ export default function AdminBannersPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card className="border-[#E2E8F0] shadow-xs">
-          <Statistic
-            title="Total Banners"
-            value={adminBanners.length}
-            prefix={<Layers size={18} className="text-[#0755E9]" />}
-          />
-        </Card>
-
-        <Card className="border-[#E2E8F0] shadow-xs">
-          <Statistic
-            title="Active Banners"
-            value={activeCount}
-            prefix={<CheckCircle2 size={18} className="text-emerald-600" />}
-            styles={{ content: { color: "#059669" } }}
-          />
-        </Card>
-
-        <Card className="border-[#E2E8F0] shadow-xs">
-          <Statistic
-            title="Inactive Banners"
-            value={inactiveCount}
-            prefix={<Power size={18} className="text-[#64748B]" />}
-            styles={{ content: { color: "#475569" } }}
-          />
-        </Card>
+        <AdminStatCard
+          title="Total Banners"
+          value={adminBanners.length.toLocaleString("en-IN")}
+          subtitle="All configured campaigns"
+          icon={Layers}
+          tone="primary"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Active Banners"
+          value={activeCount.toLocaleString("en-IN")}
+          subtitle="Visible on storefront"
+          icon={CheckCircle2}
+          tone="emerald"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Inactive Banners"
+          value={inactiveCount.toLocaleString("en-IN")}
+          subtitle="Paused or scheduled"
+          icon={Power}
+          tone="slate"
+          loading={loading}
+        />
       </div>
 
-      {/* Filters */}
-      <Card className="border-[#E2E8F0] shadow-xs">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+      {/* Filters & Table */}
+      <Card className="!border-[#E2E8F0]">
+        <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-12">
           <div className="md:col-span-6">
             <Input
               size="large"
@@ -431,23 +432,18 @@ export default function AdminBannersPage() {
             />
           </div>
         </div>
-      </Card>
 
-      {(actionError || error) && (
-        <Alert
-          type="error"
-          showIcon
-          title={actionError || error}
-          closable={Boolean(actionError)}
-          onClose={() => setActionError("")}
-        />
-      )}
+        {(actionError || error) && (
+          <div className="mb-4">
+            <AdminErrorState
+              title="Unable to load banners"
+              description={actionError || error}
+              onRetry={() => dispatch(fetchAdminBanners())}
+              retrying={loading}
+            />
+          </div>
+        )}
 
-      {/* Table */}
-      <Card
-        className="overflow-hidden border-[#E2E8F0] shadow-xs"
-        styles={{ body: { padding: 0 } }}
-      >
         <Table
           rowKey="_id"
           columns={columns}
@@ -457,7 +453,10 @@ export default function AdminBannersPage() {
           scroll={{ x: 1120 }}
           locale={{
             emptyText: (
-              <Empty description="No banners found" className="py-10" />
+              <AdminEmptyState
+                title="No banners found"
+                description="Create a banner or clear your active filters."
+              />
             ),
           }}
         />

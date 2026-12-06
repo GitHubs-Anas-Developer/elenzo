@@ -7,15 +7,15 @@ export default function ProductViewToggle({
   setViewMode,
 }) {
   const buttonClass = (active) =>
-    `flex h-7 w-8 items-center justify-center rounded-lg transition-all duration-150 sm:h-8 sm:w-9 ${
+    `flex h-[30px] w-8 items-center justify-center rounded-[7px] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0755E9] ${
       active
         ? "bg-[#0755E9] text-white shadow-xs"
-        : "text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#101828]"
+        : "text-[#64748B] hover:bg-white hover:text-[#101828]"
     }`;
 
   return (
     <div
-      className="flex h-9 shrink-0 items-center gap-1 rounded-xl border border-[#E2E8F0] bg-white p-1 sm:h-10"
+      className="inline-flex h-10 shrink-0 items-center gap-1 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] p-1"
       role="group"
       aria-label="Product display mode"
     >

@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
+import { Alert, App as AntdApp, Button, Card, Input } from "antd";
 
 import {
   Upload,
@@ -55,6 +56,7 @@ const extractProducts = (response) => {
 export default function CreateProductVideoPage() {
   const dispatch = useDispatch();
   const router = useRouter();
+  const { notification } = AntdApp.useApp();
 
   const { uploading } = useSelector(
     (state) => state.productVideos
@@ -437,67 +439,43 @@ export default function CreateProductVideoPage() {
 
             {/* Video title */}
             <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#475569]">
                 Video Title <span className="text-red-500">*</span>
               </label>
 
-              <input
-                type="text"
+              <Input
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 maxLength={100}
+                showCount
                 placeholder="Example: Discover Premium Earbuds"
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
               />
-
-              <p className="mt-1 text-right text-xs text-slate-400">
-                {title.length}/100
-              </p>
             </div>
 
             {/* Description */}
             <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#475569]">
                 Description
               </label>
 
-              <textarea
+              <Input.TextArea
                 value={description}
-                onChange={(event) =>
-                  setDescription(event.target.value)
-                }
+                onChange={(event) => setDescription(event.target.value)}
                 maxLength={500}
                 rows={5}
+                showCount
                 placeholder="Write a short description for this product video..."
-                className="w-full resize-y rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
               />
-
-              <p className="text-right text-xs text-slate-400">
-                {description.length}/500
-              </p>
             </div>
 
             {/* Video requirements */}
-            <div className="rounded-lg border border-blue-100 bg-blue-50 p-4">
-              <div className="flex gap-3">
-                <Film
-                  className="shrink-0 text-blue-700"
-                  size={20}
-                />
-
-                <div>
-                  <p className="text-sm font-semibold text-blue-900">
-                    Video requirements
-                  </p>
-
-                  <p className="mt-1 text-xs leading-5 text-blue-700">
-                    MP4, WebM or MOV format. Maximum file size:
-                    100 MB. Vertical 9:16 videos are recommended
-                    for Reels.
-                  </p>
-                </div>
-              </div>
-            </div>
+            <Alert
+              type="info"
+              showIcon
+              icon={<Film size={17} />}
+              title="Video requirements"
+              description="MP4, WebM or MOV format. Maximum file size: 100 MB. Vertical 9:16 videos are recommended for Reels."
+            />
           </div>
 
           {/* Video upload */}
@@ -580,39 +558,29 @@ export default function CreateProductVideoPage() {
         </div>
 
         {/* Error */}
-        {error && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+        {error && <Alert type="error" showIcon title={error} />}
 
         {/* Actions */}
-        <div className="flex flex-col-reverse justify-end gap-3 border-t border-slate-200 pt-5 sm:flex-row">
-          <Link
-            href="/admin/product-videos"
-            className="rounded-lg border border-slate-300 px-5 py-3 text-center text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-          >
-            Cancel
-          </Link>
+        <Card className="!border-[#E2E8F0]">
+          <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
+            <Button
+              onClick={() => router.push("/admin/product-videos")}
+              disabled={uploading}
+            >
+              Cancel
+            </Button>
 
-          <button
-            type="submit"
-            disabled={uploading || productsLoading}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {uploading ? (
-              <>
-                <Loader2 size={18} className="animate-spin" />
-                Uploading Video...
-              </>
-            ) : (
-              <>
-                <Upload size={18} />
-                Upload Product Video
-              </>
-            )}
-          </button>
-        </div>
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={uploading}
+              disabled={productsLoading}
+              icon={<Upload size={15} />}
+            >
+              {uploading ? "Uploading Video..." : "Upload Product Video"}
+            </Button>
+          </div>
+        </Card>
       </form>
     </div>
   );

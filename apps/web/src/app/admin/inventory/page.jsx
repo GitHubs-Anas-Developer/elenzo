@@ -19,6 +19,8 @@ import {
 import { AlertTriangle, Boxes, History, RefreshCw } from "lucide-react";
 
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import AdminStatCard from "@/components/admin/ui/AdminStatCard";
+import { AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 import adminInventoryService from "@/services/adminInventoryService";
 
 const formatDate = (date) =>
@@ -222,30 +224,40 @@ export default function AdminInventoryPage() {
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Low-Stock Variants"
-            value={lowPagination.total || 0}
-            prefix={<AlertTriangle size={16} className="mr-1 text-orange-600" />}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Out-of-Stock Variants"
-            value={outPagination.total || 0}
-            prefix={<Boxes size={16} className="mr-1 text-red-600" />}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Ledger Movements"
-            value={histPagination.total || 0}
-            prefix={<History size={16} className="mr-1 text-[#0755E9]" />}
-          />
-        </Card>
+        <AdminStatCard
+          title="Low-Stock Variants"
+          value={(lowPagination.total || 0).toLocaleString("en-IN")}
+          subtitle="SKUs at or below threshold"
+          icon={AlertTriangle}
+          tone="orange"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Out-of-Stock Variants"
+          value={(outPagination.total || 0).toLocaleString("en-IN")}
+          subtitle="Requires immediate restock"
+          icon={Boxes}
+          tone="rose"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Ledger Movements"
+          value={(histPagination.total || 0).toLocaleString("en-IN")}
+          subtitle="Total recorded stock audits"
+          icon={History}
+          tone="primary"
+          loading={loading}
+        />
       </div>
 
-      {error && <Alert type="error" showIcon title={error} />}
+      {error && (
+        <AdminErrorState
+          title="Unable to load inventory data"
+          description={error}
+          onRetry={() => loadAll()}
+          retrying={loading}
+        />
+      )}
 
       <Card className="!border-[#E2E8F0]">
         <Tabs

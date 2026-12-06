@@ -32,6 +32,8 @@ import {
 
 import useAdminOrders from "@/hooks/useAdminOrders";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import AdminStatCard from "@/components/admin/ui/AdminStatCard";
+import { AdminEmptyState, AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 import {
   clearQuickOrder,
   selectAdminQuickOrder,
@@ -297,40 +299,44 @@ export default function AdminOrdersPage() {
       />
 
       {/* Quick KPIs */}
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Total Filtered"
-            value={totalOrders}
-            prefix={<ShoppingCart size={16} className="mr-1 text-[#0755E9]" />}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Pending (Page)"
-            value={pendingCount}
-            prefix={<Clock size={16} className="mr-1 text-amber-600" />}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Active Fulfillment"
-            value={processingCount}
-            prefix={<Truck size={16} className="mr-1 text-[#0755E9]" />}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Delivered (Page)"
-            value={deliveredCount}
-            prefix={<Package size={16} className="mr-1 text-emerald-600" />}
-          />
-        </Card>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <AdminStatCard
+          title="Total Filtered"
+          value={totalOrders.toLocaleString("en-IN")}
+          subtitle="Matching current filters"
+          icon={ShoppingCart}
+          tone="primary"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Pending (Page)"
+          value={pendingCount.toLocaleString("en-IN")}
+          subtitle="Awaiting confirmation"
+          icon={Clock}
+          tone="amber"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Active Fulfillment"
+          value={processingCount.toLocaleString("en-IN")}
+          subtitle="Confirmed & processing"
+          icon={Truck}
+          tone="indigo"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Delivered (Page)"
+          value={deliveredCount.toLocaleString("en-IN")}
+          subtitle="Completed deliveries"
+          icon={Package}
+          tone="emerald"
+          loading={loading}
+        />
       </div>
 
-      {/* Filters Toolbar */}
+      {/* Filters, Error, Table & Pagination */}
       <Card className="!border-[#E2E8F0]">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-12">
+        <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-12">
           <div className="xl:col-span-4">
             <Input
               allowClear
@@ -402,7 +408,7 @@ export default function AdminOrdersPage() {
         </div>
 
         {hasFilters && (
-          <div className="mt-3 flex justify-end">
+          <div className="mb-4 flex justify-end">
             <Button
               size="small"
               icon={<X size={14} />}
@@ -423,15 +429,18 @@ export default function AdminOrdersPage() {
             </Button>
           </div>
         )}
-      </Card>
 
-      {error && <Alert type="error" showIcon title={error} />}
+        {error && (
+          <div className="mb-4">
+            <AdminErrorState
+              title="Unable to load orders"
+              description={error}
+              onRetry={refreshOrders}
+              retrying={loading}
+            />
+          </div>
+        )}
 
-      {/* Orders Table */}
-      <Card
-        className="!border-[#E2E8F0]"
-        styles={{ body: { padding: 0 } }}
-      >
         <Table
           rowKey="_id"
           columns={columns}
@@ -439,10 +448,17 @@ export default function AdminOrdersPage() {
           loading={loading}
           pagination={false}
           scroll={{ x: 1080 }}
-          locale={{ emptyText: "No orders matched the selected filters" }}
+          locale={{
+            emptyText: (
+              <AdminEmptyState
+                title="No orders found"
+                description="No orders matched the selected filters."
+              />
+            ),
+          }}
         />
 
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-[#E2E8F0] px-5 py-4 sm:flex-row">
+        <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-[#E2E8F0] pt-4 sm:flex-row">
           <p className="text-xs text-[#64748B]">
             Showing {orders.length} of {totalOrders} orders
           </p>

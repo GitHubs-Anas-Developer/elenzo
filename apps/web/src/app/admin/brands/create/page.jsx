@@ -1,11 +1,10 @@
-
 "use client";
 
 import DynamicImage from "@/components/common/DynamicImage";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { ImagePlus, Loader2, Save, X } from "lucide-react";
+import { Alert, App as AntdApp, Button, Card, Input, Switch } from "antd";
+import { ImagePlus, Save, X } from "lucide-react";
 
 import brandService from "@/services/brandService";
 import adminProductService from "@/services/adminProductService";
@@ -13,6 +12,7 @@ import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 
 export default function CreateBrandPage() {
   const router = useRouter();
+  const { notification } = AntdApp.useApp();
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -24,7 +24,6 @@ export default function CreateBrandPage() {
 
   const handleLogoChange = (event) => {
     const file = event.target.files?.[0];
-
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
@@ -44,7 +43,6 @@ export default function CreateBrandPage() {
 
   const removeLogo = () => {
     if (preview) URL.revokeObjectURL(preview);
-
     setLogo(null);
     setPreview("");
   };
@@ -61,17 +59,13 @@ export default function CreateBrandPage() {
       setLoading(true);
       setError("");
 
-      let logoData = {
-        url: "",
-        publicId: "",
-      };
+      let logoData = { url: "", publicId: "" };
 
       if (logo) {
         const uploadResponse = await adminProductService.uploadImages(
           [logo],
           "brands",
         );
-
         const uploadedImage = uploadResponse.data?.[0];
 
         if (!uploadedImage?.url) {
@@ -91,6 +85,10 @@ export default function CreateBrandPage() {
         isActive,
       });
 
+      notification.success({
+        message: "Brand Created",
+        description: `"${name.trim()}" has been added to your brands.`,
+      });
       router.push("/admin/brands");
       router.refresh();
     } catch (err) {
@@ -105,162 +103,116 @@ export default function CreateBrandPage() {
   };
 
   return (
-    <div className="mx-auto w-full space-y-6">
+    <div className="space-y-6">
       <AdminPageHeader
         title="Create Brand"
-        subtitle="Add a new brand to your store."
+        subtitle="Add a new verified gadget or electronics brand to ELENZO."
         backHref="/admin/brands"
         backLabel="Back to Brands"
       />
 
-      {/* Form */}
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-6 rounded-xl border border-slate-200 bg-white p-5 sm:p-7"
-      >
-        {error && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+      {error && <Alert type="error" showIcon title={error} />}
 
-        {/* Brand Name */}
-        <div>
-          <label className="mb-2 block text-sm font-semibold text-slate-700">
-            Brand Name <span className="text-red-500">*</span>
-          </label>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-8">
+            <Card className="!border-[#E2E8F0]" title="Brand Details">
+              <div className="space-y-4">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                    Brand Name *
+                  </label>
+                  <Input
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="e.g. Apple, Samsung, Sony"
+                    maxLength={100}
+                  />
+                </div>
 
-          <input
-            type="text"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="e.g. Apple, Samsung, Sony"
-            maxLength={100}
-            required
-            className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-          />
-        </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                    Description
+                  </label>
+                  <Input.TextArea
+                    value={description}
+                    onChange={(event) => setDescription(event.target.value)}
+                    placeholder="Enter brand description..."
+                    rows={4}
+                    maxLength={500}
+                    showCount
+                  />
+                </div>
 
-        {/* Description */}
-        <div>
-          <label className="mb-2 block text-sm font-semibold text-slate-700">
-            Description
-          </label>
-
-          <textarea
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            placeholder="Enter brand description..."
-            rows={4}
-            maxLength={500}
-            className="w-full resize-y rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-          />
-
-          <p className="mt-1 text-right text-xs text-slate-400">
-            {description.length}/500
-          </p>
-        </div>
-
-        {/* Brand Logo */}
-        <div>
-          <label className="mb-2 block text-sm font-semibold text-slate-700">
-            Brand Logo
-          </label>
-
-          {preview ? (
-            <div className="relative flex h-40 w-40 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <DynamicImage
-                src={preview}
-                alt="Brand logo preview"
-                className="h-full w-full object-contain"
-              />
-
-              <button
-                type="button"
-                onClick={removeLogo}
-                className="absolute -right-2 -top-2 rounded-full bg-red-600 p-1.5 text-white hover:bg-red-700"
-                title="Remove logo"
-              >
-                <X size={16} />
-              </button>
-            </div>
-          ) : (
-            <label className="flex h-40 w-full max-w-xs cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 transition hover:border-blue-500 hover:bg-blue-50">
-              <ImagePlus size={30} className="text-slate-400" />
-
-              <span className="mt-2 text-sm font-medium text-slate-700">
-                Choose Brand Logo
-              </span>
-
-              <span className="mt-1 text-xs text-slate-400">
-                PNG, JPG, WEBP (Max 5MB)
-              </span>
-
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleLogoChange}
-                className="hidden"
-              />
-            </label>
-          )}
-        </div>
-
-        {/* Status */}
-        <div className="flex items-center justify-between rounded-lg border border-slate-200 p-4">
-          <div>
-            <p className="text-sm font-semibold text-slate-800">
-              Brand Status
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Control whether this brand is active.
-            </p>
+                <div className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                  <div>
+                    <p className="text-sm font-semibold text-[#101828]">
+                      Brand Status
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#64748B]">
+                      Control whether this brand is active and visible in the store.
+                    </p>
+                  </div>
+                  <Switch checked={isActive} onChange={setIsActive} />
+                </div>
+              </div>
+            </Card>
           </div>
 
-          <button
-            type="button"
-            role="switch"
-            aria-checked={isActive}
-            onClick={() => setIsActive((previous) => !previous)}
-            className={`relative h-6 w-11 rounded-full transition ${
-              isActive ? "bg-blue-700" : "bg-slate-300"
-            }`}
-          >
-            <span
-              className={`absolute top-1 h-4 w-4 rounded-full bg-white transition ${
-                isActive ? "left-6" : "left-1"
-              }`}
-            />
-          </button>
+          <div className="lg:col-span-4">
+            <Card className="!border-[#E2E8F0]" title="Brand Logo">
+              {preview ? (
+                <div className="relative mx-auto flex h-44 w-full max-w-[220px] items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                  <DynamicImage
+                    src={preview}
+                    alt="Brand logo preview"
+                    className="h-full w-full object-contain"
+                  />
+                  <button
+                    type="button"
+                    onClick={removeLogo}
+                    className="absolute -right-2 -top-2 rounded-full bg-red-600 p-1.5 text-white shadow hover:bg-red-700"
+                    aria-label="Remove logo"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              ) : (
+                <label className="flex h-44 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-center transition hover:border-[#0755E9] hover:bg-[#EFF6FF]/60">
+                  <ImagePlus size={28} className="text-[#94A3B8]" />
+                  <span className="mt-2 text-sm font-semibold text-[#101828]">
+                    Choose Brand Logo
+                  </span>
+                  <span className="mt-1 text-xs text-[#64748B]">
+                    PNG, JPG, WEBP (Max 5MB)
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleLogoChange}
+                    className="hidden"
+                  />
+                </label>
+              )}
+            </Card>
+          </div>
         </div>
 
-        {/* Actions */}
-        <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
-          <Link
-            href="/admin/brands"
-            className="inline-flex items-center justify-center rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Cancel
-          </Link>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading ? (
-              <>
-                <Loader2 size={17} className="animate-spin" />
-                Creating...
-              </>
-            ) : (
-              <>
-                <Save size={17} />
-                Create Brand
-              </>
-            )}
-          </button>
-        </div>
+        <Card className="!border-[#E2E8F0]">
+          <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
+            <Button onClick={() => router.push("/admin/brands")} disabled={loading}>
+              Cancel
+            </Button>
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={loading}
+              icon={<Save size={15} />}
+            >
+              Create Brand
+            </Button>
+          </div>
+        </Card>
       </form>
     </div>
   );

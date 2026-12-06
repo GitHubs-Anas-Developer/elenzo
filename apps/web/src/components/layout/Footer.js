@@ -50,6 +50,10 @@ const footerSections = [
       { label: "Return & Refund Policy", href: "/return-policy" },
       { label: "Shipping & Delivery Policy", href: "/shipping-policy" },
       { label: "Privacy Policy", href: "/privacy-policy" },
+      {
+        label: "Privacy & Analytics Settings",
+        href: "/privacy-policy#privacy-analytics-settings",
+      },
       { label: "Terms & Conditions", href: "/terms" },
     ],
   },

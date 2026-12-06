@@ -14,6 +14,9 @@ import {
 import { Mail, RefreshCw, Search, UserCheck, UserMinus } from "lucide-react";
 
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import AdminStatCard from "@/components/admin/ui/AdminStatCard";
+import AdminFilterBar from "@/components/admin/ui/AdminFilterBar";
+import { AdminEmptyState, AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 import newsletterService from "@/services/newsletterService";
 
 const formatDate = (date) =>
@@ -120,43 +123,50 @@ export default function AdminNewsletterPage() {
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Active Subscribers"
-            value={stats.totalSubscribers || 0}
-            prefix={<UserCheck size={16} className="mr-1 text-emerald-600" />}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Unsubscribed"
-            value={stats.unsubscribedCount || 0}
-            prefix={<UserMinus size={16} className="mr-1 text-slate-500" />}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Filtered List"
-            value={pagination.total || 0}
-            prefix={<Mail size={16} className="mr-1 text-[#0755E9]" />}
-          />
-        </Card>
+        <AdminStatCard
+          title="Active Subscribers"
+          value={(stats.totalSubscribers || 0).toLocaleString("en-IN")}
+          subtitle="Opted-in email contacts"
+          icon={UserCheck}
+          tone="emerald"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Unsubscribed"
+          value={(stats.unsubscribedCount || 0).toLocaleString("en-IN")}
+          subtitle="Opted-out contacts"
+          icon={UserMinus}
+          tone="slate"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Filtered List"
+          value={(pagination.total || 0).toLocaleString("en-IN")}
+          subtitle="Matching current search"
+          icon={Mail}
+          tone="primary"
+          loading={loading}
+        />
       </div>
 
-      <Card className="!border-[#E2E8F0]">
-        <Input
-          allowClear
-          value={filters.search}
-          onChange={(e) =>
-            setFilters((p) => ({ ...p, search: e.target.value, page: 1 }))
-          }
-          prefix={<Search size={15} className="text-[#94A3B8]" />}
-          placeholder="Search subscriber email..."
-          className="max-w-md"
-        />
-      </Card>
+      <AdminFilterBar
+        searchValue={filters.search}
+        onSearchChange={(value) =>
+          setFilters((p) => ({ ...p, search: value, page: 1 }))
+        }
+        searchPlaceholder="Search subscriber email..."
+        hasActiveFilters={Boolean(filters.search.trim())}
+        onReset={() => setFilters((p) => ({ ...p, search: "", page: 1 }))}
+      />
 
-      {error && <Alert type="error" showIcon title={error} />}
+      {error && (
+        <AdminErrorState
+          title="Unable to load subscribers"
+          description={error}
+          onRetry={loadNewsletter}
+          retrying={loading}
+        />
+      )}
 
       <Card className="!border-[#E2E8F0]" styles={{ body: { padding: 0 } }}>
         <Table
@@ -166,6 +176,14 @@ export default function AdminNewsletterPage() {
           loading={loading}
           pagination={false}
           scroll={{ x: 580 }}
+          locale={{
+            emptyText: (
+              <AdminEmptyState
+                title="No subscribers found"
+                description="Try clearing your search query."
+              />
+            ),
+          }}
         />
 
         <div className="flex justify-end border-t border-[#E2E8F0] px-5 py-4">

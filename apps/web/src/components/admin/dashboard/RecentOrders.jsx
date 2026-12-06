@@ -1,41 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Button, Card, Table, Tag } from "antd";
+import { Button, Card, Table } from "antd";
 import { ArrowRight } from "lucide-react";
-
-const formatCurrency = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(Number(amount || 0));
-
-const formatDate = (date) =>
-  date
-    ? new Date(date).toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    : "—";
-
-const ORDER_STATUS_COLORS = {
-  Pending: "gold",
-  Confirmed: "blue",
-  Processing: "geekblue",
-  Shipped: "purple",
-  Delivered: "green",
-  Cancelled: "red",
-};
-
-const PAYMENT_STATUS_COLORS = {
-  Pending: "gold",
-  Paid: "green",
-  Failed: "red",
-  PartiallyRefunded: "orange",
-  Refunded: "default",
-};
+import AdminStatusTag from "@/components/admin/ui/AdminStatusTag";
+import {
+  formatAdminCurrency,
+  formatAdminDate,
+} from "@/components/admin/ui/adminTokens";
 
 export default function RecentOrders({ orders = [], loading = false }) {
   const columns = [
@@ -72,7 +44,7 @@ export default function RecentOrders({ orders = [], loading = false }) {
       key: "totalAmount",
       render: (amt) => (
         <span className="font-bold tabular-nums text-[#101828]">
-          {formatCurrency(amt)}
+          {formatAdminCurrency(amt)}
         </span>
       ),
     },
@@ -81,9 +53,7 @@ export default function RecentOrders({ orders = [], loading = false }) {
       key: "payment",
       render: (_, record) => (
         <div className="flex flex-col items-start gap-1">
-          <Tag color={PAYMENT_STATUS_COLORS[record.paymentStatus] || "default"}>
-            {record.paymentStatus || "Pending"}
-          </Tag>
+          <AdminStatusTag type="payment" value={record.paymentStatus || "Pending"} />
           <span className="text-[11px] text-[#64748B]">
             {record.paymentMethod}
           </span>
@@ -95,9 +65,7 @@ export default function RecentOrders({ orders = [], loading = false }) {
       dataIndex: "orderStatus",
       key: "orderStatus",
       render: (status) => (
-        <Tag color={ORDER_STATUS_COLORS[status] || "default"}>
-          {status || "Pending"}
-        </Tag>
+        <AdminStatusTag type="order" value={status || "Pending"} />
       ),
     },
     {
@@ -105,7 +73,7 @@ export default function RecentOrders({ orders = [], loading = false }) {
       dataIndex: "createdAt",
       key: "createdAt",
       render: (date) => (
-        <span className="text-xs text-[#64748B]">{formatDate(date)}</span>
+        <span className="text-xs text-[#64748B]">{formatAdminDate(date)}</span>
       ),
     },
   ];

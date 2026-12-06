@@ -20,6 +20,8 @@ import { Eye, EyeOff, MessageSquare, RefreshCw, Search } from "lucide-react";
 
 import useAdminReviews from "@/hooks/useAdminReviews";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import AdminStatCard from "@/components/admin/ui/AdminStatCard";
+import { AdminEmptyState, AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 
 const formatDate = (date) =>
   date
@@ -149,27 +151,30 @@ export default function AdminReviewsPage() {
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Total Reviews"
-            value={pagination?.total ?? 0}
-            prefix={<MessageSquare size={16} className="mr-1 text-[#0755E9]" />}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Visible (Page)"
-            value={visibleCount}
-            prefix={<Eye size={16} className="mr-1 text-emerald-600" />}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Hidden (Page)"
-            value={hiddenCount}
-            prefix={<EyeOff size={16} className="mr-1 text-red-600" />}
-          />
-        </Card>
+        <AdminStatCard
+          title="Total Reviews"
+          value={(pagination?.total ?? 0).toLocaleString("en-IN")}
+          subtitle="All customer feedback"
+          icon={MessageSquare}
+          tone="primary"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Visible (Page)"
+          value={visibleCount.toLocaleString("en-IN")}
+          subtitle="Published on storefront"
+          icon={Eye}
+          tone="emerald"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Hidden (Page)"
+          value={hiddenCount.toLocaleString("en-IN")}
+          subtitle="Moderated / hidden"
+          icon={EyeOff}
+          tone="rose"
+          loading={loading}
+        />
       </div>
 
       <Card className="!border-[#E2E8F0]">

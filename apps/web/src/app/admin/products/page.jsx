@@ -32,6 +32,7 @@ import adminProductService from "@/services/adminProductService";
 import categoryService from "@/services/categoryService";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 import ProductDeleteModal from "@/components/admin/products/ProductDeleteModal";
+import { AdminEmptyState, AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 
 const formatPrice = (amount = 0) =>
   new Intl.NumberFormat("en-IN", {
@@ -373,15 +374,11 @@ export default function AdminProductsPage() {
       </Card>
 
       {error && (
-        <Alert
-          type="error"
-          showIcon
-          title={error}
-          action={
-            <Button size="small" onClick={refreshProducts}>
-              Retry
-            </Button>
-          }
+        <AdminErrorState
+          title="Unable to load products"
+          description={error}
+          onRetry={refreshProducts}
+          retrying={loading}
         />
       )}
 
@@ -393,6 +390,14 @@ export default function AdminProductsPage() {
           loading={loading}
           pagination={false}
           scroll={{ x: 1040 }}
+          locale={{
+            emptyText: (
+              <AdminEmptyState
+                title="No products found"
+                description="Add a new product or adjust your search and filter criteria."
+              />
+            ),
+          }}
         />
 
         <div className="flex flex-col items-center justify-between gap-3 border-t border-[#E2E8F0] px-5 py-4 sm:flex-row">

@@ -33,7 +33,6 @@ const createAdmin = async () => {
 
       await existingAdmin.save();
 
-      console.log("Admin password reset successfully");
     } else {
       await User.create({
         name: process.env.ADMIN_NAME?.trim() || "ELENZO Admin",

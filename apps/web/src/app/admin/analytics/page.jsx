@@ -1,8 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Card, Empty, Segmented, Statistic, Table, Tag } from "antd";
-import { RefreshCw } from "lucide-react";
+import { Alert, Button, Card, Empty, Segmented, Table, Tag } from "antd";
+import {
+  IndianRupee,
+  RefreshCw,
+  RotateCcw,
+  ShoppingCart,
+  Users,
+} from "lucide-react";
 import {
   Cell,
   Pie,
@@ -13,15 +19,10 @@ import {
 
 import useAdminDashboard from "@/hooks/useAdminDashboard";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import AdminStatCard from "@/components/admin/ui/AdminStatCard";
+import { formatAdminCurrency } from "@/components/admin/ui/adminTokens";
 import SalesAnalytics from "@/components/admin/dashboard/SalesAnalytics";
 import WebsiteAnalytics from "@/components/admin/analytics/WebsiteAnalytics";
-
-const formatINR = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(Number(amount || 0));
 
 const STATUS_COLORS = [
   "#F59E0B",
@@ -74,31 +75,53 @@ export default function AdminAnalyticsPage() {
 
       <WebsiteAnalytics />
 
-      {error && <Alert type="error" showIcon title={error} />}
+      {error && (
+        <Alert
+          type="error"
+          showIcon
+          title="Unable to load store analytics"
+          description={error}
+          action={
+            <Button size="small" danger onClick={refreshDashboard}>
+              Retry
+            </Button>
+          }
+        />
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Paid Revenue"
-            value={data.overview?.totalRevenue ?? 0}
-            formatter={formatINR}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic title="Total Orders" value={data.overview?.totalOrders ?? 0} />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Total Customers"
-            value={data.overview?.totalCustomers ?? 0}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Completed Refunds"
-            value={data.overview?.totalRefunds ?? 0}
-          />
-        </Card>
+        <AdminStatCard
+          title="Paid Revenue"
+          value={formatAdminCurrency(data.overview?.totalRevenue ?? 0)}
+          subtitle="Net settled order volume"
+          icon={IndianRupee}
+          tone="primary"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Total Orders"
+          value={(data.overview?.totalOrders ?? 0).toLocaleString("en-IN")}
+          subtitle="All recorded orders"
+          icon={ShoppingCart}
+          tone="indigo"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Total Customers"
+          value={(data.overview?.totalCustomers ?? 0).toLocaleString("en-IN")}
+          subtitle="Registered accounts"
+          icon={Users}
+          tone="emerald"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Completed Refunds"
+          value={(data.overview?.totalRefunds ?? 0).toLocaleString("en-IN")}
+          subtitle="Processed refund count"
+          icon={RotateCcw}
+          tone="orange"
+          loading={loading}
+        />
       </div>
 
       <SalesAnalytics
@@ -174,7 +197,7 @@ export default function AdminAnalyticsPage() {
                 title: "Volume",
                 dataIndex: "totalAmount",
                 render: (amt) => (
-                  <span className="font-bold">{formatINR(amt)}</span>
+                  <span className="font-bold tabular-nums">{formatAdminCurrency(amt)}</span>
                 ),
               },
             ]}

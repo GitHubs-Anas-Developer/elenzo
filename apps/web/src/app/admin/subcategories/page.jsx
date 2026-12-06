@@ -28,6 +28,8 @@ import {
 import useAdminCategories from "@/hooks/useAdminCategories";
 import categoryService from "@/services/categoryService";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import AdminFilterBar from "@/components/admin/ui/AdminFilterBar";
+import { AdminEmptyState, AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 
 export default function AdminSubcategoriesPage() {
   const { notification } = AntdApp.useApp();
@@ -206,29 +208,35 @@ export default function AdminSubcategoriesPage() {
         }
       />
 
-      <Card className="!border-[#E2E8F0]">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <div className="md:col-span-2">
-            <Input
-              allowClear
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              prefix={<Search size={15} className="text-[#94A3B8]" />}
-              placeholder="Search subcategories..."
-            />
-          </div>
-          <Select
-            value={parentFilter}
-            onChange={setParentFilter}
-            options={[
-              { value: "all", label: "All Parent Departments" },
-              ...rootParents.map((p) => ({ value: p._id, label: p.name })),
-            ]}
-          />
-        </div>
-      </Card>
+      <AdminFilterBar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search subcategories..."
+        hasActiveFilters={Boolean(search.trim()) || parentFilter !== "all"}
+        onReset={() => {
+          setSearch("");
+          setParentFilter("all");
+        }}
+      >
+        <Select
+          value={parentFilter}
+          onChange={setParentFilter}
+          className="w-full sm:w-56"
+          options={[
+            { value: "all", label: "All Parent Departments" },
+            ...rootParents.map((p) => ({ value: p._id, label: p.name })),
+          ]}
+        />
+      </AdminFilterBar>
 
-      {error && <Alert type="error" showIcon title={error} />}
+      {error && (
+        <AdminErrorState
+          title="Unable to load subcategories"
+          description={error}
+          onRetry={refreshCategories}
+          retrying={loading}
+        />
+      )}
 
       <Card className="!border-[#E2E8F0]" styles={{ body: { padding: 0 } }}>
         <Table
@@ -238,6 +246,14 @@ export default function AdminSubcategoriesPage() {
           loading={loading}
           pagination={{ pageSize: 12 }}
           scroll={{ x: 740 }}
+          locale={{
+            emptyText: (
+              <AdminEmptyState
+                title="No subcategories found"
+                description="Create a subcategory or clear your active filters."
+              />
+            ),
+          }}
         />
       </Card>
 

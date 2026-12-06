@@ -30,6 +30,8 @@ import {
   Trash2,
 } from "lucide-react";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import AdminStatCard from "@/components/admin/ui/AdminStatCard";
+import { AdminEmptyState, AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 import useAdminCoupons from "@/hooks/useAdminCoupons";
 import adminCouponService from "@/services/adminCouponService";
 
@@ -302,45 +304,43 @@ export default function AdminCouponsPage() {
 
       {/* KPI Summary */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card className="border-[#E2E8F0] shadow-xs">
-          <Statistic
-            title="Total Coupons"
-            value={totalCount}
-            prefix={<TicketPercent size={18} className="text-[#0755E9]" />}
-          />
-        </Card>
-
-        <Card className="border-[#E2E8F0] shadow-xs">
-          <Statistic
-            title="Active (On Page)"
-            value={activeCount}
-            prefix={<CheckCircle2 size={18} className="text-emerald-600" />}
-            styles={{ content: { color: "#059669" } }}
-          />
-        </Card>
-
-        <Card className="border-[#E2E8F0] shadow-xs">
-          <Statistic
-            title="Inactive (On Page)"
-            value={inactiveCount}
-            prefix={<Power size={18} className="text-[#64748B]" />}
-            styles={{ content: { color: "#475569" } }}
-          />
-        </Card>
-
-        <Card className="border-[#E2E8F0] shadow-xs">
-          <Statistic
-            title="Expired (On Page)"
-            value={expiredCount}
-            prefix={<CalendarDays size={18} className="text-red-600" />}
-            styles={{ content: { color: "#dc2626" } }}
-          />
-        </Card>
+        <AdminStatCard
+          title="Total Coupons"
+          value={(totalCount || 0).toLocaleString("en-IN")}
+          subtitle="All discount campaigns"
+          icon={TicketPercent}
+          tone="primary"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Active (On Page)"
+          value={activeCount.toLocaleString("en-IN")}
+          subtitle="Currently enabled"
+          icon={CheckCircle2}
+          tone="emerald"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Inactive (On Page)"
+          value={inactiveCount.toLocaleString("en-IN")}
+          subtitle="Paused or disabled"
+          icon={Power}
+          tone="slate"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Expired (On Page)"
+          value={expiredCount.toLocaleString("en-IN")}
+          subtitle="Past expiry date"
+          icon={CalendarDays}
+          tone="rose"
+          loading={loading}
+        />
       </div>
 
-      {/* Filters & Search */}
-      <Card className="border-[#E2E8F0] shadow-xs">
-        <div className="space-y-4">
+      {/* Filters, Table & Pagination */}
+      <Card className="!border-[#E2E8F0]">
+        <div className="mb-4 space-y-3">
           <Input
             size="large"
             allowClear
@@ -403,23 +403,18 @@ export default function AdminCouponsPage() {
             />
           </div>
         </div>
-      </Card>
 
-      {(actionError || error) && (
-        <Alert
-          type="error"
-          showIcon
-          title={actionError || error}
-          closable={Boolean(actionError)}
-          onClose={() => setActionError("")}
-        />
-      )}
+        {(actionError || error) && (
+          <div className="mb-4">
+            <AdminErrorState
+              title="Unable to load coupons"
+              description={actionError || error}
+              onRetry={loadCoupons}
+              retrying={loading}
+            />
+          </div>
+        )}
 
-      {/* Coupons Table */}
-      <Card
-        className="overflow-hidden border-[#E2E8F0] shadow-xs"
-        styles={{ body: { padding: 0 } }}
-      >
         <Table
           rowKey="_id"
           columns={columns}
@@ -429,16 +424,16 @@ export default function AdminCouponsPage() {
           scroll={{ x: 980 }}
           locale={{
             emptyText: (
-              <Empty
-                description="No coupons match your filters"
-                className="py-10"
+              <AdminEmptyState
+                title="No coupons found"
+                description="No coupons match your current search or filter criteria."
               />
             ),
           }}
         />
 
         {pagination && pagination.totalCoupons > 0 && (
-          <div className="flex flex-col items-center justify-between gap-3 border-t border-[#E2E8F0] px-5 py-4 sm:flex-row">
+          <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-[#E2E8F0] pt-4 sm:flex-row">
             <p className="text-xs text-[#64748B]">
               Showing{" "}
               <span className="font-semibold text-[#101828]">

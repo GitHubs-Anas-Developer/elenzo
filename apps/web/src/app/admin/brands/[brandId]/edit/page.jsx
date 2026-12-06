@@ -1,19 +1,21 @@
-
 "use client";
 
 import DynamicImage from "@/components/common/DynamicImage";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, ImagePlus, Loader2, Save, X } from "lucide-react";
+import { Alert, App as AntdApp, Button, Card, Input, Skeleton, Switch } from "antd";
+import { ImagePlus, Save, X } from "lucide-react";
 
 import brandService from "@/services/brandService";
 import adminProductService from "@/services/adminProductService";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import { AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 
 export default function EditBrandPage() {
   const router = useRouter();
   const params = useParams();
   const brandId = params.brandId;
+  const { notification } = AntdApp.useApp();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -28,7 +30,6 @@ export default function EditBrandPage() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
 
-  // Fetch brand
   useEffect(() => {
     const fetchBrand = async () => {
       try {
@@ -52,9 +53,7 @@ export default function EditBrandPage() {
 
         setPreview(brand.logo?.url || "");
       } catch (err) {
-        setError(
-          err.response?.data?.message || "Failed to fetch brand",
-        );
+        setError(err.response?.data?.message || "Failed to fetch brand");
       } finally {
         setLoading(false);
       }
@@ -65,20 +64,8 @@ export default function EditBrandPage() {
     }
   }, [brandId]);
 
-  // Handle input changes
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
-
-  // Handle logo selection
   const handleLogoChange = (e) => {
     const file = e.target.files?.[0];
-
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
@@ -92,31 +79,23 @@ export default function EditBrandPage() {
     }
 
     setError("");
-
-    setFormData((prev) => ({
-      ...prev,
-      logo: file,
-    }));
-
+    setFormData((prev) => ({ ...prev, logo: file }));
     setPreview(URL.createObjectURL(file));
-
-    // Allow selecting the same file again
     e.target.value = "";
   };
 
-  // Remove logo
   const handleLogoRemove = () => {
-    setFormData((prev) => ({
-      ...prev,
-      logo: null,
-    }));
-
+    setFormData((prev) => ({ ...prev, logo: null }));
     setPreview("");
   };
 
-  // Update brand
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!formData.name.trim()) {
+      setError("Brand name is required");
+      return;
+    }
 
     try {
       setSaving(true);
@@ -124,43 +103,37 @@ export default function EditBrandPage() {
 
       let logoData = formData.logo;
 
-      // Automatically upload new logo to Cloudinary
       if (logoData instanceof File) {
         setUploading(true);
-
         const response = await adminProductService.uploadImages(
           [logoData],
           "brands",
         );
-
         logoData = response.data?.[0];
 
         if (!logoData?.url || !logoData?.publicId) {
           throw new Error("Logo upload response is invalid");
         }
-
         setUploading(false);
       }
 
       const payload = {
         name: formData.name.trim(),
         description: formData.description.trim(),
-        logo: logoData || {
-          url: "",
-          publicId: "",
-        },
+        logo: logoData || { url: "", publicId: "" },
         isActive: formData.isActive,
       };
 
       await brandService.updateBrand(brandId, payload);
-
+      notification.success({
+        message: "Brand Updated",
+        description: `"${payload.name}" has been updated.`,
+      });
       router.push("/admin/brands");
       router.refresh();
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          err.message ||
-          "Failed to update brand",
+        err.response?.data?.message || err.message || "Failed to update brand",
       );
     } finally {
       setSaving(false);
@@ -168,31 +141,31 @@ export default function EditBrandPage() {
     }
   };
 
-  // Loading
   if (loading) {
     return (
-      <div className="flex min-h-[300px] items-center justify-center">
-        <Loader2 className="animate-spin text-blue-600" size={32} />
+      <div className="space-y-6">
+        <AdminPageHeader
+          title="Edit Brand"
+          subtitle="Loading brand details..."
+          backHref="/admin/brands"
+          backLabel="Back to Brands"
+        />
+        <Card className="!border-[#E2E8F0]">
+          <Skeleton active paragraph={{ rows: 6 }} />
+        </Card>
       </div>
     );
   }
 
-  // Fetch error
   if (error && !formData.name) {
     return (
-      <div className="space-y-4">
-        <button
-          type="button"
-          onClick={() => router.push("/admin/brands")}
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-blue-600"
-        >
-          <ArrowLeft size={16} />
-          Back to Brands
-        </button>
-
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {error}
-        </div>
+      <div className="space-y-6">
+        <AdminPageHeader
+          title="Edit Brand"
+          backHref="/admin/brands"
+          backLabel="Back to Brands"
+        />
+        <AdminErrorState title="Unable to load brand" description={error} />
       </div>
     );
   }
@@ -201,187 +174,128 @@ export default function EditBrandPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Edit Brand"
-        subtitle="Update brand information."
+        subtitle="Update brand information, logo, and availability."
         backHref="/admin/brands"
         backLabel="Back to Brands"
       />
 
-      {/* Error Message */}
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <Alert type="error" showIcon title={error} />}
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Basic Information */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="mb-5 text-lg font-semibold text-slate-900">
-            Basic Information
-          </h2>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-8">
+            <Card className="!border-[#E2E8F0]" title="Brand Details">
+              <div className="space-y-4">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                    Brand Name *
+                  </label>
+                  <Input
+                    value={formData.name}
+                    onChange={(e) =>
+                      setFormData((prev) => ({ ...prev, name: e.target.value }))
+                    }
+                    placeholder="e.g. Apple, Samsung, Sony"
+                    maxLength={100}
+                  />
+                </div>
 
-          <div className="space-y-5">
-            {/* Brand Name */}
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Brand Name *
-              </label>
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                    Description
+                  </label>
+                  <Input.TextArea
+                    value={formData.description}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        description: e.target.value,
+                      }))
+                    }
+                    placeholder="Enter brand description..."
+                    rows={4}
+                    maxLength={500}
+                    showCount
+                  />
+                </div>
 
-              <input
-                type="text"
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-                required
-                minLength={2}
-                maxLength={100}
-                disabled={saving}
-                placeholder="Enter brand name"
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50"
-              />
-            </div>
+                <div className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                  <div>
+                    <p className="text-sm font-semibold text-[#101828]">
+                      Brand Status
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#64748B]">
+                      Control whether this brand is active and visible in the store.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={formData.isActive}
+                    onChange={(checked) =>
+                      setFormData((prev) => ({ ...prev, isActive: checked }))
+                    }
+                  />
+                </div>
+              </div>
+            </Card>
+          </div>
 
-            {/* Description */}
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Description
-              </label>
-
-              <textarea
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                rows={4}
-                maxLength={500}
-                disabled={saving}
-                placeholder="Enter brand description..."
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50"
-              />
-
-              <p className="mt-1 text-right text-xs text-slate-400">
-                {formData.description.length}/500
-              </p>
-            </div>
+          <div className="lg:col-span-4">
+            <Card className="!border-[#E2E8F0]" title="Brand Logo">
+              {preview ? (
+                <div className="relative mx-auto flex h-44 w-full max-w-[220px] items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                  <DynamicImage
+                    src={preview}
+                    alt="Brand logo preview"
+                    className="h-full w-full object-contain"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleLogoRemove}
+                    className="absolute -right-2 -top-2 rounded-full bg-red-600 p-1.5 text-white shadow hover:bg-red-700"
+                    aria-label="Remove logo"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              ) : (
+                <label className="flex h-44 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-center transition hover:border-[#0755E9] hover:bg-[#EFF6FF]/60">
+                  <ImagePlus size={28} className="text-[#94A3B8]" />
+                  <span className="mt-2 text-sm font-semibold text-[#101828]">
+                    Choose Brand Logo
+                  </span>
+                  <span className="mt-1 text-xs text-[#64748B]">
+                    PNG, JPG, WEBP (Max 5MB)
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleLogoChange}
+                    className="hidden"
+                  />
+                </label>
+              )}
+            </Card>
           </div>
         </div>
 
-        {/* Brand Logo */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="mb-5 text-lg font-semibold text-slate-900">
-            Brand Logo
-          </h2>
-
-          {preview ? (
-            <div className="relative flex h-40 w-40 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <DynamicImage
-                src={preview}
-                alt="Brand logo preview"
-                className="h-full w-full object-contain"
-              />
-
-              <button
-                type="button"
-                onClick={handleLogoRemove}
-                disabled={saving}
-                className="absolute -right-2 -top-2 rounded-full bg-red-600 p-1.5 text-white hover:bg-red-700 disabled:opacity-50"
-                title="Remove logo"
-              >
-                <X size={16} />
-              </button>
-            </div>
-          ) : (
-            <label className="flex h-40 w-full max-w-xs cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 transition hover:border-blue-500 hover:bg-blue-50">
-              <ImagePlus size={30} className="text-slate-400" />
-
-              <span className="mt-2 text-sm font-medium text-slate-700">
-                Choose Brand Logo
-              </span>
-
-              <span className="mt-1 text-xs text-slate-400">
-                PNG, JPG, WEBP (Max 5MB)
-              </span>
-
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleLogoChange}
-                disabled={saving}
-                className="hidden"
-              />
-            </label>
-          )}
-        </div>
-
-        {/* Brand Status */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                Brand Status
-              </h2>
-
-              <p className="mt-1 text-sm text-slate-500">
-                Control whether this brand is active.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              role="switch"
-              aria-checked={formData.isActive}
-              disabled={saving}
-              onClick={() =>
-                setFormData((prev) => ({
-                  ...prev,
-                  isActive: !prev.isActive,
-                }))
-              }
-              className={`relative h-6 w-11 rounded-full transition disabled:opacity-50 ${
-                formData.isActive ? "bg-blue-700" : "bg-slate-300"
-              }`}
+        <Card className="!border-[#E2E8F0]">
+          <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
+            <Button
+              onClick={() => router.push("/admin/brands")}
+              disabled={saving || uploading}
             >
-              <span
-                className={`absolute top-1 h-4 w-4 rounded-full bg-white transition ${
-                  formData.isActive ? "left-6" : "left-1"
-                }`}
-              />
-            </button>
+              Cancel
+            </Button>
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={saving || uploading}
+              icon={<Save size={15} />}
+            >
+              {uploading ? "Uploading Logo..." : "Save Changes"}
+            </Button>
           </div>
-
-          <p className="mt-3 text-xs text-slate-500">
-            Current status: {formData.isActive ? "Active" : "Inactive"}
-          </p>
-        </div>
-
-        {/* Form Actions */}
-        <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
-          <button
-            type="button"
-            onClick={() => router.push("/admin/brands")}
-            disabled={saving}
-            className="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-          >
-            Cancel
-          </button>
-
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {saving ? (
-              <>
-                <Loader2 size={17} className="animate-spin" />
-                {uploading ? "Uploading Logo..." : "Saving..."}
-              </>
-            ) : (
-              <>
-                <Save size={17} />
-                Save Changes
-              </>
-            )}
-          </button>
-        </div>
+        </Card>
       </form>
     </div>
   );

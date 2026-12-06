@@ -31,6 +31,8 @@ import {
   Video as VideoIcon,
 } from "lucide-react";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import AdminStatCard from "@/components/admin/ui/AdminStatCard";
+import { AdminEmptyState, AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 import {
   deleteProductVideo,
   fetchAdminProductVideos,
@@ -299,35 +301,35 @@ export default function AdminProductVideosPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card className="border-[#E2E8F0] shadow-xs">
-          <Statistic
-            title="Total Videos"
-            value={adminVideos.length}
-            prefix={<Film size={18} className="text-[#0755E9]" />}
-          />
-        </Card>
-
-        <Card className="border-[#E2E8F0] shadow-xs">
-          <Statistic
-            title="Active Videos"
-            value={activeCount}
-            prefix={<CheckCircle2 size={18} className="text-emerald-600" />}
-            styles={{ content: { color: "#059669" } }}
-          />
-        </Card>
-
-        <Card className="border-[#E2E8F0] shadow-xs">
-          <Statistic
-            title="Total Video Views"
-            value={totalViews}
-            prefix={<Eye size={18} className="text-[#0755E9]" />}
-          />
-        </Card>
+        <AdminStatCard
+          title="Total Videos"
+          value={adminVideos.length.toLocaleString("en-IN")}
+          subtitle="Uploaded product reels"
+          icon={Film}
+          tone="primary"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Active Videos"
+          value={activeCount.toLocaleString("en-IN")}
+          subtitle="Published on storefront"
+          icon={CheckCircle2}
+          tone="emerald"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Total Video Views"
+          value={totalViews.toLocaleString("en-IN")}
+          subtitle="Cumulative impressions"
+          icon={Eye}
+          tone="indigo"
+          loading={loading}
+        />
       </div>
 
-      {/* Filters */}
-      <Card className="border-[#E2E8F0] shadow-xs">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+      {/* Filters & Table */}
+      <Card className="!border-[#E2E8F0]">
+        <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-12">
           <div className="md:col-span-8">
             <Input
               size="large"
@@ -353,23 +355,18 @@ export default function AdminProductVideosPage() {
             />
           </div>
         </div>
-      </Card>
 
-      {(actionError || error) && (
-        <Alert
-          type="error"
-          showIcon
-          title={actionError || error}
-          closable={Boolean(actionError)}
-          onClose={() => setActionError("")}
-        />
-      )}
+        {(actionError || error) && (
+          <div className="mb-4">
+            <AdminErrorState
+              title="Unable to load product videos"
+              description={actionError || error}
+              onRetry={() => dispatch(fetchAdminProductVideos())}
+              retrying={loading}
+            />
+          </div>
+        )}
 
-      {/* Table */}
-      <Card
-        className="overflow-hidden border-[#E2E8F0] shadow-xs"
-        styles={{ body: { padding: 0 } }}
-      >
         <Table
           rowKey="_id"
           columns={columns}
@@ -379,7 +376,10 @@ export default function AdminProductVideosPage() {
           scroll={{ x: 980 }}
           locale={{
             emptyText: (
-              <Empty description="No product videos found" className="py-10" />
+              <AdminEmptyState
+                title="No product videos found"
+                description="Upload a product video or clear your active filters."
+              />
             ),
           }}
         />

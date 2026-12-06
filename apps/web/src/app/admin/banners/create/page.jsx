@@ -1,16 +1,11 @@
-
 "use client";
 
 import DynamicImage from "@/components/common/DynamicImage";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
-import {
-  Loader2,
-  Save,
-  ImagePlus,
-  X,
-} from "lucide-react";
+import { Alert, Button, Card, Input, InputNumber, Select, Switch } from "antd";
+import { ImagePlus, Save, X } from "lucide-react";
 
 import { createBanner } from "@/store/thunks/bannerThunks";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
@@ -18,6 +13,11 @@ import {
   fetchAdminCategories,
   fetchSubCategories,
 } from "@/store/thunks/categoryThunks";
+
+const { TextArea } = Input;
+
+const fieldLabelClass =
+  "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#475569]";
 
 const initialFormData = {
   title: "",
@@ -48,40 +48,42 @@ function ImageUpload({ label, file, onChange, required = false }) {
 
   return (
     <div>
-      <label className="mb-2 block text-sm font-medium text-slate-700">
-        {label} {required && "*"}
+      <label className={fieldLabelClass}>
+        {label} {required && <span className="text-[#DC2626]">*</span>}
       </label>
 
-      <div className="relative flex min-h-48 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-slate-300 bg-slate-50">
+      <div className="relative flex min-h-48 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-[#CBD5E1] bg-[#F8FAFC] transition hover:border-[#0755E9]">
         {preview ? (
           <>
             <DynamicImage
               src={preview}
               alt={label}
-              className="h-48 w-full object-contain"
+              className="h-48 w-full object-contain p-2"
             />
 
-            <button
-              type="button"
+            <Button
+              type="default"
+              danger
+              shape="circle"
+              size="small"
               onClick={() => {
                 setPreview("");
                 onChange(null);
               }}
-              className="absolute right-3 top-3 rounded-full bg-white p-2 text-red-600 shadow hover:bg-red-50"
+              className="!absolute !right-3 !top-3 shadow-sm"
               aria-label="Remove image"
-            >
-              <X size={18} />
-            </button>
+              icon={<X size={15} />}
+            />
           </>
         ) : (
           <label className="flex w-full cursor-pointer flex-col items-center justify-center p-6 text-center">
-            <ImagePlus size={32} className="mb-3 text-slate-400" />
+            <ImagePlus size={32} className="mb-3 text-[#94A3B8]" />
 
-            <span className="text-sm font-medium text-slate-700">
+            <span className="text-sm font-semibold text-[#101828]">
               Click to upload image
             </span>
 
-            <span className="mt-1 text-xs text-slate-500">
+            <span className="mt-1 text-xs text-[#64748B]">
               JPG, PNG or WEBP (Max 5MB)
             </span>
 
@@ -106,33 +108,29 @@ function ImageUpload({ label, file, onChange, required = false }) {
 
 function SelectField({
   label,
-  name,
   value,
-  onChange,
+  onValueChange,
   options,
   required = false,
   disabled = false,
+  loading = false,
+  placeholder = "Select option",
 }) {
   return (
     <div>
-      <label className="mb-2 block text-sm font-medium text-slate-700">
-        {label} {required && "*"}
+      <label className={fieldLabelClass}>
+        {label} {required && <span className="text-[#DC2626]">*</span>}
       </label>
 
-      <select
-        name={name}
-        value={value}
-        onChange={onChange}
-        required={required}
+      <Select
+        className="w-full"
+        value={value || undefined}
+        onChange={onValueChange}
         disabled={disabled}
-        className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100"
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+        loading={loading}
+        placeholder={placeholder}
+        options={options}
+      />
     </div>
   );
 }
@@ -141,22 +139,15 @@ export default function CreateBannerPage() {
   const router = useRouter();
   const dispatch = useDispatch();
 
-  const submitting = useSelector(
-    (state) => state.banners.submitting,
-  );
-
-  const reduxError = useSelector(
-    (state) => state.banners.error,
-  );
+  const submitting = useSelector((state) => state.banners.submitting);
+  const reduxError = useSelector((state) => state.banners.error);
 
   const mainCategories = useSelector(
     (state) => state.categories.adminCategories,
   );
-
   const subCategories = useSelector(
     (state) => state.categories.subCategories,
   );
-
   const subCategoriesLoading = useSelector(
     (state) => state.categories.subCategoriesLoading,
   );
@@ -166,12 +157,10 @@ export default function CreateBannerPage() {
   const [mobileImage, setMobileImage] = useState(null);
   const [error, setError] = useState("");
 
-  // Fetch main categories when page loads
   useEffect(() => {
     dispatch(fetchAdminCategories({ parentCategory: "" }));
   }, [dispatch]);
 
-  // Fetch subcategories when a main category is selected
   useEffect(() => {
     if (
       formData.targetCategory &&
@@ -243,10 +232,7 @@ export default function CreateBannerPage() {
       return;
     }
 
-    if (
-      formData.placement === "categories" &&
-      !formData.targetCategory
-    ) {
+    if (formData.placement === "categories" && !formData.targetCategory) {
       setError("Please select a category");
       return;
     }
@@ -300,21 +286,15 @@ export default function CreateBannerPage() {
     }
   };
 
-  const categoryOptions = [
-    { value: "", label: "Select Category" },
-    ...(mainCategories || []).map((category) => ({
-      value: category._id,
-      label: category.name,
-    })),
-  ];
+  const categoryOptions = (mainCategories || []).map((category) => ({
+    value: category._id,
+    label: category.name,
+  }));
 
-  const subCategoryOptions = [
-    { value: "", label: "Select Subcategory" },
-    ...(subCategories || []).map((category) => ({
-      value: category._id,
-      label: category.name,
-    })),
-  ];
+  const subCategoryOptions = (subCategories || []).map((category) => ({
+    value: category._id,
+    label: category.name,
+  }));
 
   return (
     <div className="space-y-6">
@@ -325,28 +305,26 @@ export default function CreateBannerPage() {
         backLabel="Back to Banners"
       />
 
-      {/* Error */}
       {(error || reduxError) && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error || reduxError}
-        </div>
+        <Alert type="error" showIcon title={error || reduxError} />
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Basic Information */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="mb-5 text-lg font-semibold text-slate-900">
-            Basic Information
-          </h2>
-
-          <div className="space-y-5">
+        <Card
+          className="!border-[#E2E8F0]"
+          title={
+            <span className="text-base font-bold text-[#101828]">
+              Basic Information
+            </span>
+          }
+        >
+          <div className="space-y-4">
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Banner Title *
+              <label className={fieldLabelClass}>
+                Banner Title <span className="text-[#DC2626]">*</span>
               </label>
 
-              <input
-                type="text"
+              <Input
                 name="title"
                 value={formData.title}
                 onChange={handleChange}
@@ -354,54 +332,49 @@ export default function CreateBannerPage() {
                 minLength={1}
                 maxLength={150}
                 placeholder="e.g. Upgrade Your Mobile Experience"
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Subtitle
-              </label>
+              <label className={fieldLabelClass}>Subtitle</label>
 
-              <input
-                type="text"
+              <Input
                 name="subtitle"
                 value={formData.subtitle}
                 onChange={handleChange}
                 placeholder="e.g. Premium Accessories at Best Prices"
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Description
-              </label>
+              <label className={fieldLabelClass}>Description</label>
 
-              <textarea
+              <TextArea
                 name="description"
                 value={formData.description}
                 onChange={handleChange}
                 rows={4}
                 placeholder="Enter banner description..."
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
             </div>
           </div>
-        </div>
+        </Card>
 
-        {/* Banner Placement */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="mb-5 text-lg font-semibold text-slate-900">
-            Banner Placement
-          </h2>
-
+        <Card
+          className="!border-[#E2E8F0]"
+          title={
+            <span className="text-base font-bold text-[#101828]">
+              Banner Placement
+            </span>
+          }
+        >
           <div className="grid gap-5 sm:grid-cols-2">
             <SelectField
               label="Placement"
-              name="placement"
               value={formData.placement}
-              onChange={handleChange}
+              onValueChange={(value) =>
+                handleChange({ target: { name: "placement", value } })
+              }
               required
               options={[
                 { value: "home", label: "Home Page" },
@@ -413,9 +386,10 @@ export default function CreateBannerPage() {
 
             <SelectField
               label="Position"
-              name="position"
               value={formData.position}
-              onChange={handleChange}
+              onValueChange={(value) =>
+                handleChange({ target: { name: "position", value } })
+              }
               required
               options={[
                 { value: "hero", label: "Hero" },
@@ -427,45 +401,45 @@ export default function CreateBannerPage() {
 
             {(formData.placement === "categories" ||
               formData.placement === "subcategory") && (
-                <SelectField
-                  label="Target Category"
-                  name="targetCategory"
-                  value={formData.targetCategory}
-                  onChange={handleChange}
-                  required
-                  options={categoryOptions}
-                />
-              )}
+              <SelectField
+                label="Target Category"
+                value={formData.targetCategory}
+                onValueChange={(value) =>
+                  handleChange({
+                    target: { name: "targetCategory", value: value || "" },
+                  })
+                }
+                required
+                placeholder="Select Category"
+                options={categoryOptions}
+              />
+            )}
 
             {formData.placement === "subcategory" && (
               <div>
                 <SelectField
                   label="Target Subcategory"
-                  name="targetSubCategory"
                   value={formData.targetSubCategory}
-                  onChange={handleChange}
+                  onValueChange={(value) =>
+                    handleChange({
+                      target: { name: "targetSubCategory", value: value || "" },
+                    })
+                  }
                   required
-                  disabled={
-                    !formData.targetCategory || subCategoriesLoading
-                  }
-                  options={
+                  loading={subCategoriesLoading}
+                  disabled={!formData.targetCategory || subCategoriesLoading}
+                  placeholder={
                     subCategoriesLoading
-                      ? [{ value: "", label: "Loading subcategories..." }]
-                      : subCategoryOptions
+                      ? "Loading subcategories..."
+                      : "Select Subcategory"
                   }
+                  options={subCategoryOptions}
                 />
-
-                {subCategoriesLoading && (
-                  <p className="mt-2 flex items-center gap-2 text-xs text-slate-500">
-                    <Loader2 size={13} className="animate-spin" />
-                    Loading subcategories...
-                  </p>
-                )}
 
                 {!subCategoriesLoading &&
                   formData.targetCategory &&
                   subCategories.length === 0 && (
-                    <p className="mt-2 text-xs text-amber-600">
+                    <p className="mt-2 text-xs text-[#D97706]">
                       No subcategories found for this category.
                     </p>
                   )}
@@ -473,21 +447,24 @@ export default function CreateBannerPage() {
             )}
           </div>
 
-          <p className="mt-4 text-xs text-slate-500">
+          <p className="mt-4 text-xs text-[#64748B]">
             Select where this banner should appear on the ELENZO website.
           </p>
-        </div>
+        </Card>
 
-        {/* Banner Images */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="mb-2 text-lg font-semibold text-slate-900">
-            Banner Images
-          </h2>
-
-          <p className="mb-5 text-sm text-slate-500">
-            Upload separate images for desktop and mobile screens.
-          </p>
-
+        <Card
+          className="!border-[#E2E8F0]"
+          title={
+            <div className="py-0.5">
+              <h2 className="!m-0 text-base font-bold text-[#101828]">
+                Banner Images
+              </h2>
+              <p className="mt-0.5 text-xs font-normal text-[#64748B]">
+                Upload separate images for desktop and mobile screens.
+              </p>
+            </div>
+          }
+        >
           <div className="grid gap-6 md:grid-cols-2">
             <ImageUpload
               label="Desktop Banner Image"
@@ -502,105 +479,98 @@ export default function CreateBannerPage() {
               onChange={setMobileImage}
             />
           </div>
-        </div>
+        </Card>
 
-        {/* Button Information */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="mb-5 text-lg font-semibold text-slate-900">
-            Button Information
-          </h2>
-
+        <Card
+          className="!border-[#E2E8F0]"
+          title={
+            <span className="text-base font-bold text-[#101828]">
+              Button Information
+            </span>
+          }
+        >
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Button Text
-              </label>
+              <label className={fieldLabelClass}>Button Text</label>
 
-              <input
-                type="text"
+              <Input
                 name="buttonText"
                 value={formData.buttonText}
                 onChange={handleChange}
                 placeholder="Shop Now"
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Button Link
-              </label>
+              <label className={fieldLabelClass}>Button Link</label>
 
-              <input
-                type="text"
+              <Input
                 name="buttonLink"
                 value={formData.buttonLink}
                 onChange={handleChange}
                 placeholder="/products"
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
             </div>
           </div>
-        </div>
+        </Card>
 
-        {/* Scheduling and Settings */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="mb-5 text-lg font-semibold text-slate-900">
-            Display Settings
-          </h2>
-
+        <Card
+          className="!border-[#E2E8F0]"
+          title={
+            <span className="text-base font-bold text-[#101828]">
+              Display Settings
+            </span>
+          }
+        >
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Sort Order
-              </label>
+              <label className={fieldLabelClass}>Sort Order</label>
 
-              <input
-                type="number"
-                name="sortOrder"
-                value={formData.sortOrder}
-                onChange={handleChange}
+              <InputNumber
+                className="!w-full"
                 min={0}
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                value={formData.sortOrder}
+                onChange={(val) =>
+                  handleChange({
+                    target: { name: "sortOrder", value: val ?? 0 },
+                  })
+                }
               />
             </div>
 
-            <div className="flex items-center gap-3 pt-7">
-              <input
-                id="isActive"
-                type="checkbox"
-                name="isActive"
+            <div className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:mt-5">
+              <div>
+                <p className="text-sm font-semibold text-[#101828]">
+                  Active Banner
+                </p>
+                <p className="text-xs text-[#64748B]">
+                  Show this banner on the storefront when scheduled
+                </p>
+              </div>
+              <Switch
                 checked={formData.isActive}
-                onChange={handleChange}
-                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                onChange={(checked) =>
+                  handleChange({
+                    target: { name: "isActive", type: "checkbox", checked },
+                  })
+                }
               />
-
-              <label
-                htmlFor="isActive"
-                className="text-sm font-medium text-slate-700"
-              >
-                Active Banner
-              </label>
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Start Date
-              </label>
+              <label className={fieldLabelClass}>Start Date</label>
 
               <input
                 type="datetime-local"
                 name="startDate"
                 value={formData.startDate}
                 onChange={handleChange}
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="w-full"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                End Date
-              </label>
+              <label className={fieldLabelClass}>End Date</label>
 
               <input
                 type="datetime-local"
@@ -608,40 +578,28 @@ export default function CreateBannerPage() {
                 value={formData.endDate}
                 onChange={handleChange}
                 min={formData.startDate || undefined}
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="w-full"
               />
             </div>
           </div>
-        </div>
+        </Card>
 
-        {/* Actions */}
         <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
-          <button
-            type="button"
+          <Button
             onClick={() => router.push("/admin/banners")}
             disabled={submitting}
-            className="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
             Cancel
-          </button>
+          </Button>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+          <Button
+            type="primary"
+            htmlType="submit"
+            loading={submitting}
+            icon={<Save size={16} />}
           >
-            {submitting ? (
-              <>
-                <Loader2 size={17} className="animate-spin" />
-                Creating Banner...
-              </>
-            ) : (
-              <>
-                <Save size={17} />
-                Create Banner
-              </>
-            )}
-          </button>
+            {submitting ? "Creating Banner..." : "Create Banner"}
+          </Button>
         </div>
       </form>
     </div>

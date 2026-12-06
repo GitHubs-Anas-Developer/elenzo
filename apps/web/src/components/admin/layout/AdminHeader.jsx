@@ -326,7 +326,7 @@ export default function AdminHeader({
   ];
 
   return (
-    <header className="elz-admin-header sticky top-0 z-30 h-[68px] w-full border-b border-[#E2E8F0] bg-white/95 backdrop-blur-xs">
+    <header className="elz-admin-header sticky top-0 z-30 h-16 w-full border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md">
       <div className="elz-admin-header-inner mx-auto flex h-full w-full max-w-[1600px] items-center justify-between gap-3">
       {/* Left: Drawer/Collapse Trigger & Title */}
       <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
@@ -383,7 +383,7 @@ export default function AdminHeader({
               onKeyDown={handleSearchKeyDown}
               prefix={<Search size={15} className="text-[#94A3B8]" />}
               placeholder="Search orders, products, pages..."
-              className="!w-60 lg:!w-72"
+              className="!h-10 !w-60 lg:!w-72"
             />
           </Popover>
         </div>

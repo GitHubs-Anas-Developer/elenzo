@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Alert } from "antd";
 
 import adminCouponService from "@/services/adminCouponService";
 import CouponForm from "@/components/admin/coupons/CouponForm";
@@ -43,11 +44,7 @@ export default function CreateCouponPage() {
         backLabel="Back to Coupons"
       />
 
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <Alert type="error" showIcon title={error} />}
 
       <CouponForm
         loading={loading}

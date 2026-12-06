@@ -23,6 +23,8 @@ import { RefreshCw, Search, ShieldCheck, UserCheck, Users, UserX } from "lucide-
 
 import useAdminUsers from "@/hooks/useAdminUsers";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import AdminStatCard from "@/components/admin/ui/AdminStatCard";
+import { AdminEmptyState, AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 
 const formatDate = (date) => {
   if (!date) return "Never";
@@ -167,27 +169,30 @@ export default function AdminUsersPage() {
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Total Customers"
-            value={pagination?.total ?? 0}
-            prefix={<Users size={16} className="mr-1 text-[#0755E9]" />}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Active (Page)"
-            value={activeOnPage}
-            prefix={<UserCheck size={16} className="mr-1 text-emerald-600" />}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Email Verified (Page)"
-            value={verifiedOnPage}
-            prefix={<ShieldCheck size={16} className="mr-1 text-[#0755E9]" />}
-          />
-        </Card>
+        <AdminStatCard
+          title="Total Customers"
+          value={(pagination?.total ?? 0).toLocaleString("en-IN")}
+          subtitle="Registered accounts"
+          icon={Users}
+          tone="primary"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Active (Page)"
+          value={activeOnPage.toLocaleString("en-IN")}
+          subtitle="Unrestricted accounts"
+          icon={UserCheck}
+          tone="emerald"
+          loading={loading}
+        />
+        <AdminStatCard
+          title="Email Verified (Page)"
+          value={verifiedOnPage.toLocaleString("en-IN")}
+          subtitle="Confirmed email addresses"
+          icon={ShieldCheck}
+          tone="indigo"
+          loading={loading}
+        />
       </div>
 
       <Card className="!border-[#E2E8F0]">
@@ -224,7 +229,14 @@ export default function AdminUsersPage() {
         </div>
       </Card>
 
-      {error && <Alert type="error" showIcon title={error} />}
+      {error && (
+        <AdminErrorState
+          title="Unable to load customers"
+          description={error}
+          onRetry={refreshUsers}
+          retrying={loading}
+        />
+      )}
 
       <Card className="!border-[#E2E8F0]" styles={{ body: { padding: 0 } }}>
         <Table
@@ -234,6 +246,14 @@ export default function AdminUsersPage() {
           loading={loading}
           pagination={false}
           scroll={{ x: 820 }}
+          locale={{
+            emptyText: (
+              <AdminEmptyState
+                title="No customers found"
+                description="Try adjusting your search or verification filters."
+              />
+            ),
+          }}
         />
 
         <div className="flex justify-end border-t border-[#E2E8F0] px-5 py-4">

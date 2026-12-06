@@ -1,4 +1,3 @@
-
 "use client";
 
 import DynamicImage from "@/components/common/DynamicImage";
@@ -6,11 +5,8 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import Link from "next/link";
-import {
-  Loader2,
-  ImagePlus,
-  Save,
-} from "lucide-react";
+import { Alert, Button, Card, Input, InputNumber, Select, Spin, Switch } from "antd";
+import { ImagePlus, Save } from "lucide-react";
 
 import {
   fetchBannerById,
@@ -22,6 +18,12 @@ import {
   fetchSubCategories,
 } from "@/store/thunks/categoryThunks";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import { AdminErrorState } from "@/components/admin/ui/AdminStateViews";
+
+const { TextArea } = Input;
+
+const fieldLabelClass =
+  "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#475569]";
 
 const initialFormData = {
   title: "",
@@ -44,7 +46,6 @@ const getId = (value) => {
   return typeof value === "object" ? value._id || "" : value;
 };
 
-// Convert date to local datetime input format
 const formatDateTimeLocal = (date) => {
   if (!date) return "";
 
@@ -88,7 +89,6 @@ export default function EditBannerPage() {
   const [message, setMessage] = useState("");
   const [formError, setFormError] = useState("");
 
-  // Fetch banner and main categories
   useEffect(() => {
     if (bannerId) {
       dispatch(fetchBannerById(bannerId));
@@ -97,9 +97,6 @@ export default function EditBannerPage() {
     dispatch(fetchAdminCategories({ parentCategory: "" }));
   }, [dispatch, bannerId]);
 
-  // Populate form when banner loads
-  // The selected banner arrives asynchronously from Redux. This effect hydrates
-  // an editable local form once the matching record is available.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!selectedBanner || selectedBanner._id !== bannerId) return;
@@ -132,7 +129,6 @@ export default function EditBannerPage() {
   }, [selectedBanner, bannerId]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  // Fetch subcategories for selected category
   useEffect(() => {
     if (
       formData.targetCategory &&
@@ -141,19 +137,8 @@ export default function EditBannerPage() {
     ) {
       dispatch(fetchSubCategories(formData.targetCategory));
     }
-  }, [
-    dispatch,
-    formData.targetCategory,
-    formData.placement,
-  ]);
+  }, [dispatch, formData.targetCategory, formData.placement]);
 
-  const inputClass =
-    "w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
-
-  const selectClass =
-    "w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100";
-
-  // Handle form fields
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
 
@@ -190,7 +175,6 @@ export default function EditBannerPage() {
     });
   };
 
-  // Handle image upload
   const handleImageChange = (e, type) => {
     const file = e.target.files?.[0];
 
@@ -232,7 +216,6 @@ export default function EditBannerPage() {
     e.target.value = "";
   };
 
-  // Submit updated banner
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -244,10 +227,7 @@ export default function EditBannerPage() {
       return;
     }
 
-    if (
-      formData.placement === "categories" &&
-      !formData.targetCategory
-    ) {
+    if (formData.placement === "categories" && !formData.targetCategory) {
       setFormError("Please select a target category.");
       return;
     }
@@ -314,41 +294,42 @@ export default function EditBannerPage() {
     }
   };
 
-  // Loading state
-  if (
-    detailLoading ||
-    !selectedBanner ||
-    selectedBanner._id !== bannerId
-  ) {
+  if (detailLoading || !selectedBanner || selectedBanner._id !== bannerId) {
     return (
-      <div className="flex min-h-[300px] items-center justify-center">
+      <div className="space-y-6">
+        <AdminPageHeader
+          title="Edit Banner"
+          subtitle="Update your promotional banner."
+          backHref="/admin/banners"
+          backLabel="Back to Banners"
+        />
         {error ? (
-          <p className="text-sm text-red-600">{error}</p>
-        ) : (
-          <Loader2
-            className="animate-spin text-blue-700"
-            size={32}
+          <AdminErrorState
+            title="Unable to load banner"
+            description={error}
+            onRetry={() => bannerId && dispatch(fetchBannerById(bannerId))}
           />
+        ) : (
+          <Card className="!border-[#E2E8F0]">
+            <div className="flex min-h-[260px] flex-col items-center justify-center gap-3">
+              <Spin size="large" />
+              <p className="text-sm text-[#64748B]">Loading banner details...</p>
+            </div>
+          </Card>
         )}
       </div>
     );
   }
 
-  const categoryOptions = [
-    { value: "", label: "Select Category" },
-    ...(adminCategories || []).map((category) => ({
-      value: category._id,
-      label: category.name,
-    })),
-  ];
+  const categoryOptions = (adminCategories || []).map((category) => ({
+    value: category._id,
+    label: category.name,
+  }));
 
-  const subCategoryOptions = [
-    { value: "", label: "Select Subcategory" },
-    ...(subCategories || []).map((category) => ({
-      value: category._id,
-      label: category.name,
-    })),
-  ];
+  const subCategoryOptions = (subCategories || []).map((category) => ({
+    value: category._id,
+    label: category.name,
+  }));
 
   return (
     <div className="space-y-6">
@@ -360,204 +341,178 @@ export default function EditBannerPage() {
       />
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Banner Information */}
-        <div className="rounded-xl border border-slate-200 bg-white p-6">
-          <h2 className="mb-5 text-lg font-semibold text-slate-900">
-            Banner Information
-          </h2>
-
+        <Card
+          className="!border-[#E2E8F0]"
+          title={
+            <span className="text-base font-bold text-[#101828]">
+              Banner Information
+            </span>
+          }
+        >
           <div className="grid gap-5 md:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium">
-                Title *
+              <label className={fieldLabelClass}>
+                Title <span className="text-[#DC2626]">*</span>
               </label>
 
-              <input
+              <Input
                 name="title"
                 value={formData.title}
                 onChange={handleChange}
                 required
-                className={inputClass}
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">
-                Subtitle
-              </label>
+              <label className={fieldLabelClass}>Subtitle</label>
 
-              <input
+              <Input
                 name="subtitle"
                 value={formData.subtitle}
                 onChange={handleChange}
-                className={inputClass}
               />
             </div>
 
             <div className="md:col-span-2">
-              <label className="mb-2 block text-sm font-medium">
-                Description
-              </label>
+              <label className={fieldLabelClass}>Description</label>
 
-              <textarea
+              <TextArea
                 name="description"
                 value={formData.description}
                 onChange={handleChange}
                 rows={3}
-                className={inputClass}
               />
             </div>
           </div>
-        </div>
+        </Card>
 
-        {/* Placement Settings */}
-        <div className="rounded-xl border border-slate-200 bg-white p-6">
-          <h2 className="mb-5 text-lg font-semibold text-slate-900">
-            Banner Placement
-          </h2>
-
+        <Card
+          className="!border-[#E2E8F0]"
+          title={
+            <span className="text-base font-bold text-[#101828]">
+              Banner Placement
+            </span>
+          }
+        >
           <div className="grid gap-5 md:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium">
-                Placement *
+              <label className={fieldLabelClass}>
+                Placement <span className="text-[#DC2626]">*</span>
               </label>
 
-              <select
-                name="placement"
+              <Select
+                className="w-full"
                 value={formData.placement}
-                onChange={handleChange}
-                required
-                className={selectClass}
-              >
-                <option value="home">Home Page</option>
-                <option value="products">Products Page</option>
-                <option value="categories">Categories Page</option>
-                <option value="subcategory">Subcategory Page</option>
-              </select>
+                onChange={(value) =>
+                  handleChange({ target: { name: "placement", value } })
+                }
+                options={[
+                  { value: "home", label: "Home Page" },
+                  { value: "products", label: "Products Page" },
+                  { value: "categories", label: "Categories Page" },
+                  { value: "subcategory", label: "Subcategory Page" },
+                ]}
+              />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">
-                Position *
+              <label className={fieldLabelClass}>
+                Position <span className="text-[#DC2626]">*</span>
               </label>
 
-              <select
-                name="position"
+              <Select
+                className="w-full"
                 value={formData.position}
-                onChange={handleChange}
-                required
-                className={selectClass}
-              >
-                <option value="hero">Hero</option>
-                <option value="top">Top</option>
-                <option value="middle">Middle</option>
-                <option value="bottom">Bottom</option>
-              </select>
+                onChange={(value) =>
+                  handleChange({ target: { name: "position", value } })
+                }
+                options={[
+                  { value: "hero", label: "Hero" },
+                  { value: "top", label: "Top" },
+                  { value: "middle", label: "Middle" },
+                  { value: "bottom", label: "Bottom" },
+                ]}
+              />
             </div>
 
             {(formData.placement === "categories" ||
               formData.placement === "subcategory") && (
               <div>
-                <label className="mb-2 block text-sm font-medium">
-                  Target Category *
+                <label className={fieldLabelClass}>
+                  Target Category <span className="text-[#DC2626]">*</span>
                 </label>
 
-                <select
-                  name="targetCategory"
-                  value={formData.targetCategory}
-                  onChange={handleChange}
-                  required
-                  className={selectClass}
-                >
-                  {categoryOptions.map((option) => (
-                    <option
-                      key={option.value}
-                      value={option.value}
-                    >
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  className="w-full"
+                  placeholder="Select Category"
+                  value={formData.targetCategory || undefined}
+                  onChange={(value) =>
+                    handleChange({
+                      target: { name: "targetCategory", value: value || "" },
+                    })
+                  }
+                  options={categoryOptions}
+                />
               </div>
             )}
 
             {formData.placement === "subcategory" && (
               <div>
-                <label className="mb-2 block text-sm font-medium">
-                  Target Subcategory *
+                <label className={fieldLabelClass}>
+                  Target Subcategory <span className="text-[#DC2626]">*</span>
                 </label>
 
-                <select
-                  name="targetSubCategory"
-                  value={formData.targetSubCategory}
-                  onChange={handleChange}
-                  required
-                  disabled={
-                    !formData.targetCategory ||
+                <Select
+                  className="w-full"
+                  placeholder={
                     subCategoriesLoading
+                      ? "Loading subcategories..."
+                      : "Select Subcategory"
                   }
-                  className={selectClass}
-                >
-                  {subCategoriesLoading ? (
-                    <option value="">
-                      Loading subcategories...
-                    </option>
-                  ) : (
-                    subCategoryOptions.map((option) => (
-                      <option
-                        key={option.value}
-                        value={option.value}
-                      >
-                        {option.label}
-                      </option>
-                    ))
-                  )}
-                </select>
-
-                {subCategoriesLoading && (
-                  <p className="mt-2 flex items-center gap-2 text-xs text-slate-500">
-                    <Loader2
-                      size={13}
-                      className="animate-spin"
-                    />
-                    Loading subcategories...
-                  </p>
-                )}
+                  value={formData.targetSubCategory || undefined}
+                  loading={subCategoriesLoading}
+                  disabled={!formData.targetCategory || subCategoriesLoading}
+                  onChange={(value) =>
+                    handleChange({
+                      target: { name: "targetSubCategory", value: value || "" },
+                    })
+                  }
+                  options={subCategoryOptions}
+                />
 
                 {!subCategoriesLoading &&
                   formData.targetCategory &&
                   subCategories.length === 0 && (
-                    <p className="mt-2 text-xs text-amber-600">
+                    <p className="mt-2 text-xs text-[#D97706]">
                       No subcategories found.
                     </p>
                   )}
               </div>
             )}
           </div>
-        </div>
+        </Card>
 
-        {/* Images */}
-        <div className="rounded-xl border border-slate-200 bg-white p-6">
-          <h2 className="mb-5 text-lg font-semibold text-slate-900">
-            Banner Images
-          </h2>
-
+        <Card
+          className="!border-[#E2E8F0]"
+          title={
+            <span className="text-base font-bold text-[#101828]">
+              Banner Images
+            </span>
+          }
+        >
           <div className="grid gap-6 md:grid-cols-2">
-            {/* Desktop Image */}
             <div>
-              <label className="mb-2 block text-sm font-medium">
-                Desktop Image
-              </label>
+              <label className={fieldLabelClass}>Desktop Image</label>
 
               {desktopPreview && (
                 <DynamicImage
                   src={desktopPreview}
                   alt="Desktop banner preview"
-                  className="mb-3 h-40 w-full rounded-lg border object-cover"
+                  className="mb-3 h-40 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] object-cover"
                 />
               )}
 
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-slate-300 p-4 text-sm text-slate-600 hover:border-blue-500">
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-sm font-medium text-[#475569] transition hover:border-[#0755E9] hover:text-[#0755E9]">
                 <ImagePlus size={18} />
                 Replace Desktop Image
 
@@ -565,145 +520,129 @@ export default function EditBannerPage() {
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   className="hidden"
-                  onChange={(e) =>
-                    handleImageChange(e, "desktop")
-                  }
+                  onChange={(e) => handleImageChange(e, "desktop")}
                 />
               </label>
             </div>
 
-            {/* Mobile Image */}
             <div>
-              <label className="mb-2 block text-sm font-medium">
-                Mobile Image
-              </label>
+              <label className={fieldLabelClass}>Mobile Image</label>
 
               {mobilePreview && (
                 <DynamicImage
                   src={mobilePreview}
                   alt="Mobile banner preview"
-                  className="mb-3 h-40 w-full rounded-lg border object-contain"
+                  className="mb-3 h-40 w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] object-contain"
                 />
               )}
 
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-slate-300 p-4 text-sm text-slate-600 hover:border-blue-500">
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-sm font-medium text-[#475569] transition hover:border-[#0755E9] hover:text-[#0755E9]">
                 <ImagePlus size={18} />
-
-                {mobilePreview
-                  ? "Replace Mobile Image"
-                  : "Upload Mobile Image"}
+                {mobilePreview ? "Replace Mobile Image" : "Upload Mobile Image"}
 
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   className="hidden"
-                  onChange={(e) =>
-                    handleImageChange(e, "mobile")
-                  }
+                  onChange={(e) => handleImageChange(e, "mobile")}
                 />
               </label>
             </div>
           </div>
 
-          <p className="mt-3 text-xs text-slate-500">
-            JPEG, PNG or WEBP. Maximum 5MB per image.
-            Existing images will remain if you do not replace them.
+          <p className="mt-3 text-xs text-[#64748B]">
+            JPEG, PNG or WEBP. Maximum 5MB per image. Existing images will remain if you do not replace them.
           </p>
-        </div>
+        </Card>
 
-        {/* Button Information */}
-        <div className="rounded-xl border border-slate-200 bg-white p-6">
-          <h2 className="mb-5 text-lg font-semibold text-slate-900">
-            Button Information
-          </h2>
-
+        <Card
+          className="!border-[#E2E8F0]"
+          title={
+            <span className="text-base font-bold text-[#101828]">
+              Button Information
+            </span>
+          }
+        >
           <div className="grid gap-5 md:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium">
-                Button Text
-              </label>
+              <label className={fieldLabelClass}>Button Text</label>
 
-              <input
+              <Input
                 name="buttonText"
                 value={formData.buttonText}
                 onChange={handleChange}
-                className={inputClass}
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">
-                Button Link
-              </label>
+              <label className={fieldLabelClass}>Button Link</label>
 
-              <input
+              <Input
                 name="buttonLink"
                 value={formData.buttonLink}
                 onChange={handleChange}
-                className={inputClass}
               />
             </div>
           </div>
-        </div>
+        </Card>
 
-        {/* Settings and Schedule */}
-        <div className="rounded-xl border border-slate-200 bg-white p-6">
-          <h2 className="mb-5 text-lg font-semibold text-slate-900">
-            Settings & Schedule
-          </h2>
-
+        <Card
+          className="!border-[#E2E8F0]"
+          title={
+            <span className="text-base font-bold text-[#101828]">
+              Settings & Schedule
+            </span>
+          }
+        >
           <div className="grid gap-5 md:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium">
-                Sort Order
-              </label>
+              <label className={fieldLabelClass}>Sort Order</label>
 
-              <input
-                type="number"
-                name="sortOrder"
-                min="0"
+              <InputNumber
+                className="!w-full"
+                min={0}
                 value={formData.sortOrder}
-                onChange={handleChange}
-                className={inputClass}
+                onChange={(val) =>
+                  handleChange({
+                    target: { name: "sortOrder", value: val ?? 0 },
+                  })
+                }
               />
             </div>
 
-            <div className="flex items-center gap-3 pt-7">
-              <input
-                type="checkbox"
-                name="isActive"
+            <div className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 md:mt-5">
+              <div>
+                <p className="text-sm font-semibold text-[#101828]">
+                  Active Banner
+                </p>
+                <p className="text-xs text-[#64748B]">
+                  Show this banner on the storefront when scheduled
+                </p>
+              </div>
+              <Switch
                 checked={formData.isActive}
-                onChange={handleChange}
-                id="isActive"
-                className="h-4 w-4 accent-blue-700"
+                onChange={(checked) =>
+                  handleChange({
+                    target: { name: "isActive", type: "checkbox", checked },
+                  })
+                }
               />
-
-              <label
-                htmlFor="isActive"
-                className="text-sm font-medium"
-              >
-                Active Banner
-              </label>
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">
-                Start Date
-              </label>
+              <label className={fieldLabelClass}>Start Date</label>
 
               <input
                 type="datetime-local"
                 name="startDate"
                 value={formData.startDate}
                 onChange={handleChange}
-                className={inputClass}
+                className="w-full"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">
-                End Date
-              </label>
+              <label className={fieldLabelClass}>End Date</label>
 
               <input
                 type="datetime-local"
@@ -711,47 +650,30 @@ export default function EditBannerPage() {
                 value={formData.endDate}
                 onChange={handleChange}
                 min={formData.startDate || undefined}
-                className={inputClass}
+                className="w-full"
               />
             </div>
           </div>
-        </div>
+        </Card>
 
-        {/* Messages */}
-        {formError && (
-          <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            {formError}
-          </p>
-        )}
+        {formError && <Alert type="error" showIcon title={formError} />}
+        {message && <Alert type="success" showIcon title={message} />}
 
-        {message && (
-          <p className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
-            {message}
-          </p>
-        )}
-
-        {/* Actions */}
         <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
-          <Link
-            href="/admin/banners"
-            className="rounded-lg border border-slate-300 px-5 py-2.5 text-center text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Cancel
+          <Link href="/admin/banners">
+            <Button className="w-full sm:w-auto" disabled={submitting}>
+              Cancel
+            </Button>
           </Link>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+          <Button
+            type="primary"
+            htmlType="submit"
+            loading={submitting}
+            icon={<Save size={16} />}
           >
-            {submitting ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <Save size={16} />
-            )}
-
             {submitting ? "Updating..." : "Update Banner"}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

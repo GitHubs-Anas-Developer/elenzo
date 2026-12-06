@@ -1,9 +1,9 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Save } from "lucide-react";
+import { Alert, App as AntdApp, Button, Card, Input, InputNumber, Select } from "antd";
+import { Save } from "lucide-react";
 
 import categoryService from "@/services/categoryService";
 import adminProductService from "@/services/adminProductService";
@@ -13,6 +13,7 @@ import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 
 export default function CreateCategoryPage() {
   const router = useRouter();
+  const { notification } = AntdApp.useApp();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -39,8 +40,7 @@ export default function CreateCategoryPage() {
         setParentCategories(response.data || []);
       } catch (err) {
         setError(
-          err.response?.data?.message ||
-          "Failed to fetch parent categories",
+          err.response?.data?.message || "Failed to fetch parent categories",
         );
       } finally {
         setFetchingParents(false);
@@ -50,50 +50,13 @@ export default function CreateCategoryPage() {
     fetchParentCategories();
   }, []);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-
-    setFormData((prev) => ({
-      ...prev,
-      [name]: name === "sortOrder" ? Number(value) : value,
-    }));
-  };
-
-  const handleImageUpload = async () => {
-    if (!(formData.image instanceof File)) return;
-
-    try {
-      setUploading(true);
-      setError("");
-
-      const response = await adminProductService.uploadImages(
-        [formData.image],
-        "categories",
-      );
-
-      const uploadedImage = response.data?.[0];
-
-      if (!uploadedImage?.url || !uploadedImage?.publicId) {
-        throw new Error("Image upload response is invalid");
-      }
-
-      setFormData((prev) => ({
-        ...prev,
-        image: uploadedImage,
-      }));
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        err.message ||
-        "Failed to upload category image",
-      );
-    } finally {
-      setUploading(false);
-    }
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!formData.name.trim() || formData.name.trim().length < 2) {
+      setError("Category name must be at least 2 characters.");
+      return;
+    }
 
     try {
       setLoading(true);
@@ -101,21 +64,17 @@ export default function CreateCategoryPage() {
 
       let imageData = formData.image;
 
-      // Automatically upload image if a new file is selected
       if (imageData instanceof File) {
         setUploading(true);
-
         const response = await adminProductService.uploadImages(
           [imageData],
           "categories",
         );
-
         imageData = response.data?.[0];
 
         if (!imageData?.url || !imageData?.publicId) {
           throw new Error("Image upload response is invalid");
         }
-
         setUploading(false);
       }
 
@@ -124,18 +83,21 @@ export default function CreateCategoryPage() {
         description: formData.description.trim(),
         image: imageData || undefined,
         parentCategory: formData.parentCategory || null,
-        sortOrder: formData.sortOrder,
+        sortOrder: Number(formData.sortOrder || 0),
       };
 
       await categoryService.createCategory(payload);
-
+      notification.success({
+        message: "Category Created",
+        description: `"${payload.name}" has been added to the catalog.`,
+      });
       router.push("/admin/categories");
       router.refresh();
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        err.message ||
-        "Failed to create category",
+          err.message ||
+          "Failed to create category",
       );
     } finally {
       setLoading(false);
@@ -147,141 +109,139 @@ export default function CreateCategoryPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Create Category"
-        subtitle="Add a new product category to ELENZO."
+        subtitle="Add a new product category or subcategory to ELENZO."
         backHref="/admin/categories"
         backLabel="Back to Categories"
       />
 
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <Alert type="error" showIcon title={error} />}
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="mb-5 text-lg font-semibold text-slate-900">
-            Basic Information
-          </h2>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-8">
+            <Card
+              className="!border-[#E2E8F0]"
+              title="Basic Information"
+            >
+              <div className="space-y-4">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                    Category Name *
+                  </label>
+                  <Input
+                    value={formData.name}
+                    onChange={(e) =>
+                      setFormData((prev) => ({ ...prev, name: e.target.value }))
+                    }
+                    maxLength={100}
+                    placeholder="e.g. Mobile Accessories"
+                  />
+                </div>
 
-          <div className="space-y-5">
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Category Name *
-              </label>
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                    Description
+                  </label>
+                  <Input.TextArea
+                    value={formData.description}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        description: e.target.value,
+                      }))
+                    }
+                    rows={4}
+                    maxLength={500}
+                    showCount
+                    placeholder="Enter category description..."
+                  />
+                </div>
 
-              <input
-                type="text"
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-                required
-                minLength={2}
-                maxLength={100}
-                placeholder="e.g. Mobile Accessories"
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-              />
-            </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                      Parent Category
+                    </label>
+                    <Select
+                      className="w-full"
+                      loading={fetchingParents}
+                      disabled={fetchingParents}
+                      value={formData.parentCategory || ""}
+                      onChange={(value) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          parentCategory: value,
+                        }))
+                      }
+                      options={[
+                        { value: "", label: "None (Main Category)" },
+                        ...parentCategories.map((category) => ({
+                          value: category._id,
+                          label: category.name,
+                        })),
+                      ]}
+                    />
+                  </div>
 
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Description
-              </label>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                      Sort Order
+                    </label>
+                    <InputNumber
+                      className="!w-full"
+                      min={0}
+                      value={formData.sortOrder}
+                      onChange={(val) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          sortOrder: Number(val ?? 0),
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+            </Card>
+          </div>
 
-              <textarea
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                rows={4}
-                maxLength={500}
-                placeholder="Enter category description..."
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Parent Category
-              </label>
-
-              <select
-                name="parentCategory"
-                value={formData.parentCategory}
-                onChange={handleChange}
-                disabled={fetchingParents}
-                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-              >
-                <option value="">None (Main Category)</option>
-
-                {parentCategories.map((category) => (
-                  <option key={category._id} value={category._id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Sort Order
-              </label>
-
-              <input
-                type="number"
-                name="sortOrder"
-                value={formData.sortOrder}
-                onChange={handleChange}
-                min={0}
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-              />
-            </div>
+          <div className="lg:col-span-4">
+            <CategoryImageUpload
+              image={formData.image}
+              onImageChange={(file) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  image: file,
+                }))
+              }
+              onImageRemove={() =>
+                setFormData((prev) => ({
+                  ...prev,
+                  image: null,
+                }))
+              }
+            />
           </div>
         </div>
 
-        <CategoryImageUpload
-          image={formData.image}
-          onImageChange={(file) =>
-            setFormData((prev) => ({
-              ...prev,
-              image: file,
-            }))
-          }
-          onImageRemove={() =>
-            setFormData((prev) => ({
-              ...prev,
-              image: null,
-            }))
-          }
-        />
-
-        <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
-          <button
-            type="button"
-            onClick={() => router.push("/admin/categories")}
-            disabled={loading || uploading}
-            className="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-          >
-            Cancel
-          </button>
-
-          <button
-            type="submit"
-            disabled={loading || uploading || fetchingParents}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading ? (
-              <>
-                <Loader2 size={17} className="animate-spin" />
-                {uploading ? "Uploading Image..." : "Creating..."}
-              </>
-            ) : (
-              <>
-                <Save size={17} />
-                Create Category
-              </>
-            )}
-          </button>
-        </div>
+        <Card className="!border-[#E2E8F0]">
+          <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
+            <Button
+              onClick={() => router.push("/admin/categories")}
+              disabled={loading || uploading}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={loading || uploading}
+              disabled={fetchingParents}
+              icon={<Save size={15} />}
+            >
+              {uploading ? "Uploading Image..." : "Create Category"}
+            </Button>
+          </div>
+        </Card>
       </form>
     </div>
   );

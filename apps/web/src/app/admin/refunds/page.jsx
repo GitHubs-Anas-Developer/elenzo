@@ -29,6 +29,8 @@ import {
 } from "lucide-react";
 
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import AdminStatCard from "@/components/admin/ui/AdminStatCard";
+import { AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 import adminPaymentService from "@/services/adminPaymentService";
 import adminOrderService from "@/services/adminOrderService";
 import adminReturnService from "@/services/adminReturnService";
@@ -697,38 +699,49 @@ export default function AdminRefundsPage() {
       />
 
       {/* Metrics */}
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Total Refunds Log"
-            value={refundsPagination.total || 0}
-            prefix={<RotateCcw size={16} className="mr-1 text-[#0755E9]" />}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="In Progress (Page)"
-            value={pendingOrProcessingCount}
-            prefix={<RefreshCw size={16} className="mr-1 text-amber-600" />}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Completed (Page)"
-            value={processedCount}
-            prefix={<CheckCircle2 size={16} className="mr-1 text-emerald-600" />}
-          />
-        </Card>
-        <Card className="!border-[#E2E8F0]">
-          <Statistic
-            title="Failed / Retry (Page)"
-            value={failedCount}
-            prefix={<ShieldAlert size={16} className="mr-1 text-red-600" />}
-          />
-        </Card>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <AdminStatCard
+          title="Total Refunds Log"
+          value={(refundsPagination.total || 0).toLocaleString("en-IN")}
+          subtitle="All gateway refund records"
+          icon={RotateCcw}
+          tone="primary"
+          loading={refundsLoading}
+        />
+        <AdminStatCard
+          title="In Progress (Page)"
+          value={pendingOrProcessingCount.toLocaleString("en-IN")}
+          subtitle="Pending or processing"
+          icon={RefreshCw}
+          tone="amber"
+          loading={refundsLoading}
+        />
+        <AdminStatCard
+          title="Completed (Page)"
+          value={processedCount.toLocaleString("en-IN")}
+          subtitle="Settled refunds"
+          icon={CheckCircle2}
+          tone="emerald"
+          loading={refundsLoading}
+        />
+        <AdminStatCard
+          title="Failed / Retry (Page)"
+          value={failedCount.toLocaleString("en-IN")}
+          subtitle="Requires attention"
+          icon={ShieldAlert}
+          tone="rose"
+          loading={refundsLoading}
+        />
       </div>
 
-      {refundsError && <Alert type="error" showIcon title={refundsError} />}
+      {refundsError && (
+        <AdminErrorState
+          title="Unable to load refunds"
+          description={refundsError}
+          onRetry={loadGatewayRefunds}
+          retrying={refundsLoading}
+        />
+      )}
 
       <Card className="!border-[#E2E8F0]">
         <Tabs

@@ -19,7 +19,7 @@ export default function ProductSort({
     : "newest";
 
   return (
-    <div className="relative flex h-9 min-w-0 flex-1 items-center rounded-xl border border-[#E2E8F0] bg-white transition hover:border-[#0755E9]/40 focus-within:border-[#0755E9] focus-within:ring-2 focus-within:ring-[#0755E9]/15 sm:h-10 sm:w-[200px] sm:flex-none">
+    <div className="relative flex h-10 min-w-0 flex-1 items-center rounded-[10px] border border-[#E2E8F0] bg-white transition hover:border-[#0755E9]/45 focus-within:border-[#0755E9] focus-within:ring-2 focus-within:ring-[#0755E9]/15 sm:w-[210px] sm:flex-none">
       <ArrowUpDown
         size={14}
         className="pointer-events-none ml-3 shrink-0 text-[#64748B]"
@@ -30,7 +30,7 @@ export default function ProductSort({
         value={validValue}
         onChange={(event) => setSort?.(event.target.value)}
         aria-label="Sort products"
-        className="h-full w-full min-w-0 cursor-pointer appearance-none bg-transparent pl-2 pr-8 text-xs font-semibold text-[#101828] outline-none sm:text-[13px]"
+        className="elz-select-bare h-full w-full min-w-0 cursor-pointer appearance-none bg-transparent pl-2 pr-8 text-xs font-semibold text-[#101828] outline-none sm:text-[13px]"
       >
         {sortOptions.map((option) => (
           <option key={option.value} value={option.value}>

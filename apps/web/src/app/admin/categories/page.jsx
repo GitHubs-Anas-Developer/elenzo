@@ -28,6 +28,8 @@ import {
 import useAdminCategories from "@/hooks/useAdminCategories";
 import categoryService from "@/services/categoryService";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import AdminFilterBar from "@/components/admin/ui/AdminFilterBar";
+import { AdminEmptyState, AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 
 export default function AdminCategoriesPage() {
   const { notification } = AntdApp.useApp();
@@ -201,18 +203,22 @@ export default function AdminCategoriesPage() {
         }
       />
 
-      <Card className="!border-[#E2E8F0]">
-        <Input
-          allowClear
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          prefix={<Search size={15} className="text-[#94A3B8]" />}
-          placeholder="Search categories or parent departments..."
-          className="max-w-md"
-        />
-      </Card>
+      <AdminFilterBar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search categories or parent departments..."
+        hasActiveFilters={Boolean(search.trim())}
+        onReset={() => setSearch("")}
+      />
 
-      {error && <Alert type="error" showIcon title={error} />}
+      {error && (
+        <AdminErrorState
+          title="Unable to load categories"
+          description={error}
+          onRetry={refreshCategories}
+          retrying={loading}
+        />
+      )}
 
       <Card className="!border-[#E2E8F0]" styles={{ body: { padding: 0 } }}>
         <Table
@@ -222,6 +228,14 @@ export default function AdminCategoriesPage() {
           loading={loading}
           pagination={{ pageSize: 12 }}
           scroll={{ x: 760 }}
+          locale={{
+            emptyText: (
+              <AdminEmptyState
+                title="No categories found"
+                description="Create a new category or adjust your search query."
+              />
+            ),
+          }}
         />
       </Card>
 

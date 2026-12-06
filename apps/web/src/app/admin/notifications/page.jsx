@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useDispatch, useSelector } from "react-redux";
 import {
-  Alert,
   App as AntdApp,
   Button,
   Card,
@@ -13,9 +12,13 @@ import {
   Table,
   Tag,
 } from "antd";
-import { Bell, CheckCheck, RefreshCw, Trash2 } from "lucide-react";
+import { CheckCheck, RefreshCw, Trash2 } from "lucide-react";
 
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import {
+  AdminEmptyState,
+  AdminErrorState,
+} from "@/components/admin/ui/AdminStateViews";
 import {
   deleteAllNotifications,
   deleteNotification,
@@ -161,9 +164,16 @@ export default function AdminNotificationsPage() {
         }
       />
 
-      {error && <Alert type="error" showIcon title={error} />}
+      {error && (
+        <AdminErrorState
+          title="Unable to load notifications"
+          description={error}
+          onRetry={() => dispatch(fetchNotifications({ page, limit: 10 }))}
+          retrying={isLoading}
+        />
+      )}
 
-      <Card className="!border-[#E2E8F0]" styles={{ body: { padding: 0 } }}>
+      <Card className="!border-[#E2E8F0]">
         <Table
           rowKey="_id"
           columns={columns}
@@ -173,14 +183,18 @@ export default function AdminNotificationsPage() {
           scroll={{ x: 650 }}
           locale={{
             emptyText: (
-              <div className="py-8 text-center">
-                <Bell size={28} className="mx-auto mb-2 text-[#94A3B8]" />
-                <p className="text-sm text-[#64748B]">All caught up!</p>
-              </div>
+              <AdminEmptyState
+                title="All caught up!"
+                description="No notifications to review right now."
+              />
             ),
           }}
         />
-        <div className="flex justify-end border-t border-[#E2E8F0] px-5 py-4">
+        <div className="mt-4 flex flex-col gap-2 border-t border-[#E2E8F0] pt-4 text-xs text-[#64748B] sm:flex-row sm:items-center sm:justify-between">
+          <span>
+            {pagination?.total || 0} notifications · Page{" "}
+            {pagination?.page || page}
+          </span>
           <Pagination
             current={pagination?.page || page}
             total={pagination?.total || 0}
