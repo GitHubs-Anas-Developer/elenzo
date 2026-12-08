@@ -17,8 +17,19 @@ import {
 import { googleAuthSuccess } from "../controllers/google-auth.controller.js";
 
 import { authenticate } from "../middlewares/auth.middleware.js";
+import { createAuthRateLimiter } from "../middlewares/auth-rate-limit.middleware.js";
 
 const router = Router();
+
+const authStrictLimiter = createAuthRateLimiter({
+  limit: 20,
+  windowMs: 15 * 60 * 1000,
+});
+
+const authRefreshLimiter = createAuthRateLimiter({
+  limit: 60,
+  windowMs: 15 * 60 * 1000,
+});
 
 // Google Authentication
 router.get("/google", (req, res, next) => {
@@ -69,20 +80,20 @@ router.get("/google/callback", (req, res, next) => {
 });
 
 // Register
-router.post("/register", registerUser);
+router.post("/register", authStrictLimiter, registerUser);
 
 // Email Verification
-router.post("/verify-email", verifyEmail);
-router.post("/resend-verification", resendVerificationEmail);
+router.post("/verify-email", authStrictLimiter, verifyEmail);
+router.post("/resend-verification", authStrictLimiter, resendVerificationEmail);
 
 // Login / Logout
-router.post("/login", loginUser);
-router.post("/refresh", refreshAccessToken);
+router.post("/login", authStrictLimiter, loginUser);
+router.post("/refresh", authRefreshLimiter, refreshAccessToken);
 router.post("/logout", logoutUser);
 
 // Password
-router.post("/forgot-password", forgotPassword);
-router.post("/reset-password", resetPassword);
+router.post("/forgot-password", authStrictLimiter, forgotPassword);
+router.post("/reset-password", authStrictLimiter, resetPassword);
 
 // Current User
 router.get("/me", authenticate, (req, res) => {

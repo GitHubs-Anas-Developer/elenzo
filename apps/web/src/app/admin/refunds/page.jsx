@@ -770,6 +770,7 @@ export default function AdminRefundsPage() {
                       />
                     </div>
                     <Select
+                      className="w-full"
                       value={refundFilters.status}
                       onChange={(val) =>
                         setRefundFilters((p) => ({
@@ -787,6 +788,7 @@ export default function AdminRefundsPage() {
                       ]}
                     />
                     <Select
+                      className="w-full"
                       value={refundFilters.provider}
                       onChange={(val) =>
                         setRefundFilters((p) => ({

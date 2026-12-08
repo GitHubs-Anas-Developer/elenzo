@@ -87,7 +87,16 @@ export const consumeRefreshToken = async (token) => {
     { new: true },
   ).populate("user");
 
-  if (!storedToken || !storedToken.user) {
+  if (!storedToken) {
+    // Reuse detection: if a previously revoked token is replayed, revoke all sessions for that user.
+    const reusedToken = await RefreshToken.findOne({ tokenHash }).select("user revokedAt");
+    if (reusedToken?.revokedAt && reusedToken.user) {
+      await revokeAllUserRefreshTokens(reusedToken.user);
+    }
+    return null;
+  }
+
+  if (!storedToken.user || !storedToken.user.isActive) {
     return null;
   }
 

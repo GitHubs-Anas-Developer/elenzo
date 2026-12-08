@@ -31,7 +31,7 @@ export const ADMIN_TOKENS = {
     contentMaxWidth: 1600,
     cardRadius: 14,
     controlRadius: 10,
-    controlHeight: 46,
+    controlHeight: 48,
   },
   shadows: {
     card: "0 1px 3px rgba(16, 24, 40, 0.045), 0 1px 2px rgba(16, 24, 40, 0.025)",

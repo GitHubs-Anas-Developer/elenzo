@@ -1,6 +1,5 @@
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 
 import {
   createRefreshToken,
@@ -31,12 +30,33 @@ const clearAuthCookies = (res) => {
   res.clearCookie("refreshToken", getCookieOptions("/api/v1/auth"));
 };
 
-// Generate legacy access token for existing registration flow
-const generateToken = (userId) => {
-  const secret = process.env.JWT_SECRET;
-  const expiresIn = process.env.JWT_EXPIRES_IN;
+// Resolve canonical frontend URL from comma-separated CLIENT_URL
+const getPrimaryFrontendUrl = () => {
+  const candidates = String(process.env.CLIENT_URL || "")
+    .split(",")
+    .map((url) => url.trim())
+    .filter(Boolean);
 
-  return jwt.sign({ userId }, secret, { expiresIn });
+  if (candidates.length === 0) {
+    throw new Error("CLIENT_URL is missing");
+  }
+
+  const preferred =
+    candidates.find((item) => {
+      try {
+        return new URL(item).hostname.startsWith("www.");
+      } catch {
+        return false;
+      }
+    }) || candidates[0];
+
+  const frontendUrl = new URL(preferred);
+
+  if (!["http:", "https:"].includes(frontendUrl.protocol)) {
+    throw new Error("Invalid CLIENT_URL protocol");
+  }
+
+  return frontendUrl;
 };
 
 // Remove password from user response
@@ -108,11 +128,7 @@ export const registerUser = async (req, res, next) => {
     });
 
     try {
-      const frontendUrl = new URL(process.env.CLIENT_URL);
-
-      if (!["http:", "https:"].includes(frontendUrl.protocol)) {
-        throw new Error("Invalid CLIENT_URL protocol");
-      }
+      const frontendUrl = getPrimaryFrontendUrl();
 
       frontendUrl.pathname = "/verify-email";
       frontendUrl.search = "";
@@ -230,11 +246,7 @@ export const resendVerificationEmail = async (req, res, next) => {
     await user.save({ validateBeforeSave: false });
 
     try {
-      const frontendUrl = new URL(process.env.CLIENT_URL);
-
-      if (!["http:", "https:"].includes(frontendUrl.protocol)) {
-        throw new Error("Invalid CLIENT_URL protocol");
-      }
+      const frontendUrl = getPrimaryFrontendUrl();
 
       frontendUrl.pathname = "/verify-email";
       frontendUrl.search = "";
@@ -301,6 +313,13 @@ export const loginUser = async (req, res, next) => {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password",
+      });
+    }
+
+    if (!user.isActive) {
+      return res.status(403).json({
+        success: false,
+        message: "Your account has been deactivated",
       });
     }
 
@@ -453,11 +472,7 @@ export const forgotPassword = async (req, res, next) => {
     await user.save({ validateBeforeSave: false });
 
     try {
-      const frontendUrl = new URL(process.env.CLIENT_URL);
-
-      if (!["http:", "https:"].includes(frontendUrl.protocol)) {
-        throw new Error("Invalid CLIENT_URL protocol");
-      }
+      const frontendUrl = getPrimaryFrontendUrl();
 
       frontendUrl.pathname = "/reset-password";
       frontendUrl.search = "";
@@ -535,6 +550,7 @@ export const resetPassword = async (req, res, next) => {
 
     // Revoke all existing refresh-token sessions
     await revokeAllUserRefreshTokens(user._id);
+    clearAuthCookies(res);
 
     return res.status(200).json({
       success: true,

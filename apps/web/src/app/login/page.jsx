@@ -125,7 +125,10 @@ function LoginPageContent() {
           error?.response?.data?.message ||
           "Invalid email or password. Please try again.";
 
-      if (errorCode === "EMAIL_NOT_VERIFIED") {
+      if (
+        errorCode === "EMAIL_NOT_VERIFIED" ||
+        errorMessage.toLowerCase().includes("verify your email")
+      ) {
         setEmailNotVerified(true);
         setFormError(
           "Please verify your email before logging in."
