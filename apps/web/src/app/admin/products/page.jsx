@@ -302,7 +302,7 @@ export default function AdminProductsPage() {
       />
 
       <Card className="!border-[#E2E8F0]">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-12">
+        <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-12">
           <div className="xl:col-span-5">
             <Input.Search
               allowClear
@@ -365,24 +365,24 @@ export default function AdminProductsPage() {
         </div>
 
         {(filters.search || filters.category || filters.isActive || filters.sort !== "newest") && (
-          <div className="mt-3 flex justify-end">
+          <div className="mb-4 flex justify-end">
             <Button size="small" onClick={handleClearFilters}>
               Reset Filters
             </Button>
           </div>
         )}
-      </Card>
 
-      {error && (
-        <AdminErrorState
-          title="Unable to load products"
-          description={error}
-          onRetry={refreshProducts}
-          retrying={loading}
-        />
-      )}
+        {error && (
+          <div className="mb-4">
+            <AdminErrorState
+              title="Unable to load products"
+              description={error}
+              onRetry={refreshProducts}
+              retrying={loading}
+            />
+          </div>
+        )}
 
-      <Card className="!border-[#E2E8F0]" styles={{ body: { padding: 0 } }}>
         <Table
           rowKey="_id"
           columns={columns}
@@ -400,7 +400,7 @@ export default function AdminProductsPage() {
           }}
         />
 
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-[#E2E8F0] px-5 py-4 sm:flex-row">
+        <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-[#E2E8F0] pt-4 sm:flex-row">
           <p className="text-xs text-[#64748B]">
             Showing {products.length} of {pagination.total || 0} products
           </p>

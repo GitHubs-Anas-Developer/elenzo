@@ -15,7 +15,6 @@ import { Mail, RefreshCw, Search, UserCheck, UserMinus } from "lucide-react";
 
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 import AdminStatCard from "@/components/admin/ui/AdminStatCard";
-import AdminFilterBar from "@/components/admin/ui/AdminFilterBar";
 import { AdminEmptyState, AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 import newsletterService from "@/services/newsletterService";
 
@@ -149,26 +148,30 @@ export default function AdminNewsletterPage() {
         />
       </div>
 
-      <AdminFilterBar
-        searchValue={filters.search}
-        onSearchChange={(value) =>
-          setFilters((p) => ({ ...p, search: value, page: 1 }))
-        }
-        searchPlaceholder="Search subscriber email..."
-        hasActiveFilters={Boolean(filters.search.trim())}
-        onReset={() => setFilters((p) => ({ ...p, search: "", page: 1 }))}
-      />
+      <Card className="!border-[#E2E8F0]">
+        <div className="mb-4 max-w-md">
+          <Input
+            allowClear
+            value={filters.search}
+            onChange={(e) =>
+              setFilters((p) => ({ ...p, search: e.target.value, page: 1 }))
+            }
+            prefix={<Search size={15} className="text-[#94A3B8]" />}
+            placeholder="Search subscriber email..."
+          />
+        </div>
 
-      {error && (
-        <AdminErrorState
-          title="Unable to load subscribers"
-          description={error}
-          onRetry={loadNewsletter}
-          retrying={loading}
-        />
-      )}
+        {error && (
+          <div className="mb-4">
+            <AdminErrorState
+              title="Unable to load subscribers"
+              description={error}
+              onRetry={loadNewsletter}
+              retrying={loading}
+            />
+          </div>
+        )}
 
-      <Card className="!border-[#E2E8F0]" styles={{ body: { padding: 0 } }}>
         <Table
           rowKey="_id"
           columns={columns}
@@ -186,7 +189,10 @@ export default function AdminNewsletterPage() {
           }}
         />
 
-        <div className="flex justify-end border-t border-[#E2E8F0] px-5 py-4">
+        <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-[#E2E8F0] pt-4 sm:flex-row">
+          <p className="text-xs text-[#64748B]">
+            Showing {subscribers.length} of {pagination.total || 0} subscribers
+          </p>
           <Pagination
             current={pagination.page || filters.page}
             total={pagination.total || 0}

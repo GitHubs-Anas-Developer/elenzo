@@ -178,7 +178,7 @@ export default function AdminReviewsPage() {
       </div>
 
       <Card className="!border-[#E2E8F0]">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+        <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-4">
           <div className="md:col-span-2">
             <Input
               allowClear
@@ -192,6 +192,7 @@ export default function AdminReviewsPage() {
             />
           </div>
           <Select
+            className="w-full"
             value={filters.visibility}
             onChange={(visibility) =>
               setFilters((p) => ({ ...p, visibility, page: 1 }))
@@ -203,6 +204,7 @@ export default function AdminReviewsPage() {
             ]}
           />
           <Select
+            className="w-full"
             value={filters.rating}
             onChange={(rating) => setFilters((p) => ({ ...p, rating, page: 1 }))}
             options={[
@@ -215,11 +217,18 @@ export default function AdminReviewsPage() {
             ]}
           />
         </div>
-      </Card>
 
-      {error && <Alert type="error" showIcon title={error} />}
+        {error && (
+          <div className="mb-4">
+            <AdminErrorState
+              title="Unable to load reviews"
+              description={error}
+              onRetry={refreshReviews}
+              retrying={loading}
+            />
+          </div>
+        )}
 
-      <Card className="!border-[#E2E8F0]" styles={{ body: { padding: 0 } }}>
         <Table
           rowKey="_id"
           columns={columns}
@@ -227,8 +236,20 @@ export default function AdminReviewsPage() {
           loading={loading}
           pagination={false}
           scroll={{ x: 820 }}
+          locale={{
+            emptyText: (
+              <AdminEmptyState
+                title="No reviews found"
+                description="Try clearing your search or rating filters."
+              />
+            ),
+          }}
         />
-        <div className="flex justify-end border-t border-[#E2E8F0] px-5 py-4">
+
+        <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-[#E2E8F0] pt-4 sm:flex-row">
+          <p className="text-xs text-[#64748B]">
+            Showing {reviews.length} of {pagination?.total || 0} reviews
+          </p>
           <Pagination
             current={pagination?.page || filters.page}
             total={pagination?.total || 0}

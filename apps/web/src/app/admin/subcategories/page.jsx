@@ -28,7 +28,6 @@ import {
 import useAdminCategories from "@/hooks/useAdminCategories";
 import categoryService from "@/services/categoryService";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
-import AdminFilterBar from "@/components/admin/ui/AdminFilterBar";
 import { AdminEmptyState, AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 
 export default function AdminSubcategoriesPage() {
@@ -208,37 +207,39 @@ export default function AdminSubcategoriesPage() {
         }
       />
 
-      <AdminFilterBar
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="Search subcategories..."
-        hasActiveFilters={Boolean(search.trim()) || parentFilter !== "all"}
-        onReset={() => {
-          setSearch("");
-          setParentFilter("all");
-        }}
-      >
-        <Select
-          value={parentFilter}
-          onChange={setParentFilter}
-          className="w-full sm:w-56"
-          options={[
-            { value: "all", label: "All Parent Departments" },
-            ...rootParents.map((p) => ({ value: p._id, label: p.name })),
-          ]}
-        />
-      </AdminFilterBar>
+      <Card className="!border-[#E2E8F0]">
+        <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="md:col-span-2">
+            <Input
+              allowClear
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              prefix={<Search size={15} className="text-[#94A3B8]" />}
+              placeholder="Search subcategories..."
+            />
+          </div>
+          <Select
+            value={parentFilter}
+            onChange={setParentFilter}
+            className="w-full"
+            options={[
+              { value: "all", label: "All Parent Departments" },
+              ...rootParents.map((p) => ({ value: p._id, label: p.name })),
+            ]}
+          />
+        </div>
 
-      {error && (
-        <AdminErrorState
-          title="Unable to load subcategories"
-          description={error}
-          onRetry={refreshCategories}
-          retrying={loading}
-        />
-      )}
+        {error && (
+          <div className="mb-4">
+            <AdminErrorState
+              title="Unable to load subcategories"
+              description={error}
+              onRetry={refreshCategories}
+              retrying={loading}
+            />
+          </div>
+        )}
 
-      <Card className="!border-[#E2E8F0]" styles={{ body: { padding: 0 } }}>
         <Table
           rowKey="_id"
           columns={columns}

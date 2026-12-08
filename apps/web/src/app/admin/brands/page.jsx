@@ -21,7 +21,6 @@ import { Pencil, Plus, RefreshCw, Search, Store, Trash2 } from "lucide-react";
 import useAdminBrands from "@/hooks/useAdminBrands";
 import brandService from "@/services/brandService";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
-import AdminFilterBar from "@/components/admin/ui/AdminFilterBar";
 import { AdminEmptyState, AdminErrorState } from "@/components/admin/ui/AdminStateViews";
 
 export default function AdminBrandsPage() {
@@ -186,24 +185,28 @@ export default function AdminBrandsPage() {
         }
       />
 
-      <AdminFilterBar
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="Search brands..."
-        hasActiveFilters={Boolean(search.trim())}
-        onReset={() => setSearch("")}
-      />
+      <Card className="!border-[#E2E8F0]">
+        <div className="mb-4 max-w-md">
+          <Input
+            allowClear
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            prefix={<Search size={15} className="text-[#94A3B8]" />}
+            placeholder="Search brands..."
+          />
+        </div>
 
-      {error && (
-        <AdminErrorState
-          title="Unable to load brands"
-          description={error}
-          onRetry={refreshBrands}
-          retrying={loading}
-        />
-      )}
+        {error && (
+          <div className="mb-4">
+            <AdminErrorState
+              title="Unable to load brands"
+              description={error}
+              onRetry={refreshBrands}
+              retrying={loading}
+            />
+          </div>
+        )}
 
-      <Card className="!border-[#E2E8F0]" styles={{ body: { padding: 0 } }}>
         <Table
           rowKey="_id"
           columns={columns}

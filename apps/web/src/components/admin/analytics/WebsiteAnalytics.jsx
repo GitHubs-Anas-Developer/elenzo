@@ -82,8 +82,17 @@ const resolveDateRange = (period, customRange) => {
 };
 
 const StatCard = ({ title, value, suffix }) => (
-  <Card className="!border-[#E2E8F0]">
-    <Statistic title={title} value={value || 0} suffix={suffix} />
+  <Card
+    className="h-full !border-[#E2E8F0]"
+    styles={{ body: { padding: "18px 20px" } }}
+  >
+    <p className="truncate text-[11px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
+      {title}
+    </p>
+    <p className="mt-1.5 truncate text-2xl font-extrabold tracking-tight tabular-nums text-[#101828]">
+      {value ?? 0}
+      {suffix ? <span className="ml-0.5 text-base font-bold text-[#64748B]">{suffix}</span> : null}
+    </p>
   </Card>
 );
 
@@ -291,7 +300,7 @@ export default function WebsiteAnalytics() {
       {error && <Alert type="error" showIcon message={error} />}
 
       <Spin spinning={loading}>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard title="Total Visitors" value={formatNumber(totals.totalVisitors)} />
           <StatCard title="Active Visitors" value={formatNumber(live?.activeVisitors ?? totals.activeVisitors)} />
           <StatCard title="Today's Visitors" value={formatNumber(totals.todayVisitors)} />
@@ -303,14 +312,14 @@ export default function WebsiteAnalytics() {
         </div>
       </Spin>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard title="Currently Online (Sessions)" value={formatNumber(live?.activeSessions ?? totals.activeSessions)} />
         <StatCard title="Orders (paid, net of cancellations)" value={formatNumber(engagement.orders)} />
         <StatCard title="Net Revenue" value={new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(engagement.revenue || 0)} />
         <StatCard title="Visitor-to-Order Rate" value={engagement.visitorToOrderConversionRate || 0} suffix="%" />
         <StatCard title="Purchase Conversion" value={engagement.purchaseConversionRate || 0} suffix="%" />
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard title="Add-to-Cart Rate" value={engagement.addToCartRate || 0} suffix="%" />
         <StatCard title="Checkout Conversion" value={engagement.checkoutConversionRate || 0} suffix="%" />
         <StatCard title="Product Views" value={formatNumber(engagement.productViews)} />

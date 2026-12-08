@@ -196,7 +196,7 @@ export default function AdminUsersPage() {
       </div>
 
       <Card className="!border-[#E2E8F0]">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+        <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-4">
           <div className="md:col-span-2">
             <Input
               allowClear
@@ -207,6 +207,7 @@ export default function AdminUsersPage() {
             />
           </div>
           <Select
+            className="w-full"
             value={filters.status}
             onChange={(status) => setFilters((p) => ({ ...p, status, page: 1 }))}
             options={[
@@ -216,6 +217,7 @@ export default function AdminUsersPage() {
             ]}
           />
           <Select
+            className="w-full"
             value={filters.verification}
             onChange={(verification) =>
               setFilters((p) => ({ ...p, verification, page: 1 }))
@@ -227,18 +229,18 @@ export default function AdminUsersPage() {
             ]}
           />
         </div>
-      </Card>
 
-      {error && (
-        <AdminErrorState
-          title="Unable to load customers"
-          description={error}
-          onRetry={refreshUsers}
-          retrying={loading}
-        />
-      )}
+        {error && (
+          <div className="mb-4">
+            <AdminErrorState
+              title="Unable to load customers"
+              description={error}
+              onRetry={refreshUsers}
+              retrying={loading}
+            />
+          </div>
+        )}
 
-      <Card className="!border-[#E2E8F0]" styles={{ body: { padding: 0 } }}>
         <Table
           rowKey="_id"
           columns={columns}
@@ -256,7 +258,10 @@ export default function AdminUsersPage() {
           }}
         />
 
-        <div className="flex justify-end border-t border-[#E2E8F0] px-5 py-4">
+        <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-[#E2E8F0] pt-4 sm:flex-row">
+          <p className="text-xs text-[#64748B]">
+            Showing {users.length} of {pagination?.total || 0} customers
+          </p>
           <Pagination
             current={pagination?.page || filters.page}
             total={pagination?.total || 0}
