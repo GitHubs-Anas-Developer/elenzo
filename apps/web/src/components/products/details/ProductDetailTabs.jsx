@@ -38,6 +38,22 @@ export default function ProductDetailTabs({
     [specifications]
   );
 
+  const specGroupsCount =
+    Array.isArray(product?.specificationGroups) && product.specificationGroups.length > 0
+      ? product.specificationGroups.reduce(
+          (sum, group) =>
+            sum +
+            (Array.isArray(group?.items)
+              ? group.items.filter((i) => i?.name?.trim() && i?.value?.trim()).length
+              : 0),
+          0,
+        )
+      : validSpecs.length;
+
+  const boxContents = Array.isArray(product?.boxContents)
+    ? product.boxContents.filter((item) => typeof item === "string" && item.trim())
+    : [];
+
   const features = Array.isArray(product?.features)
     ? product.features.filter((feature) => typeof feature === "string" && feature.trim())
     : [];
@@ -51,10 +67,10 @@ export default function ProductDetailTabs({
     if (hasDescription) {
       list.push({ id: "description", label: "Description", icon: FileText });
     }
-    if (validSpecs.length > 0) {
+    if (specGroupsCount > 0) {
       list.push({
         id: "specifications",
-        label: `Specifications (${validSpecs.length})`,
+        label: `Specifications (${specGroupsCount})`,
         icon: SlidersHorizontal,
       });
     }
@@ -66,11 +82,19 @@ export default function ProductDetailTabs({
       label: reviewCount > 0 ? `Reviews (${reviewCount})` : "Reviews",
       icon: MessageSquareText,
     });
-    if (product?.returnEligible !== undefined || product?.isFreeShipping || product?.weight || product?.length || product?.warranty) {
+    if (
+      product?.returnEligible !== undefined ||
+      product?.isFreeShipping ||
+      product?.weight ||
+      product?.length ||
+      product?.warranty ||
+      product?.returnPolicy ||
+      product?.shippingInfo
+    ) {
       list.push({ id: "shipping", label: "Shipping & Returns", icon: Truck });
     }
     return list;
-  }, [hasDescription, validSpecs.length, features.length, reviewCount, product]);
+  }, [hasDescription, specGroupsCount, features.length, reviewCount, product]);
 
   const resolvedTab = tabs.some((t) => t.id === activeTab)
     ? activeTab
@@ -128,18 +152,68 @@ export default function ProductDetailTabs({
             role="tabpanel"
             id="panel-description"
             aria-labelledby="tab-description"
+            className="space-y-4"
           >
             <ProductDescription description={product.description} embedded />
+
+            {(boxContents.length > 0 || product?.manufacturer || product?.countryOfOrigin) && (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {boxContents.length > 0 && (
+                  <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#082B70]">
+                      What&apos;s in the Box
+                    </h3>
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                      {boxContents.map((item, idx) => (
+                        <li
+                          key={`box-${idx}`}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#101828]"
+                        >
+                          <CheckCircle2 size={13} className="text-[#0755E9]" aria-hidden="true" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {(product?.manufacturer || product?.countryOfOrigin) && (
+                  <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#082B70]">
+                      Manufacturer &amp; Origin
+                    </h3>
+                    <dl className="mt-3 space-y-2 text-xs sm:text-sm">
+                      {product?.manufacturer && (
+                        <div className="flex flex-wrap justify-between gap-2 border-b border-[#F1F5F9] pb-2">
+                          <dt className="font-semibold text-[#64748B]">Manufacturer</dt>
+                          <dd className="font-semibold text-[#101828]">{product.manufacturer}</dd>
+                        </div>
+                      )}
+                      {product?.countryOfOrigin && (
+                        <div className="flex flex-wrap justify-between gap-2">
+                          <dt className="font-semibold text-[#64748B]">Country of Origin</dt>
+                          <dd className="font-semibold text-[#101828]">{product.countryOfOrigin}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
-        {resolvedTab === "specifications" && validSpecs.length > 0 && (
+        {resolvedTab === "specifications" && specGroupsCount > 0 && (
           <div
             role="tabpanel"
             id="panel-specifications"
             aria-labelledby="tab-specifications"
           >
-            <ProductSpecifications specifications={validSpecs} embedded />
+            <ProductSpecifications
+              specificationGroups={product?.specificationGroups}
+              specifications={validSpecs}
+              embedded
+            />
           </div>
         )}
 
@@ -189,7 +263,7 @@ export default function ProductDetailTabs({
             aria-labelledby="tab-shipping"
             className="grid grid-cols-1 gap-4 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 sm:grid-cols-3 sm:p-6"
           >
-            {(product?.isFreeShipping || product?.weight || product?.length || product?.width || product?.height) && <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+            {(product?.isFreeShipping || product?.shippingInfo || product?.weight || product?.length || product?.width || product?.height) && <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#0755E9]">
                 <Truck size={18} aria-hidden="true" />
               </div>
@@ -197,11 +271,17 @@ export default function ProductDetailTabs({
                 {product?.isFreeShipping ? "Free Shipping" : "Shipping Information"}
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
-                {product?.weight ? `Weight: ${product.weight} ${product.weightUnit || "g"}. ` : ""}{product?.length || product?.width || product?.height ? `Dimensions: ${[product.length, product.width, product.height].filter((value) => value != null).join(" × ")} ${product.dimensionUnit || "cm"}.` : "Delivery availability is confirmed during checkout."}
+                {product?.shippingInfo ? `${product.shippingInfo} ` : ""}
+                {product?.weight ? `Weight: ${product.weight} ${product.weightUnit || "g"}. ` : ""}
+                {product?.length || product?.width || product?.height
+                  ? `Dimensions: ${[product.length, product.width, product.height].filter((value) => value != null).join(" × ")} ${product.dimensionUnit || "cm"}.`
+                  : !product?.shippingInfo
+                    ? "Delivery availability is confirmed during checkout."
+                    : ""}
               </p>
             </div>}
 
-            {product?.returnEligible !== undefined && <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+            {(product?.returnEligible !== undefined || product?.returnPolicy) && <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#0755E9]">
                 <RotateCcw size={18} aria-hidden="true" />
               </div>
@@ -209,7 +289,11 @@ export default function ProductDetailTabs({
                 Return &amp; Support Policy
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
-                {product.returnEligible ? "This product is eligible for returns subject to the return policy shown at checkout." : "This product is not eligible for returns."}
+                {product?.returnPolicy
+                  ? product.returnPolicy
+                  : product.returnEligible
+                    ? "This product is eligible for returns subject to the return policy shown at checkout."
+                    : "This product is not eligible for returns."}
               </p>
             </div>}
 

@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Alert, Button, Card, Spin } from "antd";
+import { Alert, App as AntdApp, Button, Card, Spin } from "antd";
 
 import adminProductService from "@/services/adminProductService";
 import categoryService from "@/services/categoryService";
@@ -14,11 +14,22 @@ import { updateProduct as updateProductThunk } from "@/store/thunks/productThunk
 
 import ProductBasicInformation from "@/components/admin/products/create/ProductBasicInformation";
 import ProductImagesSection from "@/components/admin/products/create/ProductImagesSection";
+import ProductHighlightsSection from "@/components/admin/products/create/ProductHighlightsSection";
 import ProductSpecifications from "@/components/admin/products/create/ProductSpecifications";
 import ProductVariantsSection from "@/components/admin/products/create/ProductVariantsSection";
 import ProductStatusSection from "@/components/admin/products/create/ProductStatusSection";
 import ProductFormActions from "@/components/admin/products/create/ProductFormActions";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import {
+  createEmptyHighlight,
+  createEmptySpecificationGroup,
+  flattenSpecificationGroups,
+  hydrateHighlights,
+  hydrateSpecificationGroups,
+  moveArrayItem,
+  serializeHighlights,
+  serializeSpecificationGroups,
+} from "@/components/admin/products/create/productStructureHelpers";
 
 const initialFormData = {
   name: "",
@@ -39,6 +50,11 @@ const initialFormData = {
   width: "",
   height: "",
   warranty: "",
+  boxContents: [],
+  manufacturer: "",
+  countryOfOrigin: "",
+  returnPolicy: "",
+  shippingInfo: "",
   returnEligible: true,
   isFreeShipping: false,
 };
@@ -60,6 +76,7 @@ export default function EditProductPage() {
   const params = useParams();
   const productId = params.productId;
   const dispatch = useDispatch();
+  const { message } = AntdApp.useApp();
 
   const {
     product,
@@ -77,8 +94,9 @@ export default function EditProductPage() {
   const [thumbnail, setThumbnail] = useState(null);
   const [galleryImages, setGalleryImages] = useState([]);
 
-  const [specifications, setSpecifications] = useState([
-    { key: "", value: "" },
+  const [highlights, setHighlights] = useState([]);
+  const [specificationGroups, setSpecificationGroups] = useState([
+    createEmptySpecificationGroup("General"),
   ]);
 
   const [variants, setVariants] = useState([initialVariant]);
@@ -184,6 +202,11 @@ export default function EditProductPage() {
       width: product.width ?? "",
       height: product.height ?? "",
       warranty: product.warranty || "",
+      boxContents: Array.isArray(product.boxContents) ? product.boxContents : [],
+      manufacturer: product.manufacturer || "",
+      countryOfOrigin: product.countryOfOrigin || "",
+      returnPolicy: product.returnPolicy || "",
+      shippingInfo: product.shippingInfo || "",
       returnEligible: product.returnEligible ?? true,
       isFreeShipping: product.isFreeShipping ?? false,
       status: product.status || (product.isActive ? "active" : "draft"),
@@ -192,18 +215,8 @@ export default function EditProductPage() {
     setThumbnail(product.thumbnail || null);
     setGalleryImages(product.images || []);
 
-    const specificationEntries = Object.entries(
-      product.specifications || {},
-    ).map(([key, value]) => ({
-      key,
-      value: String(value ?? ""),
-    }));
-
-    setSpecifications(
-      specificationEntries.length
-        ? specificationEntries
-        : [{ key: "", value: "" }],
-    );
+    setHighlights(hydrateHighlights(product));
+    setSpecificationGroups(hydrateSpecificationGroups(product));
 
     const populatedVariants = (product.variants || []).map(
       (variant) => {
@@ -283,27 +296,130 @@ export default function EditProductPage() {
     );
   };
 
-  // Specifications
-  const handleAddSpecification = () => {
-    setSpecifications((previous) => [
+  // Highlights
+  const handleAddHighlight = () => {
+    setHighlights((previous) => [...previous, createEmptyHighlight()]);
+  };
+
+  const handleQuickAddHighlight = (preset) => {
+    setHighlights((previous) => [
       ...previous,
-      { key: "", value: "" },
+      { text: preset.text, icon: preset.icon || "CheckCircle2" },
     ]);
   };
 
-  const handleSpecificationChange = (index, field, value) => {
-    setSpecifications((previous) =>
-      previous.map((item, itemIndex) =>
-        itemIndex === index
-          ? { ...item, [field]: value }
-          : item,
+  const handleHighlightChange = (index, field, value) => {
+    setHighlights((previous) =>
+      previous.map((item, i) => (i === index ? { ...item, [field]: value } : item)),
+    );
+  };
+
+  const handleRemoveHighlight = (index) => {
+    setHighlights((previous) => previous.filter((_, i) => i !== index));
+  };
+
+  const handleMoveHighlight = (fromIndex, toIndex) => {
+    setHighlights((previous) => moveArrayItem(previous, fromIndex, toIndex));
+  };
+
+  // Specification Groups
+  const handleAddSpecificationGroup = () => {
+    setSpecificationGroups((previous) => [
+      ...previous,
+      createEmptySpecificationGroup(""),
+    ]);
+  };
+
+  const handleQuickAddSpecificationGroup = (preset) => {
+    setSpecificationGroups((previous) => [
+      ...previous,
+      {
+        groupName: preset.groupName,
+        items: preset.items.map((item) => ({ ...item })),
+      },
+    ]);
+  };
+
+  const handleRemoveSpecificationGroup = (groupIndex) => {
+    setSpecificationGroups((previous) =>
+      previous.filter((_, i) => i !== groupIndex),
+    );
+  };
+
+  const handleMoveSpecificationGroup = (fromIndex, toIndex) => {
+    setSpecificationGroups((previous) =>
+      moveArrayItem(previous, fromIndex, toIndex),
+    );
+  };
+
+  const handleSpecificationGroupNameChange = (groupIndex, groupName) => {
+    setSpecificationGroups((previous) =>
+      previous.map((group, i) =>
+        i === groupIndex ? { ...group, groupName } : group,
       ),
     );
   };
 
-  const handleRemoveSpecification = (index) => {
-    setSpecifications((previous) =>
-      previous.filter((_, itemIndex) => itemIndex !== index),
+  const handleAddSpecificationAttribute = (groupIndex) => {
+    setSpecificationGroups((previous) =>
+      previous.map((group, i) =>
+        i === groupIndex
+          ? {
+              ...group,
+              items: [...(group.items || []), { name: "", value: "" }],
+            }
+          : group,
+      ),
+    );
+  };
+
+  const handleSpecificationAttributeChange = (
+    groupIndex,
+    itemIndex,
+    field,
+    value,
+  ) => {
+    setSpecificationGroups((previous) =>
+      previous.map((group, i) =>
+        i === groupIndex
+          ? {
+              ...group,
+              items: (group.items || []).map((item, j) =>
+                j === itemIndex ? { ...item, [field]: value } : item,
+              ),
+            }
+          : group,
+      ),
+    );
+  };
+
+  const handleRemoveSpecificationAttribute = (groupIndex, itemIndex) => {
+    setSpecificationGroups((previous) =>
+      previous.map((group, i) =>
+        i === groupIndex
+          ? {
+              ...group,
+              items: (group.items || []).filter((_, j) => j !== itemIndex),
+            }
+          : group,
+      ),
+    );
+  };
+
+  const handleMoveSpecificationAttribute = (
+    groupIndex,
+    fromIndex,
+    toIndex,
+  ) => {
+    setSpecificationGroups((previous) =>
+      previous.map((group, i) =>
+        i === groupIndex
+          ? {
+              ...group,
+              items: moveArrayItem(group.items || [], fromIndex, toIndex),
+            }
+          : group,
+      ),
     );
   };
 
@@ -622,14 +738,10 @@ export default function EditProductPage() {
       const uploadedGallery =
         await uploadNewImages(galleryImages);
 
-      // Specifications
-      const specificationsObject = {};
-
-      specifications.forEach(({ key, value }) => {
-        if (key.trim() && value.trim()) {
-          specificationsObject[key.trim()] = value.trim();
-        }
-      });
+      // Highlights & Structured Specifications
+      const serializedHighlights = serializeHighlights(highlights);
+      const serializedGroups = serializeSpecificationGroups(specificationGroups);
+      const specificationsObject = flattenSpecificationGroups(serializedGroups);
 
       // Variants and their images
       const preparedVariants = await Promise.all(
@@ -668,6 +780,8 @@ export default function EditProductPage() {
         description: formData.description.trim(),
         thumbnail: uploadedThumbnail,
         images: uploadedGallery,
+        highlights: serializedHighlights,
+        specificationGroups: serializedGroups,
         specifications: specificationsObject,
         variants: preparedVariants,
         seoTitle: formData.seoTitle,
@@ -681,12 +795,18 @@ export default function EditProductPage() {
         ...(formData.width !== "" && { width: Number(formData.width) }),
         ...(formData.height !== "" && { height: Number(formData.height) }),
         warranty: formData.warranty,
+        boxContents: Array.isArray(formData.boxContents) ? formData.boxContents : [],
+        manufacturer: formData.manufacturer,
+        countryOfOrigin: formData.countryOfOrigin,
+        returnPolicy: formData.returnPolicy,
+        shippingInfo: formData.shippingInfo,
         returnEligible: Boolean(formData.returnEligible),
         isFreeShipping: Boolean(formData.isFreeShipping),
         status: formData.isActive ? "active" : "draft",
       };
 
       await dispatch(updateProductThunk({ productId, data: productData })).unwrap();
+      message.success("Product updated successfully.");
 
       router.push("/admin/products");
       router.refresh();
@@ -781,11 +901,26 @@ export default function EditProductPage() {
           onRemoveGalleryImage={handleRemoveGalleryImage}
         />
 
+        <ProductHighlightsSection
+          highlights={highlights}
+          onAdd={handleAddHighlight}
+          onQuickAdd={handleQuickAddHighlight}
+          onChange={handleHighlightChange}
+          onRemove={handleRemoveHighlight}
+          onMove={handleMoveHighlight}
+        />
+
         <ProductSpecifications
-          specifications={specifications}
-          onAdd={handleAddSpecification}
-          onChange={handleSpecificationChange}
-          onRemove={handleRemoveSpecification}
+          specificationGroups={specificationGroups}
+          onAddGroup={handleAddSpecificationGroup}
+          onQuickAddGroup={handleQuickAddSpecificationGroup}
+          onRemoveGroup={handleRemoveSpecificationGroup}
+          onMoveGroup={handleMoveSpecificationGroup}
+          onGroupNameChange={handleSpecificationGroupNameChange}
+          onAddAttribute={handleAddSpecificationAttribute}
+          onAttributeChange={handleSpecificationAttributeChange}
+          onRemoveAttribute={handleRemoveSpecificationAttribute}
+          onMoveAttribute={handleMoveSpecificationAttribute}
         />
 
         <ProductVariantsSection

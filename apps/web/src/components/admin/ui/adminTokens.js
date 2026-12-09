@@ -28,7 +28,7 @@ export const ADMIN_TOKENS = {
     sidebarWidth: 256,
     sidebarCollapsedWidth: 76,
     headerHeight: 64,
-    contentMaxWidth: 1600,
+    contentMaxWidth: "100%",
     cardRadius: 14,
     controlRadius: 10,
     controlHeight: 48,

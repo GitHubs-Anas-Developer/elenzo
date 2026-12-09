@@ -27,6 +27,30 @@ const variantSchema = new mongoose.Schema(
 
 const optionalNonNegativeNumber = { type: Number, min: 0 };
 
+const highlightSchema = new mongoose.Schema(
+  {
+    text: { type: String, required: true, trim: true, maxlength: 220 },
+    icon: { type: String, trim: true, maxlength: 40, default: "CheckCircle2" },
+  },
+  { _id: false },
+);
+
+const specificationItemSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    value: { type: String, required: true, trim: true, maxlength: 400 },
+  },
+  { _id: false },
+);
+
+const specificationGroupSchema = new mongoose.Schema(
+  {
+    groupName: { type: String, required: true, trim: true, maxlength: 80 },
+    items: { type: [specificationItemSchema], default: [] },
+  },
+  { _id: false },
+);
+
 const productSchema = new mongoose.Schema(
   {
     name: { type: String, required: [true, "Product name is required"], trim: true, maxlength: [120, "Product name cannot exceed 120 characters"] },
@@ -36,7 +60,9 @@ const productSchema = new mongoose.Schema(
     description: { type: String, required: [true, "Description is required"], trim: true },
     thumbnail: { type: imageSchema, required: [true, "Product thumbnail is required"] },
     images: { type: [imageSchema], default: [] },
+    highlights: { type: [highlightSchema], default: [] },
     specifications: { type: Map, of: String, default: {} },
+    specificationGroups: { type: [specificationGroupSchema], default: [] },
     variants: {
       type: [variantSchema],
       validate: [{ validator: (variants) => Array.isArray(variants) && variants.length >= 1, message: "At least one product variant is required" },
@@ -66,6 +92,11 @@ const productSchema = new mongoose.Schema(
     isFreeShipping: { type: Boolean, default: false },
     returnEligible: { type: Boolean, default: true },
     warranty: { type: String, trim: true, maxlength: 500 },
+    boxContents: { type: [String], default: [] },
+    manufacturer: { type: String, trim: true, maxlength: 200 },
+    countryOfOrigin: { type: String, trim: true, maxlength: 100 },
+    returnPolicy: { type: String, trim: true, maxlength: 500 },
+    shippingInfo: { type: String, trim: true, maxlength: 500 },
   },
   { timestamps: true },
 );

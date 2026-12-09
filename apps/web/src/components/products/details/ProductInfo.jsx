@@ -2,6 +2,7 @@
 
 import { Star, BadgeCheck, Tag, CheckCircle2, AlertCircle } from "lucide-react";
 import { BRAND_NAME } from "@/config/brand";
+import { getHighlightIconComponent } from "@/components/products/productHighlightIcons";
 
 function formatPrice(price) {
   return `₹${Number(price || 0).toLocaleString("en-IN")}`;
@@ -170,6 +171,33 @@ export default function ProductInfo({
           </p>
         )}
       </div>
+
+      {/* Product Highlights (Amazon/Flipkart-style key selling points) */}
+      {Array.isArray(product?.highlights) && product.highlights.length > 0 && (
+        <div className="mt-5 rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-5">
+          <h2 className="text-xs font-bold uppercase tracking-[0.1em] text-[#082B70]">
+            Key Highlights
+          </h2>
+          <ul className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {product.highlights
+              .filter((item) => item?.text?.trim())
+              .map((item, idx) => {
+                const IconComp = getHighlightIconComponent(item.icon);
+                return (
+                  <li
+                    key={`highlight-${idx}`}
+                    className="flex items-start gap-2.5 rounded-xl bg-[#F8FAFC] px-3 py-2 text-xs font-medium leading-relaxed text-[#101828] sm:text-sm"
+                  >
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#EFF6FF] text-[#0755E9]">
+                      <IconComp size={13} aria-hidden="true" />
+                    </span>
+                    <span>{item.text}</span>
+                  </li>
+                );
+              })}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

@@ -327,7 +327,7 @@ export default function AdminHeader({
 
   return (
     <header className="elz-admin-header sticky top-0 z-30 h-16 w-full border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md">
-      <div className="elz-admin-header-inner mx-auto flex h-full w-full max-w-[1600px] items-center justify-between gap-3">
+      <div className="elz-admin-header-inner flex h-full w-full min-w-0 items-center justify-between gap-3">
       {/* Left: Drawer/Collapse Trigger & Title */}
       <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
         <Button

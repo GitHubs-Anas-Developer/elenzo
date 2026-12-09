@@ -9,6 +9,21 @@ const imageSchema = z.object({
   publicId: z.string().trim().min(1, "Image public ID is required"),
 });
 
+const highlightSchema = z.object({
+  text: z.string().trim().min(1, "Highlight text is required").max(220),
+  icon: z.string().trim().max(40).optional().default("CheckCircle2"),
+});
+
+const specificationItemSchema = z.object({
+  name: z.string().trim().min(1, "Specification name is required").max(80),
+  value: z.string().trim().min(1, "Specification value is required").max(400),
+});
+
+const specificationGroupSchema = z.object({
+  groupName: z.string().trim().min(1, "Specification group name is required").max(80),
+  items: z.array(specificationItemSchema).max(40).default([]),
+});
+
 const optionalProductFields = {
   seoTitle: z.string().trim().max(180).optional(),
   seoDescription: z.string().trim().max(320).optional(),
@@ -27,6 +42,13 @@ const optionalProductFields = {
   status: z.enum(["draft", "active", "archived"]).optional(),
   returnEligible: z.boolean().optional(),
   warranty: z.string().trim().max(500).optional(),
+  highlights: z.array(highlightSchema).max(20).optional(),
+  specificationGroups: z.array(specificationGroupSchema).max(20).optional(),
+  boxContents: z.array(z.string().trim().min(1).max(120)).max(30).optional(),
+  manufacturer: z.string().trim().max(200).optional(),
+  countryOfOrigin: z.string().trim().max(100).optional(),
+  returnPolicy: z.string().trim().max(500).optional(),
+  shippingInfo: z.string().trim().max(500).optional(),
 };
 
 const variantSchema = z.object({

@@ -25,11 +25,20 @@ import { createProduct as createProductThunk } from "@/store/thunks/productThunk
 
 import ProductBasicInformation from "@/components/admin/products/create/ProductBasicInformation";
 import ProductImagesSection from "@/components/admin/products/create/ProductImagesSection";
+import ProductHighlightsSection from "@/components/admin/products/create/ProductHighlightsSection";
 import ProductSpecifications from "@/components/admin/products/create/ProductSpecifications";
 import ProductVariantsSection from "@/components/admin/products/create/ProductVariantsSection";
 import ProductStatusSection from "@/components/admin/products/create/ProductStatusSection";
 import ProductFormActions from "@/components/admin/products/create/ProductFormActions";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
+import {
+  createEmptyHighlight,
+  createEmptySpecificationGroup,
+  flattenSpecificationGroups,
+  moveArrayItem,
+  serializeHighlights,
+  serializeSpecificationGroups,
+} from "@/components/admin/products/create/productStructureHelpers";
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -53,6 +62,11 @@ const initialFormData = {
   width: "",
   height: "",
   warranty: "",
+  boxContents: [],
+  manufacturer: "",
+  countryOfOrigin: "",
+  returnPolicy: "",
+  shippingInfo: "",
   returnEligible: true,
   isFreeShipping: false,
 };
@@ -104,7 +118,10 @@ export default function CreateProductPage() {
   const [thumbnail, setThumbnail] = useState(null);
   const [galleryImages, setGalleryImages] = useState([]);
 
-  const [specifications, setSpecifications] = useState([{ key: "", value: "" }]);
+  const [highlights, setHighlights] = useState([]);
+  const [specificationGroups, setSpecificationGroups] = useState([
+    createEmptySpecificationGroup("General"),
+  ]);
 
   const [variants, setVariants] = useState([
     {
@@ -236,37 +253,120 @@ export default function CreateProductPage() {
     });
   };
 
-  // Specifications handlers
-  const addSpecification = () => {
-    clearFieldError("specifications");
-    setSpecifications((prev) => [...prev, { key: "", value: "" }]);
+  // Highlights handlers
+  const addHighlight = () => {
+    clearFieldError("highlights");
+    setHighlights((prev) => [...prev, createEmptyHighlight()]);
   };
 
-  const quickAddSpecification = (presetKey) => {
-    clearFieldError("specifications");
-    setSpecifications((prev) => {
-      const emptyIdx = prev.findIndex(
-        (row) => !row.key.trim() && !row.value.trim(),
-      );
-      if (emptyIdx !== -1) {
-        return prev.map((row, idx) =>
-          idx === emptyIdx ? { ...row, key: presetKey } : row,
-        );
-      }
-      return [...prev, { key: presetKey, value: "" }];
-    });
+  const quickAddHighlight = (preset) => {
+    clearFieldError("highlights");
+    setHighlights((prev) => [
+      ...prev,
+      { text: preset.text, icon: preset.icon || "CheckCircle2" },
+    ]);
   };
 
-  const updateSpecification = (index, field, value) => {
-    clearFieldError("specifications");
-    setSpecifications((prev) =>
+  const updateHighlight = (index, field, value) => {
+    clearFieldError("highlights");
+    setHighlights((prev) =>
       prev.map((item, i) => (i === index ? { ...item, [field]: value } : item)),
     );
   };
 
-  const removeSpecification = (index) => {
+  const removeHighlight = (index) => {
+    clearFieldError("highlights");
+    setHighlights((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const moveHighlight = (fromIndex, toIndex) => {
+    setHighlights((prev) => moveArrayItem(prev, fromIndex, toIndex));
+  };
+
+  // Structured specification group handlers
+  const addSpecificationGroup = () => {
     clearFieldError("specifications");
-    setSpecifications((prev) => prev.filter((_, i) => i !== index));
+    setSpecificationGroups((prev) => [...prev, createEmptySpecificationGroup("")]);
+  };
+
+  const quickAddSpecificationGroup = (preset) => {
+    clearFieldError("specifications");
+    setSpecificationGroups((prev) => [
+      ...prev,
+      {
+        groupName: preset.groupName,
+        items: preset.items.map((item) => ({ ...item })),
+      },
+    ]);
+  };
+
+  const removeSpecificationGroup = (groupIndex) => {
+    clearFieldError("specifications");
+    setSpecificationGroups((prev) => prev.filter((_, i) => i !== groupIndex));
+  };
+
+  const moveSpecificationGroup = (fromIndex, toIndex) => {
+    setSpecificationGroups((prev) => moveArrayItem(prev, fromIndex, toIndex));
+  };
+
+  const updateSpecificationGroupName = (groupIndex, groupName) => {
+    clearFieldError("specifications");
+    setSpecificationGroups((prev) =>
+      prev.map((group, i) =>
+        i === groupIndex ? { ...group, groupName } : group,
+      ),
+    );
+  };
+
+  const addSpecificationAttribute = (groupIndex) => {
+    clearFieldError("specifications");
+    setSpecificationGroups((prev) =>
+      prev.map((group, i) =>
+        i === groupIndex
+          ? { ...group, items: [...(group.items || []), { name: "", value: "" }] }
+          : group,
+      ),
+    );
+  };
+
+  const updateSpecificationAttribute = (groupIndex, itemIndex, field, value) => {
+    clearFieldError("specifications");
+    setSpecificationGroups((prev) =>
+      prev.map((group, i) =>
+        i === groupIndex
+          ? {
+              ...group,
+              items: (group.items || []).map((item, j) =>
+                j === itemIndex ? { ...item, [field]: value } : item,
+              ),
+            }
+          : group,
+      ),
+    );
+  };
+
+  const removeSpecificationAttribute = (groupIndex, itemIndex) => {
+    clearFieldError("specifications");
+    setSpecificationGroups((prev) =>
+      prev.map((group, i) =>
+        i === groupIndex
+          ? {
+              ...group,
+              items: (group.items || []).filter((_, j) => j !== itemIndex),
+            }
+          : group,
+      ),
+    );
+  };
+
+  const moveSpecificationAttribute = (groupIndex, fromIndex, toIndex) => {
+    setSpecificationGroups((prev) =>
+      prev.map((group, i) =>
+        i === groupIndex
+          ? { ...group, items: moveArrayItem(group.items || [], fromIndex, toIndex) }
+          : group,
+      ),
+    );
   };
 
   // Variants handlers
@@ -541,14 +641,33 @@ export default function CreateProductPage() {
       firstMessage = firstMessage || nextFieldErrors.thumbnail;
     }
 
-    const partialSpec = specifications.some(
-      (s) =>
-        (s.key.trim() && !s.value.trim()) ||
-        (!s.key.trim() && s.value.trim()),
+    const hasEmptyHighlight = highlights.some(
+      (item) => !String(item?.text || "").trim(),
     );
+    if (hasEmptyHighlight) {
+      nextFieldErrors.highlights =
+        "Complete all highlight rows or remove empty highlights.";
+      firstMessage = firstMessage || nextFieldErrors.highlights;
+    }
+
+    const partialSpec = specificationGroups.some((group) => {
+      const items = Array.isArray(group.items) ? group.items : [];
+      const hasAnyFilledAttr = items.some(
+        (item) =>
+          String(item.name || "").trim() || String(item.value || "").trim(),
+      );
+      if (hasAnyFilledAttr && !String(group.groupName || "").trim()) {
+        return true;
+      }
+      return items.some(
+        (item) =>
+          (String(item.name || "").trim() && !String(item.value || "").trim()) ||
+          (!String(item.name || "").trim() && String(item.value || "").trim()),
+      );
+    });
     if (partialSpec) {
       nextFieldErrors.specifications =
-        "Complete both Name and Value for each specification row, or clear unused rows.";
+        "Complete group names and both Name & Value for each specification row, or clear unused rows.";
       firstMessage = firstMessage || nextFieldErrors.specifications;
     }
 
@@ -754,11 +873,9 @@ export default function CreateProductPage() {
           : "Saving product as draft...",
       });
 
-      const specificationObject = Object.fromEntries(
-        specifications
-          .filter((spec) => spec.key.trim() && spec.value.trim())
-          .map((spec) => [spec.key.trim(), spec.value.trim()]),
-      );
+      const serializedHighlights = serializeHighlights(highlights);
+      const serializedGroups = serializeSpecificationGroups(specificationGroups);
+      const specificationObject = flattenSpecificationGroups(serializedGroups);
 
       const productData = {
         name: formData.name.trim(),
@@ -767,6 +884,8 @@ export default function CreateProductPage() {
         description: formData.description.trim(),
         thumbnail: uploadedThumbnail[0],
         images: uploadedGallery,
+        highlights: serializedHighlights,
+        specificationGroups: serializedGroups,
         specifications: specificationObject,
         variants: variantsWithImages,
         isActive: publishActive,
@@ -783,6 +902,11 @@ export default function CreateProductPage() {
         ...(formData.width !== "" && { width: Number(formData.width) }),
         ...(formData.height !== "" && { height: Number(formData.height) }),
         warranty: formData.warranty,
+        boxContents: Array.isArray(formData.boxContents) ? formData.boxContents : [],
+        manufacturer: formData.manufacturer,
+        countryOfOrigin: formData.countryOfOrigin,
+        returnPolicy: formData.returnPolicy,
+        shippingInfo: formData.shippingInfo,
         returnEligible: Boolean(formData.returnEligible),
         isFreeShipping: Boolean(formData.isFreeShipping),
         status: publishActive ? "active" : "draft",
@@ -1012,12 +1136,27 @@ export default function CreateProductPage() {
                 sectionError={variantsSectionError}
               />
 
+              <ProductHighlightsSection
+                highlights={highlights}
+                onAdd={addHighlight}
+                onQuickAdd={quickAddHighlight}
+                onChange={updateHighlight}
+                onRemove={removeHighlight}
+                onMove={moveHighlight}
+                error={fieldErrors.highlights || ""}
+              />
+
               <ProductSpecifications
-                specifications={specifications}
-                onAdd={addSpecification}
-                onQuickAdd={quickAddSpecification}
-                onChange={updateSpecification}
-                onRemove={removeSpecification}
+                specificationGroups={specificationGroups}
+                onAddGroup={addSpecificationGroup}
+                onQuickAddGroup={quickAddSpecificationGroup}
+                onRemoveGroup={removeSpecificationGroup}
+                onMoveGroup={moveSpecificationGroup}
+                onGroupNameChange={updateSpecificationGroupName}
+                onAddAttribute={addSpecificationAttribute}
+                onAttributeChange={updateSpecificationAttribute}
+                onRemoveAttribute={removeSpecificationAttribute}
+                onMoveAttribute={moveSpecificationAttribute}
                 error={fieldErrors.specifications || ""}
               />
             </div>

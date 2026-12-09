@@ -453,12 +453,74 @@ export default function ProductBasicInformation({
             </div>
           </div>
           <div className="md:col-span-2">
-            <label className={labelClass}>Warranty</label>
+            <label className={labelClass}>Warranty Details</label>
             <Input
               size="large"
+              maxLength={500}
               value={formData.warranty || ""}
               onChange={(e) => triggerSynthetic("warranty", e.target.value)}
-              placeholder="e.g. 1 year manufacturer warranty"
+              placeholder="e.g. 1 year manufacturer warranty covering manufacturing defects"
+            />
+          </div>
+          <div className="md:col-span-2">
+            <label className={labelClass}>In the Box (Box Contents)</label>
+            <Select
+              mode="tags"
+              size="large"
+              className="w-full"
+              tokenSeparators={[","]}
+              value={Array.isArray(formData.boxContents) ? formData.boxContents : []}
+              onChange={(vals) => triggerSynthetic("boxContents", vals)}
+              placeholder="Type an item and press Enter (e.g. Earbuds, USB-C Cable, User Manual)"
+              options={[
+                { value: "Main Product Unit", label: "Main Product Unit" },
+                { value: "USB-C Charging Cable", label: "USB-C Charging Cable" },
+                { value: "Power Adapter", label: "Power Adapter" },
+                { value: "User Manual", label: "User Manual" },
+                { value: "Warranty Card", label: "Warranty Card" },
+              ]}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Manufacturer / Packer Details</label>
+            <Input
+              size="large"
+              maxLength={200}
+              value={formData.manufacturer || ""}
+              onChange={(e) => triggerSynthetic("manufacturer", e.target.value)}
+              placeholder="e.g. ELENZO Electronics Pvt. Ltd., Bengaluru"
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Country of Origin</label>
+            <Input
+              size="large"
+              maxLength={100}
+              value={formData.countryOfOrigin || ""}
+              onChange={(e) => triggerSynthetic("countryOfOrigin", e.target.value)}
+              placeholder="e.g. India"
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Return Policy</label>
+            <Input.TextArea
+              rows={2}
+              maxLength={500}
+              showCount
+              value={formData.returnPolicy || ""}
+              onChange={(e) => triggerSynthetic("returnPolicy", e.target.value)}
+              placeholder="e.g. 7-day replacement for damaged, defective, or wrong item"
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Shipping Information</label>
+            <Input.TextArea
+              rows={2}
+              maxLength={500}
+              showCount
+              value={formData.shippingInfo || ""}
+              onChange={(e) => triggerSynthetic("shippingInfo", e.target.value)}
+              placeholder="e.g. Dispatched within 24 hours via express courier"
             />
           </div>
         </div>

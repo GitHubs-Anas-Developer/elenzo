@@ -90,7 +90,7 @@
   --admin-header-height: 64px;
   --admin-sidebar-width: 256px;
   --admin-sidebar-collapsed-width: 76px;
-  --admin-content-max-width: 1600px;
+  --admin-content-max-width: 100%;
 
   /* Border Radius */
   --radius-xs: 4px;
@@ -946,8 +946,8 @@ body::-webkit-scrollbar-thumb:hover {
   :root {
     --page-padding: 32px;
     --section-spacing: 48px;
-    --admin-page-padding: 32px;
-    --admin-section-gap: 32px;
+    --admin-page-padding: 24px;
+    --admin-section-gap: 28px;
   }
 }
 
@@ -955,7 +955,7 @@ body::-webkit-scrollbar-thumb:hover {
   :root {
     --page-padding: 40px;
     --section-spacing: 56px;
-    --admin-page-padding: 40px;
+    --admin-page-padding: 28px;
   }
 }
 
@@ -1230,13 +1230,18 @@ body::-webkit-scrollbar-thumb:hover {
    ========================================================================== */
 
 .elz-admin-root {
+  width: 100%;
   min-width: 320px;
+  overflow-x: clip;
   background: var(--admin-page-background);
   color: var(--admin-text-primary);
 }
 
 .elz-admin-main {
+  width: 100%;
+  min-width: 0;
   min-height: 100vh;
+  flex: 1 1 0%;
   background: var(--admin-page-background);
 }
 

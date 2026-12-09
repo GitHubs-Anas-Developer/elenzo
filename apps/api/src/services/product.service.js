@@ -87,9 +87,61 @@ const generateSlug = (name) => {
     .replace(/^-|-$/g, "");
 };
 
+const normalizeStructuredProductFields = (data) => {
+  if (Array.isArray(data.highlights)) {
+    data.highlights = data.highlights
+      .map((item) => ({
+        text: String(item?.text || "").trim(),
+        icon: String(item?.icon || "CheckCircle2").trim() || "CheckCircle2",
+      }))
+      .filter((item) => item.text.length > 0);
+  }
+
+  if (Array.isArray(data.specificationGroups)) {
+    data.specificationGroups = data.specificationGroups
+      .map((group) => ({
+        groupName: String(group?.groupName || "").trim(),
+        items: Array.isArray(group?.items)
+          ? group.items
+              .map((item) => ({
+                name: String(item?.name || "").trim(),
+                value: String(item?.value || "").trim(),
+              }))
+              .filter((item) => item.name.length > 0 && item.value.length > 0)
+          : [],
+      }))
+      .filter((group) => group.groupName.length > 0 && group.items.length > 0);
+
+    // Keep flat specifications map synchronized for backward compatibility
+    if (
+      data.specifications === undefined ||
+      (data.specifications &&
+        typeof data.specifications === "object" &&
+        Object.keys(data.specifications).length === 0)
+    ) {
+      const flattened = {};
+      for (const group of data.specificationGroups) {
+        for (const item of group.items) {
+          if (!flattened[item.name]) {
+            flattened[item.name] = item.value;
+          }
+        }
+      }
+      data.specifications = flattened;
+    }
+  }
+
+  if (Array.isArray(data.boxContents)) {
+    data.boxContents = data.boxContents
+      .map((item) => String(item || "").trim())
+      .filter(Boolean);
+  }
+};
+
 // 1. Create Product
 export const createProduct = async (productData) => {
   const data = { ...productData };
+  normalizeStructuredProductFields(data);
   const { category, name } = data;
   const variants = data.variants;
   data.status = data.status || (data.isActive === false ? "draft" : "active");
@@ -394,6 +446,10 @@ export const updateProduct = async (productId, updateData) => {
   if (!mongoose.isValidObjectId(productId)) {
     throw createError("Invalid product ID");
   }
+
+  const normalizedUpdate = { ...updateData };
+  normalizeStructuredProductFields(normalizedUpdate);
+  updateData = normalizedUpdate;
 
   const product = await Product.findById(productId);
 
