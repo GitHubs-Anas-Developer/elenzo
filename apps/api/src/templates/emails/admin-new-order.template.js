@@ -1,3 +1,5 @@
+import { getBrandLogoUrl } from "../../utils/frontend-url.js";
+
 const escapeHtml = (value = "") =>
   String(value).replace(/[&<>"']/g, (char) => {
     const entities = {
@@ -18,8 +20,7 @@ const formatINR = (amount = 0) =>
   }).format(amount);
 
 const adminNewOrderTemplate = (order, customer) => {
-  const brandSiteUrl = (process.env.CLIENT_URL || "http://localhost:3000").replace(/\/+$/, "");
-  const brandLogoUrl = `${brandSiteUrl}/brand/elenzo-logo.png`;
+  const brandLogoUrl = getBrandLogoUrl();
   const items = order.items
     .map(
       (item) => `

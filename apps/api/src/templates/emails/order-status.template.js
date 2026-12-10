@@ -1,3 +1,5 @@
+import { getBrandLogoUrl } from "../../utils/frontend-url.js";
+
 const escapeHtml = (value = "") =>
   String(value).replace(/[&<>"']/g, (char) => {
     const entities = {
@@ -41,8 +43,7 @@ const statusMessages = {
 
 const orderStatusTemplate = (order) => {
   const status = statusMessages[order.orderStatus];
-  const brandSiteUrl = (process.env.CLIENT_URL || "http://localhost:3000").replace(/\/+$/, "");
-  const brandLogoUrl = `${brandSiteUrl}/brand/elenzo-logo.png`;
+  const brandLogoUrl = getBrandLogoUrl();
 
   if (!status) {
     throw new Error("Unsupported order status email");

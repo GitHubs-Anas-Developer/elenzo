@@ -3,6 +3,7 @@ import {
   createRefreshToken,
   generateAccessToken,
 } from "../services/refresh-token.service.js";
+import { getPrimaryFrontendUrl } from "../utils/frontend-url.js";
 
 const getCookieOptions = (path) => ({
   httpOnly: true,
@@ -19,21 +20,7 @@ const sanitizeUser = (user) => {
   return data;
 };
 
-const getFrontendUrl = () => {
-  const clientUrl = process.env.CLIENT_URL;
-
-  if (!clientUrl) {
-    throw new Error("CLIENT_URL is missing");
-  }
-
-  const frontendUrl = new URL(clientUrl.split(",")[0].trim());
-
-  if (!["http:", "https:"].includes(frontendUrl.protocol)) {
-    throw new Error("Invalid CLIENT_URL protocol");
-  }
-
-  return frontendUrl;
-};
+const getFrontendUrl = () => getPrimaryFrontendUrl();
 
 // Google Authentication Success
 export const googleAuthSuccess = async (req, res, next) => {

@@ -1,3 +1,5 @@
+import { buildFrontendUrl, getBrandLogoUrl } from "../../utils/frontend-url.js";
+
 const escapeHtml = (value = "") =>
   String(value).replace(/[&<>"']/g, (char) => {
     const entities = {
@@ -10,27 +12,10 @@ const escapeHtml = (value = "") =>
     return entities[char];
   });
 
-const getBrandSiteUrl = () => {
-  const candidates = String(process.env.CLIENT_URL || "http://localhost:3000")
-    .split(",")
-    .map((url) => url.trim())
-    .filter(Boolean);
-  const preferred =
-    candidates.find((item) => {
-      try {
-        return new URL(item).hostname.startsWith("www.");
-      } catch {
-        return false;
-      }
-    }) || candidates[0];
-  return (preferred || "http://localhost:3000").replace(/\/+$/, "");
-};
-
 const passwordResetConfirmationTemplate = ({ name }) => {
   const safeName = escapeHtml(name || "Customer");
-  const brandSiteUrl = getBrandSiteUrl();
-  const brandLogoUrl = `${brandSiteUrl}/brand/elenzo-logo.png`;
-  const loginUrl = `${brandSiteUrl}/login`;
+  const brandLogoUrl = getBrandLogoUrl();
+  const loginUrl = buildFrontendUrl("/login");
 
   return {
     subject: "Your ELENZO Password Has Been Updated",

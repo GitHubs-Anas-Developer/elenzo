@@ -16,6 +16,7 @@ import {
   sendPasswordResetConfirmationEmail,
   sendEmailVerificationEmail,
 } from "../services/email.service.js";
+import { buildFrontendUrl } from "../utils/frontend-url.js";
 
 // Cookie configuration
 const getCookieOptions = (path) => ({
@@ -29,43 +30,6 @@ const getCookieOptions = (path) => ({
 const clearAuthCookies = (res) => {
   res.clearCookie("accessToken", getCookieOptions("/api/v1"));
   res.clearCookie("refreshToken", getCookieOptions("/api/v1/auth"));
-};
-
-// Resolve canonical frontend URL from comma-separated CLIENT_URL
-const getPrimaryFrontendUrl = () => {
-  const candidates = String(process.env.CLIENT_URL || "")
-    .split(",")
-    .map((url) => url.trim())
-    .filter(Boolean);
-
-  if (candidates.length === 0) {
-    const configErr = new Error("Service configuration error. Please contact support.");
-    configErr.statusCode = 503;
-    configErr.code = "SERVICE_CONFIG_ERROR";
-    console.error("Auth URL config error: CLIENT_URL is missing");
-    throw configErr;
-  }
-
-  const preferred =
-    candidates.find((item) => {
-      try {
-        return new URL(item).hostname.startsWith("www.");
-      } catch {
-        return false;
-      }
-    }) || candidates[0];
-
-  const frontendUrl = new URL(preferred);
-
-  if (!["http:", "https:"].includes(frontendUrl.protocol)) {
-    const configErr = new Error("Service configuration error. Please contact support.");
-    configErr.statusCode = 503;
-    configErr.code = "SERVICE_CONFIG_ERROR";
-    console.error("Auth URL config error: Invalid CLIENT_URL protocol");
-    throw configErr;
-  }
-
-  return frontendUrl;
 };
 
 // Remove password from user response
@@ -158,16 +122,14 @@ export const registerUser = async (req, res, next) => {
     });
 
     try {
-      const frontendUrl = getPrimaryFrontendUrl();
-
-      frontendUrl.pathname = "/verify-email";
-      frontendUrl.search = "";
-      frontendUrl.searchParams.set("token", verificationToken);
+      const verificationUrl = buildFrontendUrl("/verify-email", {
+        token: verificationToken,
+      });
 
       await sendEmailVerificationEmail({
         to: user.email,
         name: user.name,
-        verificationUrl: frontendUrl.toString(),
+        verificationUrl,
       });
     } catch (emailError) {
       // Remove user if verification email could not be sent
@@ -276,16 +238,14 @@ export const resendVerificationEmail = async (req, res, next) => {
     await user.save({ validateBeforeSave: false });
 
     try {
-      const frontendUrl = getPrimaryFrontendUrl();
-
-      frontendUrl.pathname = "/verify-email";
-      frontendUrl.search = "";
-      frontendUrl.searchParams.set("token", verificationToken);
+      const verificationUrl = buildFrontendUrl("/verify-email", {
+        token: verificationToken,
+      });
 
       await sendEmailVerificationEmail({
         to: user.email,
         name: user.name,
-        verificationUrl: frontendUrl.toString(),
+        verificationUrl,
       });
     } catch (emailError) {
       // Invalidate token if email sending fails
@@ -502,16 +462,14 @@ export const forgotPassword = async (req, res, next) => {
     await user.save({ validateBeforeSave: false });
 
     try {
-      const frontendUrl = getPrimaryFrontendUrl();
-
-      frontendUrl.pathname = "/reset-password";
-      frontendUrl.search = "";
-      frontendUrl.searchParams.set("token", resetToken);
+      const resetUrl = buildFrontendUrl("/reset-password", {
+        token: resetToken,
+      });
 
       await sendPasswordResetEmail({
         to: user.email,
         name: user.name,
-        resetUrl: frontendUrl.toString(),
+        resetUrl,
       });
     } catch (emailError) {
       // Invalidate the token if the email could not be sent.
