@@ -13,6 +13,7 @@ import User from "../models/user.model.js";
 import { randomBytes, createHash } from "node:crypto";
 import {
   sendPasswordResetEmail,
+  sendPasswordResetConfirmationEmail,
   sendEmailVerificationEmail,
 } from "../services/email.service.js";
 
@@ -585,6 +586,15 @@ export const resetPassword = async (req, res, next) => {
     // Revoke all existing refresh-token sessions
     await revokeAllUserRefreshTokens(user._id);
     clearAuthCookies(res);
+
+    try {
+      await sendPasswordResetConfirmationEmail({
+        to: user.email,
+        name: user.name,
+      });
+    } catch {
+      // Confirmation email failure should not block a completed password reset.
+    }
 
     return res.status(200).json({
       success: true,

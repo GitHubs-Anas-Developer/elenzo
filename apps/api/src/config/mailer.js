@@ -1,58 +1,59 @@
-import nodemailer from "nodemailer";
-import { logSafeError } from "../utils/safe-log.js";
+import { Resend } from "resend";
 
-const requiredEnv = [
-  "EMAIL_HOST",
-  "EMAIL_PORT",
-  "EMAIL_USER",
-  "EMAIL_PASS",
-  "EMAIL_FROM_NAME",
-  "EMAIL_FROM_ADDRESS",
-];
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-for (const key of requiredEnv) {
-  if (!process.env[key]) {
-    throw new Error(`Missing email configuration: ${key}`);
+const extractEmailAddress = (rawValue = "") => {
+  const trimmed = String(rawValue || "").trim();
+  if (!trimmed) return "";
+
+  const angleMatch = trimmed.match(/<([^>]+)>/);
+  if (angleMatch?.[1]) {
+    return angleMatch[1].trim();
   }
-}
 
-const port = Number(process.env.EMAIL_PORT);
-const secure =
-  port === 465
-    ? true
-    : port === 587
-      ? false
-      : process.env.EMAIL_SECURE === "true";
-
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST,
-  port,
-  secure,
-  requireTLS: port === 587,
-
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-
-  pool: true,
-  maxConnections: 5,
-  maxMessages: 100,
-
-  connectionTimeout: 10000,
-  greetingTimeout: 10000,
-  socketTimeout: 20000,
-});
-
-export const verifyMailer = async () => {
-  try {
-    await transporter.verify();
-    console.log("Email SMTP connection established.");
-    return true;
-  } catch (error) {
-    logSafeError("Email SMTP connection failed", error);
-    throw error;
-  }
+  const parts = trimmed.split(/\s+/);
+  const emailCandidate = parts.find((part) => EMAIL_PATTERN.test(part));
+  return emailCandidate || trimmed;
 };
 
-export default transporter;
+export const getSenderAddress = () => {
+  const fromName = String(process.env.EMAIL_FROM_NAME || "ELENZO").trim();
+  const rawAddress = process.env.EMAIL_FROM_ADDRESS || "anasfsdeveloper@gmail.com";
+  const fromAddress = extractEmailAddress(rawAddress);
+
+  if (!EMAIL_PATTERN.test(fromAddress)) {
+    const err = new Error("Invalid EMAIL_FROM_ADDRESS configuration");
+    err.statusCode = 503;
+    err.code = "SERVICE_CONFIG_ERROR";
+    throw err;
+  }
+
+  return `${fromName} <${fromAddress}>`;
+};
+
+export const getResendClient = () => {
+  const apiKey = String(process.env.RESEND_API_KEY || "").trim();
+  if (!apiKey) {
+    const err = new Error(
+      "RESEND_API_KEY is not configured on the server.",
+    );
+    err.statusCode = 503;
+    err.code = "SERVICE_CONFIG_ERROR";
+    throw err;
+  }
+
+  return new Resend(apiKey);
+};
+
+export const verifyMailer = async () => {
+  getResendClient();
+  const sender = getSenderAddress();
+  console.log("Resend email configuration verified.", { sender });
+  return true;
+};
+
+export default {
+  getResendClient,
+  getSenderAddress,
+  verifyMailer,
+};

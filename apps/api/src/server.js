@@ -18,13 +18,13 @@ const startServer = async () => {
       console.log(`ELEZIO API running on port ${PORT}`);
     });
 
-    // SMTP verification (non-blocking)
+    // Email provider configuration check (non-blocking)
     verifyMailer()
       .then(() => {
-        console.log("SMTP READY");
+        console.log("RESEND MAILER READY");
       })
       .catch((error) => {
-        logSafeError("SMTP verification failed", error);
+        logSafeError("Resend mailer verification failed", error);
       });
   } catch (error) {
     logSafeError("Server startup failed", error);
