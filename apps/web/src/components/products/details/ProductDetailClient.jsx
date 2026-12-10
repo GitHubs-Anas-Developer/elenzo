@@ -400,7 +400,6 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
         <ProductDetailTabs
           product={product}
           specifications={specifications}
-          productImages={productImages}
           isAuthenticated={isAuthenticated}
         />
 

@@ -4,17 +4,12 @@ import { useMemo } from "react";
 import {
   CheckCircle2,
   FileText,
-  Images,
   MessageSquareText,
   PackageCheck,
-  RotateCcw,
-  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
-  Truck,
 } from "lucide-react";
 
-import DynamicImage from "@/components/common/DynamicImage";
 import ProductDescription from "./ProductDescription";
 import ProductSpecifications from "./ProductSpecifications";
 import ReviewSection from "@/components/reviews/ReviewSection";
@@ -23,7 +18,6 @@ import { getHighlightIconComponent } from "@/components/products/productHighligh
 export default function ProductDetailTabs({
   product,
   specifications = [],
-  productImages = [],
   isAuthenticated,
   onRequireLogin,
 }) {
@@ -72,27 +66,17 @@ export default function ProductDetailTabs({
       )
     : [];
 
-  const hasShippingDetails = Boolean(
-    product?.returnEligible !== undefined ||
-      product?.isFreeShipping ||
-      product?.weight ||
-      product?.length ||
-      product?.warranty ||
-      product?.returnPolicy ||
-      product?.shippingInfo,
-  );
-
   const reviewCount = Number(
     product?.ratings?.count ?? product?.rating?.count ?? 0,
   );
 
   const navLinks = [
-    hasDescription && { id: "section-overview", label: "Overview", icon: FileText },
     highlights.length > 0 && {
       id: "section-highlights",
       label: "Highlights",
       icon: Sparkles,
     },
+    hasDescription && { id: "section-overview", label: "Overview", icon: FileText },
     specGroupsCount > 0 && {
       id: "section-specifications",
       label: `Specifications (${specGroupsCount})`,
@@ -102,16 +86,6 @@ export default function ProductDetailTabs({
       id: "section-features",
       label: "Features",
       icon: PackageCheck,
-    },
-    productImages.length > 1 && {
-      id: "section-gallery-showcase",
-      label: "Images",
-      icon: Images,
-    },
-    hasShippingDetails && {
-      id: "section-shipping-policy",
-      label: "Shipping & Policy",
-      icon: Truck,
     },
     {
       id: "reviews-section",
@@ -330,121 +304,7 @@ export default function ProductDetailTabs({
           </section>
         )}
 
-        {/* 5. Product Images Showcase */}
-        {productImages.length > 1 && (
-          <section
-            id="section-gallery-showcase"
-            className="scroll-mt-24"
-            aria-labelledby="gallery-showcase-heading"
-          >
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#0755E9]">
-                <Images size={20} strokeWidth={1.8} />
-              </div>
-              <div>
-                <h2
-                  id="gallery-showcase-heading"
-                  className="text-lg font-bold tracking-tight text-[#101828] sm:text-xl"
-                >
-                  Product Gallery
-                </h2>
-                <p className="text-xs text-[#64748B] sm:text-sm">
-                  Closer look from multiple angles
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {productImages.slice(0, 8).map((url, idx) => (
-                <div
-                  key={`${url}-${idx}`}
-                  className="flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white p-4"
-                >
-                  <DynamicImage
-                    src={url}
-                    alt={`${product?.name || "Product"} angle ${idx + 1}`}
-                    loading="lazy"
-                    className="h-full w-full object-contain"
-                  />
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* 6. Shipping, Warranty & Return Policy */}
-        {hasShippingDetails && (
-          <section
-            id="section-shipping-policy"
-            className="scroll-mt-24"
-            aria-labelledby="shipping-policy-heading"
-          >
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#0755E9]">
-                <Truck size={20} strokeWidth={1.8} />
-              </div>
-              <div>
-                <h2
-                  id="shipping-policy-heading"
-                  className="text-lg font-bold tracking-tight text-[#101828] sm:text-xl"
-                >
-                  Shipping, Warranty &amp; Returns
-                </h2>
-                <p className="text-xs text-[#64748B] sm:text-sm">
-                  Store policies and fulfillment details for this item
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5">
-                <div className="flex items-center gap-2 text-[#0755E9]">
-                  <Truck size={18} />
-                  <h3 className="text-sm font-bold text-[#101828]">
-                    Shipping &amp; Delivery
-                  </h3>
-                </div>
-                <p className="mt-2 text-xs leading-6 text-[#64748B] sm:text-sm">
-                  {product?.shippingInfo ||
-                    (product?.isFreeShipping
-                      ? "Eligible for Free Shipping across serviceable Indian pincodes (3–6 Days)."
-                      : "Standard delivery in 3–6 Days across serviceable pincodes.")}
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5">
-                <div className="flex items-center gap-2 text-[#0755E9]">
-                  <RotateCcw size={18} />
-                  <h3 className="text-sm font-bold text-[#101828]">
-                    Return Policy
-                  </h3>
-                </div>
-                <p className="mt-2 text-xs leading-6 text-[#64748B] sm:text-sm">
-                  {product?.returnPolicy ||
-                    (product?.returnEligible === false
-                      ? "This product is not eligible for return."
-                      : "Eligible for 7-day return support per ELENZO store policy.")}
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5">
-                <div className="flex items-center gap-2 text-[#0755E9]">
-                  <ShieldCheck size={18} />
-                  <h3 className="text-sm font-bold text-[#101828]">
-                    Warranty &amp; Authenticity
-                  </h3>
-                </div>
-                <p className="mt-2 text-xs leading-6 text-[#64748B] sm:text-sm">
-                  {product?.warranty
-                    ? `Warranty: ${product.warranty}`
-                    : "100% genuine product sourced through verified ELENZO suppliers."}
-                </p>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* 7. Customer Reviews */}
+        {/* 5. Customer Reviews */}
         <section
           id="reviews-section"
           className="scroll-mt-24"

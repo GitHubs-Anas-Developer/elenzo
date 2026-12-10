@@ -137,7 +137,7 @@ export default function ProductGallery({
             type="button"
             onClick={() => setIsZoomed((value) => !value)}
             aria-label={isZoomed ? "Reset product image zoom" : "Zoom product image"}
-            className={`flex h-full w-full items-center justify-center overflow-hidden p-6 sm:p-8 ${
+            className={`flex h-full w-full items-center justify-center overflow-hidden p-3 sm:p-5 ${
               isZoomed ? "cursor-zoom-out" : "cursor-zoom-in"
             }`}
           >
@@ -166,7 +166,7 @@ export default function ProductGallery({
 
           {/* Discount Pill */}
           {Number(discountPercentage) > 0 && (
-            <span className="absolute left-3.5 top-3.5 z-10 inline-flex items-center rounded-lg border border-red-100 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-600 sm:left-4 sm:top-4">
+            <span className="absolute left-3.5 top-3.5 z-10 inline-flex items-center rounded-full bg-[#0755E9] px-3 py-1 text-xs font-bold text-white shadow-xs tabular-nums sm:left-4 sm:top-4">
               {discountPercentage}% OFF
             </span>
           )}
