@@ -24,6 +24,17 @@ const specificationGroupSchema = z.object({
   items: z.array(specificationItemSchema).max(40).default([]),
 });
 
+const paymentMethodsSchema = z
+  .object({
+    cod: z.boolean(),
+    online: z.boolean(),
+  })
+  .strict()
+  .refine((methods) => methods.cod || methods.online, {
+    message: "At least one payment method must remain enabled.",
+    path: ["online"],
+  });
+
 const optionalProductFields = {
   shortDescription: z.string().trim().max(320).optional(),
   seoTitle: z.string().trim().max(180).optional(),
@@ -97,6 +108,8 @@ export const createProductSchema = z.object({
   thumbnail: imageSchema,
 
   images: z.array(imageSchema).default([]),
+
+  paymentMethods: paymentMethodsSchema.default({ cod: true, online: true }),
 
   specifications: z.record(z.string(), z.string()).default({}),
 

@@ -30,6 +30,7 @@ import ProductHighlightsSection from "@/components/admin/products/create/Product
 import ProductSpecifications from "@/components/admin/products/create/ProductSpecifications";
 import ProductVariantsSection from "@/components/admin/products/create/ProductVariantsSection";
 import ProductStatusSection from "@/components/admin/products/create/ProductStatusSection";
+import ProductPaymentMethodsSection from "@/components/admin/products/create/ProductPaymentMethodsSection";
 import ProductFormActions from "@/components/admin/products/create/ProductFormActions";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 import {
@@ -54,6 +55,7 @@ const initialFormData = {
   isActive: true,
   isFeatured: false,
   isNewArrival: true,
+  paymentMethods: { cod: true, online: true },
   seoTitle: "",
   seoDescription: "",
   seoKeywords: "",
@@ -298,6 +300,7 @@ export default function CreateProductPage() {
     } else {
       setGalleryImages((prev) => [...prev, ...accepted].slice(0, 6));
     }
+
     clearFieldError("gallery");
   };
 
@@ -1000,6 +1003,11 @@ export default function CreateProductPage() {
       firstMessage = firstMessage || nextFieldErrors.thumbnail;
     }
 
+    if (!formData.paymentMethods?.cod && !formData.paymentMethods?.online) {
+      nextFieldErrors.paymentMethods = "Enable at least one payment method.";
+      firstMessage = firstMessage || nextFieldErrors.paymentMethods;
+    }
+
     const hasEmptyHighlight = highlights.some(
       (item) => !String(item?.text || "").trim(),
     );
@@ -1272,6 +1280,10 @@ export default function CreateProductPage() {
         isActive: publishActive,
         isFeatured: Boolean(formData.isFeatured),
         isNewArrival: Boolean(formData.isNewArrival),
+        paymentMethods: {
+          cod: Boolean(formData.paymentMethods?.cod),
+          online: Boolean(formData.paymentMethods?.online),
+        },
         seoTitle: formData.seoTitle,
         seoDescription: formData.seoDescription,
         seoKeywords: formData.seoKeywords.split(",").map((item) => item.trim()).filter(Boolean),
@@ -1574,6 +1586,16 @@ export default function CreateProductPage() {
               <ProductStatusSection
                 formData={formData}
                 onChange={handleFormChange}
+              />
+              <ProductPaymentMethodsSection
+                value={formData.paymentMethods}
+                onChange={(paymentMethods) => {
+                  setError("");
+                  clearFieldError("paymentMethods");
+                  setFormData((previous) => ({ ...previous, paymentMethods }));
+                }}
+                disabled={loading}
+                error={fieldErrors.paymentMethods}
               />
 
               {/* Live Summary & Pre-Flight Checklist */}

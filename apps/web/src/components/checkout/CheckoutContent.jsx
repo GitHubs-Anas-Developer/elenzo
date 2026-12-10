@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -22,6 +22,7 @@ import orderService from "@/services/orderService";
 import paymentService from "@/services/paymentService";
 import productService from "@/services/productService";
 import { loadRazorpayScript } from "@/lib/razorpayCheckout.mjs";
+import { getCommonPaymentAvailability } from "@/lib/paymentAvailability.mjs";
 import {
   getSessionStorage,
   readPendingCheckoutOrderId,
@@ -139,7 +140,7 @@ export default function CheckoutContent() {
 
   // Payment State
   const [selectedPaymentMethod, setSelectedPaymentMethod] =
-    useState("razorpay");
+    useState("");
 
   // Coupon State
   const [couponCode, setCouponCode] = useState("");
@@ -295,17 +296,37 @@ export default function CheckoutContent() {
     queueMicrotask(() => void fetchAddresses());
   }, [fetchAddresses]);
 
-  const checkoutItems = isDirectCheckout
-    ? directProduct && directVariant
-      ? [
-          {
-            product: directProduct,
-            variantId: directVariantId,
-            quantity: directQuantity,
-          },
-        ]
-      : []
-    : cartItems;
+  const checkoutItems = useMemo(
+    () =>
+      isDirectCheckout
+        ? directProduct && directVariant
+          ? [
+              {
+                product: directProduct,
+                variantId: directVariantId,
+                quantity: directQuantity,
+              },
+            ]
+          : []
+        : cartItems,
+    [
+      isDirectCheckout,
+      directProduct,
+      directVariant,
+      directVariantId,
+      directQuantity,
+      cartItems,
+    ],
+  );
+  const availablePaymentMethods = useMemo(
+    () => getCommonPaymentAvailability(checkoutItems),
+    [checkoutItems],
+  );
+  const effectivePaymentMethod =
+    (selectedPaymentMethod === "cod" && availablePaymentMethods.cod) ||
+    (selectedPaymentMethod === "razorpay" && availablePaymentMethods.online)
+      ? selectedPaymentMethod
+      : "";
 
   const checkoutLoading =
     shoppingState.status === "idle" ||
@@ -693,6 +714,20 @@ export default function CheckoutContent() {
       return;
     }
 
+    if (!availablePaymentMethods.cod && !availablePaymentMethods.online) {
+      setCheckoutError(
+        "These products have no payment method in common. Please separate incompatible products into different orders.",
+      );
+      return;
+    }
+
+    if (
+      !["cod", "razorpay"].includes(effectivePaymentMethod)
+    ) {
+      setCheckoutError("Choose an available payment method to place your order.");
+      return;
+    }
+
     if (isDirectCheckout && (!directProduct || !directVariant)) {
       setCheckoutError("Unable to verify the selected product.");
       return;
@@ -703,7 +738,7 @@ export default function CheckoutContent() {
       setCheckoutError("");
 
       const paymentMethod =
-        selectedPaymentMethod === "razorpay" ? "Online" : "COD";
+        effectivePaymentMethod === "razorpay" ? "Online" : "COD";
 
       const orderPayload = {
         addressId: selectedAddress,
@@ -770,6 +805,9 @@ export default function CheckoutContent() {
     }
   };
 
+  const hasAvailablePaymentSelection =
+    (availablePaymentMethods.cod || availablePaymentMethods.online) &&
+    ["cod", "razorpay"].includes(effectivePaymentMethod);
   const isActionDisabled =
     isProcessing ||
     (!pendingOnlineOrderId &&
@@ -777,7 +815,8 @@ export default function CheckoutContent() {
         addressLoading ||
         !selectedAddress ||
         checkoutItems.length === 0 ||
-        checkoutLoading));
+        checkoutLoading ||
+        !hasAvailablePaymentSelection));
 
   const handlePrimaryAction = () => {
     if (pendingVerificationData) return handleRetryVerification();
@@ -793,9 +832,11 @@ export default function CheckoutContent() {
       ? "Retry Payment Verification"
       : pendingOnlineOrderId
         ? "Retry Online Payment"
-        : selectedPaymentMethod === "cod"
+        : effectivePaymentMethod === "cod"
           ? `Place COD Order · ${formatPrice(totalAmount)}`
-          : `Pay Securely · ${formatPrice(totalAmount)}`;
+          : effectivePaymentMethod === "razorpay"
+            ? `Pay Securely · ${formatPrice(totalAmount)}`
+            : "Choose a payment method";
 
   return (
     <main className="w-full bg-[#F8FAFC] pb-24 lg:pb-8">
@@ -948,8 +989,9 @@ export default function CheckoutContent() {
                     />
 
                     <PaymentMethod
-                      selectedPaymentMethod={selectedPaymentMethod}
+                      selectedPaymentMethod={effectivePaymentMethod}
                       onSelectPaymentMethod={setSelectedPaymentMethod}
+                      availableMethods={availablePaymentMethods}
                       disabled={isProcessing}
                     />
                   </>
@@ -1061,7 +1103,7 @@ export default function CheckoutContent() {
               <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
-                    {selectedPaymentMethod === "cod" ? "COD Total" : "Payable"}
+                    {effectivePaymentMethod === "cod" ? "COD Total" : "Payable"}
                   </p>
                   <p className="truncate text-lg font-extrabold text-[#101828] tabular-nums">
                     {formatPrice(totalAmount)}
@@ -1086,7 +1128,11 @@ export default function CheckoutContent() {
                         ? "Retry Verification"
                         : pendingOnlineOrderId
                           ? "Retry Payment"
-                          : "Place Order"}
+                          : effectivePaymentMethod === "cod"
+                            ? "Place COD Order"
+                            : effectivePaymentMethod === "razorpay"
+                              ? "Pay Securely"
+                              : "Choose Payment"}
                   </span>
                 </button>
               </div>

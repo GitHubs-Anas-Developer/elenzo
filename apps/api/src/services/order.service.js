@@ -18,6 +18,10 @@ import Payment from "../models/payment.model.js";
 import PaymentRefund from "../models/payment-refund.model.js";
 import { logSafeError } from "../utils/safe-log.js";
 import {
+  getPaymentMethodKey,
+  getProductPaymentMethods,
+} from "../utils/payment-methods.js";
+import {
   buildRefundSummary,
   executeReservedRazorpayRefund,
   reserveCancellationRefundInSession,
@@ -326,7 +330,15 @@ export const createOrder = async (userId, data) => {
       user: userId,
       checkoutRequestId,
     });
-    if (existingOrder) return existingOrder;
+    if (existingOrder) {
+      if (data?.paymentMethod && existingOrder.paymentMethod !== data.paymentMethod) {
+        throw createError(
+          "This checkout request was already used with a different payment method. Refresh checkout and try again.",
+          409,
+        );
+      }
+      return existingOrder;
+    }
 
     session.startTransaction();
 
@@ -339,6 +351,10 @@ export const createOrder = async (userId, data) => {
     } = data;
 
     const isDirectCheckout = checkoutType === "direct";
+
+    if (!getPaymentMethodKey(paymentMethod)) {
+      throw createError("Choose a valid payment method", 400);
+    }
 
     // 1. Validate checkout type
     if (!["cart", "direct"].includes(checkoutType)) {
@@ -420,6 +436,27 @@ export const createOrder = async (userId, data) => {
 
       if (!product || !product.isActive) {
         throw createError("A product is unavailable", 400);
+      }
+
+      if (product.status && product.status !== "active") {
+        throw createError("A product is unavailable", 400);
+      }
+
+      const supportedPaymentMethods = getProductPaymentMethods(product);
+      if (!supportedPaymentMethods.cod && !supportedPaymentMethods.online) {
+        throw createError(
+          `No payment method is available for ${product.name}. Please contact support.`,
+          400,
+        );
+      }
+
+      const paymentMethodKey = getPaymentMethodKey(paymentMethod);
+      if (!supportedPaymentMethods[paymentMethodKey]) {
+        const paymentLabel = paymentMethod === "COD" ? "Cash on Delivery" : "Online payment";
+        throw createError(
+          `${paymentLabel} is unavailable for ${product.name}. Please choose an available method or remove this product from your order.`,
+          400,
+        );
       }
 
       if (!mongoose.isValidObjectId(item.variantId)) {

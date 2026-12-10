@@ -58,6 +58,18 @@ import Notification from "../src/models/notification.model.js";
 
 const makeOid = () => new mongoose.Types.ObjectId();
 
+const addOnlinePaymentProduct = (harness) => {
+  const productId = makeOid();
+  harness.db.products.set(productId.toString(), {
+    _id: productId,
+    name: "Payment test product",
+    isActive: true,
+    status: "active",
+    paymentMethods: { cod: true, online: true },
+  });
+  return productId;
+};
+
 const clone = (val) => {
   if (val === null || val === undefined || typeof val !== "object") return val;
   if (val instanceof mongoose.Types.ObjectId) {
@@ -475,6 +487,18 @@ const createInMemoryHarness = () => {
       };
       return cloned;
     }),
+  );
+
+  stub(Product, "find", (filter) =>
+    makeChainQuery(() =>
+      Array.from(db.products.values())
+        .filter((product) =>
+          (filter._id?.$in || []).some(
+            (id) => toComparable(id) === toComparable(product._id),
+          ),
+        )
+        .map(clone),
+    ),
   );
 
   stub(Product, "findOneAndUpdate", (filter, update) =>
@@ -1581,6 +1605,7 @@ test("Online order payment initiation creates a TEST-mode Razorpay order and reu
   const originalPaymentCreate = Payment.create;
   const userId = makeOid();
   const orderId = makeOid();
+  const productId = addOnlinePaymentProduct(harness);
   const requests = [];
 
   try {
@@ -1588,6 +1613,7 @@ test("Online order payment initiation creates a TEST-mode Razorpay order and reu
       _id: orderId,
       orderNumber: "MH-TEST-INITIATE-1",
       user: userId,
+      items: [{ product: productId }],
       orderStatus: "Pending",
       paymentMethod: "Online",
       paymentStatus: "Pending",
@@ -1641,6 +1667,7 @@ test("payment retry checks failed provider attempts and creates a fresh gateway 
   const originalKeyId = process.env.RAZORPAY_KEY_ID;
   const userId = makeOid();
   const orderId = makeOid();
+  const productId = addOnlinePaymentProduct(harness);
   const previousPaymentId = makeOid();
   const requests = [];
 
@@ -1651,6 +1678,7 @@ test("payment retry checks failed provider attempts and creates a fresh gateway 
       _id: orderId,
       orderNumber: "MH-TEST-RETRY-1",
       user: userId,
+      items: [{ product: productId }],
       orderStatus: "Pending",
       paymentMethod: "Online",
       paymentStatus: "Failed",
@@ -1737,6 +1765,7 @@ test("payment retry blocks a new gateway order while a previous provider attempt
   const originalKeyId = process.env.RAZORPAY_KEY_ID;
   const userId = makeOid();
   const orderId = makeOid();
+  const productId = addOnlinePaymentProduct(harness);
   const paymentId = makeOid();
   let createOrderCalls = 0;
 
@@ -1746,6 +1775,7 @@ test("payment retry blocks a new gateway order while a previous provider attempt
     harness.db.orders.set(orderId.toString(), {
       _id: orderId,
       user: userId,
+      items: [{ product: productId }],
       orderStatus: "Pending",
       paymentMethod: "Online",
       paymentStatus: "Pending",
@@ -1794,6 +1824,7 @@ test("payment retry reconciles a captured previous attempt instead of charging a
   const originalKeyId = process.env.RAZORPAY_KEY_ID;
   const userId = makeOid();
   const orderId = makeOid();
+  const productId = addOnlinePaymentProduct(harness);
   const paymentId = makeOid();
   let createOrderCalls = 0;
 
@@ -1803,6 +1834,7 @@ test("payment retry reconciles a captured previous attempt instead of charging a
     harness.db.orders.set(orderId.toString(), {
       _id: orderId,
       user: userId,
+      items: [{ product: productId }],
       orderStatus: "Pending",
       paymentMethod: "Online",
       paymentStatus: "Pending",
@@ -1864,6 +1896,7 @@ test("Concurrent payment initiation creates at most one Razorpay order per order
   const originalPaymentCreate = Payment.create;
   const userId = makeOid();
   const orderId = makeOid();
+  const productId = addOnlinePaymentProduct(harness);
   let gatewayOrderCalls = 0;
 
   try {
@@ -1871,6 +1904,7 @@ test("Concurrent payment initiation creates at most one Razorpay order per order
       _id: orderId,
       orderNumber: "MH-TEST-CONCURRENT-1",
       user: userId,
+      items: [{ product: productId }],
       orderStatus: "Pending",
       paymentMethod: "Online",
       paymentStatus: "Pending",

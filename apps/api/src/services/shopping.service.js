@@ -4,6 +4,7 @@ import Cart from "../models/cart.model.js";
 import Product from "../models/product.model.js";
 import ShoppingSync from "../models/shopping-sync.model.js";
 import Wishlist from "../models/wishlist.model.js";
+import { getProductPaymentMethods } from "../utils/payment-methods.js";
 
 const MAX_QUANTITY = 100;
 
@@ -14,7 +15,7 @@ const createError = (message, statusCode = 400) => {
 };
 
 const productSelection =
-  "name slug brand thumbnail basePrice totalStock isActive status variants";
+  "name slug brand thumbnail basePrice totalStock isActive status variants paymentMethods";
 
 const idString = (value) => String(value?._id || value || "");
 
@@ -58,6 +59,7 @@ const toPublicProduct = (
       basePrice: 0,
       totalStock: 0,
       isActive: false,
+      paymentMethods: { cod: false, online: false },
       variants: variant,
     };
   }
@@ -100,6 +102,7 @@ const toPublicProduct = (
     basePrice: Number(product.basePrice || 0),
     totalStock: Number(product.totalStock || 0),
     isActive: product.isActive !== false,
+    paymentMethods: getProductPaymentMethods(product),
     variants,
   };
 };

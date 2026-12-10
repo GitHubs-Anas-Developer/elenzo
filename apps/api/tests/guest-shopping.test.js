@@ -132,6 +132,40 @@ test("guest shopping validation strips submitted prices and returns current back
     assert.equal(result.cart[0].product.variants[0].sellingPrice, 240);
     assert.equal(result.cart[0].availableStock, 3);
     assert.equal(result.cart[0].isAvailable, true);
+    assert.deepEqual(result.cart[0].product.paymentMethods, { cod: true, online: true });
+  } finally {
+    harness.cleanup();
+  }
+});
+
+test("guest cart validation returns current per-product payment settings", async () => {
+  const productId = oid();
+  const variantId = oid();
+  const harness = createHarness({
+    products: [{
+      _id: productId,
+      name: "Online-only phone",
+      slug: "online-only-phone",
+      brand: "ELENZO",
+      basePrice: 240,
+      isActive: true,
+      paymentMethods: { cod: false, online: true },
+      variants: [{
+        _id: variantId,
+        sellingPrice: 240,
+        mrp: 300,
+        stock: 3,
+        isActive: true,
+      }],
+    }],
+  });
+
+  try {
+    const result = await validateGuestShopping({
+      cart: [{ productId, variantId, quantity: 1 }],
+      wishlist: [],
+    });
+    assert.deepEqual(result.cart[0].product.paymentMethods, { cod: false, online: true });
   } finally {
     harness.cleanup();
   }

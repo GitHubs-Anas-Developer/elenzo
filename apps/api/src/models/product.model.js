@@ -51,6 +51,20 @@ const specificationGroupSchema = new mongoose.Schema(
   { _id: false },
 );
 
+const paymentMethodsSchema = new mongoose.Schema(
+  {
+    cod: { type: Boolean, default: true },
+    online: { type: Boolean, default: true },
+  },
+  { _id: false },
+);
+
+paymentMethodsSchema.pre("validate", function () {
+  if (!this.cod && !this.online) {
+    this.invalidate("online", "At least one payment method must remain enabled.");
+  }
+});
+
 const productSchema = new mongoose.Schema(
   {
     name: { type: String, required: [true, "Product name is required"], trim: true, maxlength: [120, "Product name cannot exceed 120 characters"] },
@@ -64,6 +78,7 @@ const productSchema = new mongoose.Schema(
     highlights: { type: [highlightSchema], default: [] },
     specifications: { type: Map, of: String, default: {} },
     specificationGroups: { type: [specificationGroupSchema], default: [] },
+    paymentMethods: { type: paymentMethodsSchema, default: () => ({}) },
     variants: {
       type: [variantSchema],
       validate: [{ validator: (variants) => Array.isArray(variants) && variants.length >= 1, message: "At least one product variant is required" },

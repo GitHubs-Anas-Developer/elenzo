@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 
 import Payment from "../models/payment.model.js";
 import Order from "../models/order.model.js";
+import Product from "../models/product.model.js";
 import WebhookEvent from "../models/webhook-event.model.js";
 import { createNotification } from "./notification.service.js";
 import PaymentRefund from "../models/payment-refund.model.js";
@@ -11,6 +12,7 @@ import Return from "../models/return.model.js";
 import { sendReturnUpdate } from "./return.service.js";
 import User from "../models/user.model.js";
 import { logSafeError } from "../utils/safe-log.js";
+import { getProductPaymentMethods } from "../utils/payment-methods.js";
 import {
   assertRazorpayMode,
   createRazorpayOrder,
@@ -28,6 +30,34 @@ const createError = (message, statusCode = 400) => {
   const error = new Error(message);
   error.statusCode = statusCode;
   return error;
+};
+
+const assertOrderProductsAllowOnlinePayment = async (order) => {
+  const productIds = [
+    ...new Set((order.items || []).map((item) => String(item.product))),
+  ];
+
+  if (!productIds.length) {
+    throw createError("Online payment is unavailable for this order", 409);
+  }
+
+  const products = await Product.find({ _id: { $in: productIds } }).select(
+    "_id name paymentMethods",
+  );
+  const productsById = new Map(products.map((product) => [String(product._id), product]));
+
+  if (productsById.size !== productIds.length) {
+    throw createError("A product in this order is no longer available for payment", 409);
+  }
+
+  for (const product of products) {
+    if (!getProductPaymentMethods(product).online) {
+      throw createError(
+        "Online payment is no longer available for one or more products in this order.",
+        409,
+      );
+    }
+  }
 };
 
 const buildCancellationReceipt = (orderId, attempt) =>
@@ -268,8 +298,6 @@ export const initiatePayment = async (
   userId,
   { reuseActivePayment = true } = {},
 ) => {
-  assertRazorpayMode();
-
   // Validate order
   const order = await Order.findOne({
     _id: orderId,
@@ -304,6 +332,9 @@ export const initiatePayment = async (
   if (!Number.isSafeInteger(amountPaise) || amountPaise <= 0) {
     throw createError("Invalid order amount");
   }
+
+  await assertOrderProductsAllowOnlinePayment(order);
+  assertRazorpayMode();
 
   const paymentFilter = {
     order: order._id,
@@ -513,8 +544,6 @@ export const verifyPayment = async (userId, paymentData) => {
 };
 
 export const retryPayment = async (orderId, userId) => {
-  assertRazorpayMode();
-
   let order = await Order.findOne({ _id: orderId, user: userId });
   if (!order) throw createError("Order not found", 404);
   if (order.paymentMethod !== "Online") {
@@ -535,6 +564,8 @@ export const retryPayment = async (orderId, userId) => {
   if (!["Pending", "Failed"].includes(order.paymentStatus)) {
     throw createError("Order payment is still processing", 409);
   }
+
+  assertRazorpayMode();
 
   const attempts = await Payment.find({ order: order._id, user: userId }).sort({
     createdAt: -1,
@@ -689,6 +720,8 @@ export const retryPayment = async (orderId, userId) => {
   if (!["Pending", "Failed"].includes(order.paymentStatus)) {
     throw createError("Order payment is still processing", 409);
   }
+
+  await assertOrderProductsAllowOnlinePayment(order);
 
   const payment = await initiatePayment(orderId, userId, {
     reuseActivePayment: false,

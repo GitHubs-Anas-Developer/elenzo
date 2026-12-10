@@ -35,10 +35,15 @@ const paymentMethods = [
 ];
 
 export default function PaymentMethod({
-  selectedPaymentMethod = "razorpay",
+  selectedPaymentMethod = "",
   onSelectPaymentMethod,
+  availableMethods = { cod: true, online: true },
   disabled = false,
 }) {
+  const visibleMethods = paymentMethods.filter((method) =>
+    method.id === "cod" ? availableMethods.cod : availableMethods.online,
+  );
+
   return (
     <section
       aria-labelledby="checkout-payment-heading"
@@ -63,7 +68,7 @@ export default function PaymentMethod({
       </div>
 
       <div className="space-y-3">
-        {paymentMethods.map((method) => {
+        {visibleMethods.map((method) => {
           const selected = selectedPaymentMethod === method.id;
           const Icon = method.icon;
 
@@ -152,12 +157,35 @@ export default function PaymentMethod({
         })}
       </div>
 
-      <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5">
-        <ShieldCheck size={16} className="shrink-0 text-[#0755E9]" aria-hidden="true" />
-        <p className="text-xs text-[#64748B]">
-          Online payments are verified securely through Razorpay before marking an order as paid.
-        </p>
+      <div className="mt-3 space-y-1 text-xs text-[#64748B]" aria-live="polite">
+        {!availableMethods.cod && (
+          <p>Cash on Delivery is unavailable for one or more products in this order.</p>
+        )}
+        {!availableMethods.online && (
+          <p>Online Payment is unavailable for one or more products in this order.</p>
+        )}
       </div>
+
+      {!availableMethods.cod && !availableMethods.online && (
+        <div
+          role="alert"
+          className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-900"
+        >
+          <p className="font-bold">These products have no payment method in common.</p>
+          <p className="mt-1">
+            Please separate incompatible products into different orders to continue.
+          </p>
+        </div>
+      )}
+
+      {availableMethods.online && (
+        <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5">
+          <ShieldCheck size={16} className="shrink-0 text-[#0755E9]" aria-hidden="true" />
+          <p className="text-xs text-[#64748B]">
+            Online payments are verified securely through Razorpay before marking an order as paid.
+          </p>
+        </div>
+      )}
     </section>
   );
 }

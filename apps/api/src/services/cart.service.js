@@ -12,7 +12,7 @@ const createError = (message, statusCode = 400) => {
 const populateCart = async (cartId) => {
   return Cart.findById(cartId).populate({
     path: "items.product",
-    select: "name slug brand thumbnail basePrice totalStock isActive variants",
+    select: "name slug brand thumbnail basePrice totalStock isActive variants paymentMethods",
   });
 };
 

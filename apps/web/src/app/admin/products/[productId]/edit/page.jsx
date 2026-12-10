@@ -18,6 +18,7 @@ import ProductHighlightsSection from "@/components/admin/products/create/Product
 import ProductSpecifications from "@/components/admin/products/create/ProductSpecifications";
 import ProductVariantsSection from "@/components/admin/products/create/ProductVariantsSection";
 import ProductStatusSection from "@/components/admin/products/create/ProductStatusSection";
+import ProductPaymentMethodsSection from "@/components/admin/products/create/ProductPaymentMethodsSection";
 import ProductFormActions from "@/components/admin/products/create/ProductFormActions";
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 import {
@@ -40,6 +41,7 @@ const initialFormData = {
   isActive: true,
   isFeatured: false,
   isNewArrival: false,
+  paymentMethods: { cod: true, online: true },
   seoTitle: "",
   seoDescription: "",
   seoKeywords: "",
@@ -193,6 +195,10 @@ export default function EditProductPage() {
       isActive: product.isActive ?? true,
       isFeatured: product.isFeatured ?? false,
       isNewArrival: product.isNewArrival ?? false,
+      paymentMethods: {
+        cod: product.paymentMethods?.cod !== false,
+        online: product.paymentMethods?.online !== false,
+      },
       seoTitle: product.seoTitle || "",
       seoDescription: product.seoDescription || "",
       seoKeywords: (product.seoKeywords || []).join(", "),
@@ -621,6 +627,11 @@ export default function EditProductPage() {
       return;
     }
 
+    if (!formData.paymentMethods?.cod && !formData.paymentMethods?.online) {
+      setError("Enable at least one payment method.");
+      return;
+    }
+
     const activeVariants = variants.filter(
       (variant) => variant.isActive,
     );
@@ -777,6 +788,10 @@ export default function EditProductPage() {
 
       const productData = {
         ...formData,
+        paymentMethods: {
+          cod: Boolean(formData.paymentMethods?.cod),
+          online: Boolean(formData.paymentMethods?.online),
+        },
         name: formData.name.trim(),
         brand: formData.brand.trim(),
         shortDescription: (formData.shortDescription || "").trim(),
@@ -942,6 +957,13 @@ export default function EditProductPage() {
         <ProductStatusSection
           formData={formData}
           onChange={handleBasicChange}
+        />
+        <ProductPaymentMethodsSection
+          value={formData.paymentMethods}
+          onChange={(paymentMethods) =>
+            setFormData((previous) => ({ ...previous, paymentMethods }))
+          }
+          disabled={submitting}
         />
 
         <ProductFormActions

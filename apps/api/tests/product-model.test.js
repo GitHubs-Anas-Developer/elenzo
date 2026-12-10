@@ -2,7 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import Product from "../src/models/product.model.js";
-import { createProductSchema } from "../src/validators/product.validator.js";
+import {
+  createProductSchema,
+  updateProductSchema,
+} from "../src/validators/product.validator.js";
 
 const validProduct = (overrides = {}) => ({
   name: "ELENZO Audio Device",
@@ -23,8 +26,23 @@ test("product validation calculates base price and active total stock", async ()
   assert.equal(product.basePrice, 80);
   assert.equal(product.totalStock, 4);
   assert.equal(product.status, "active");
+  assert.deepEqual(product.paymentMethods.toObject(), { cod: true, online: true });
   assert.equal(product.variants[0].attributes.get("Color"), undefined);
   assert.equal(product.variants[1].isDefault, false);
+});
+
+test("product payment methods default to both enabled and cannot both be disabled", async () => {
+  const legacyProduct = new Product(validProduct());
+  await legacyProduct.validate();
+  assert.deepEqual(legacyProduct.paymentMethods.toObject(), { cod: true, online: true });
+
+  const invalidProduct = new Product(
+    validProduct({ paymentMethods: { cod: false, online: false } }),
+  );
+  await assert.rejects(
+    invalidProduct.validate(),
+    (error) => Boolean(error.errors["paymentMethods.online"]),
+  );
 });
 
 test("product validation rejects selling price above MRP and malformed images", async () => {
@@ -48,7 +66,28 @@ test("product validator rejects duplicate SKUs and accepts configurable tax meta
   };
   assert.equal(createProductSchema.safeParse(payload).success, false);
   payload.variants = [{ sku: "ONE", mrp: 10, sellingPrice: 8 }];
-  assert.equal(createProductSchema.safeParse(payload).success, true);
+  const parsed = createProductSchema.safeParse(payload);
+  assert.equal(parsed.success, true);
+  assert.deepEqual(parsed.data.paymentMethods, { cod: true, online: true });
+  assert.equal(
+    createProductSchema.safeParse({
+      ...payload,
+      paymentMethods: { cod: false, online: false },
+    }).success,
+    false,
+  );
+  assert.equal(
+    updateProductSchema.safeParse({
+      paymentMethods: { cod: false, online: true },
+    }).success,
+    true,
+  );
+  assert.equal(
+    updateProductSchema.safeParse({
+      paymentMethods: { cod: false, online: false },
+    }).success,
+    false,
+  );
 });
 
 test("product validator rejects multiple active defaults and negative inventory", () => {
