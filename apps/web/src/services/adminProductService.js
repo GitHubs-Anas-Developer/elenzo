@@ -39,6 +39,16 @@ const adminProductService = {
     return response.data;
   },
 
+  // Generate or regenerate product fields with AI
+  generateWithAI: async (payload) => {
+    const response = await axiosInstance.post(
+      "/admin/products/ai-generate",
+      payload,
+    );
+
+    return response.data;
+  },
+
   // Create product
   createProduct: async (productData) => {
     const response = await axiosInstance.post("/products", productData);

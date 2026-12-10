@@ -35,6 +35,7 @@ const initialFormData = {
   name: "",
   brand: "",
   category: "",
+  shortDescription: "",
   description: "",
   isActive: true,
   isFeatured: false,
@@ -187,6 +188,7 @@ export default function EditProductPage() {
       name: product.name || "",
       brand: product.brand || "",
       category: product.category?._id || product.category || "",
+      shortDescription: product.shortDescription || "",
       description: product.description || "",
       isActive: product.isActive ?? true,
       isFeatured: product.isFeatured ?? false,
@@ -777,6 +779,7 @@ export default function EditProductPage() {
         ...formData,
         name: formData.name.trim(),
         brand: formData.brand.trim(),
+        shortDescription: (formData.shortDescription || "").trim(),
         description: formData.description.trim(),
         thumbnail: uploadedThumbnail,
         images: uploadedGallery,
@@ -874,7 +877,7 @@ export default function EditProductPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-7">
       <AdminPageHeader
         title="Edit Product"
         subtitle="Update product information, images, specifications and variants."
@@ -884,7 +887,7 @@ export default function EditProductPage() {
 
       {error && <Alert type="error" showIcon title={error} />}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <ProductBasicInformation
           formData={formData}
           categories={categories}

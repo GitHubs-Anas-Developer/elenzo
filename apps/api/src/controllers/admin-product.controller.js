@@ -1,4 +1,5 @@
 import * as productService from "../services/product.service.js";
+import { generateProductWithAI } from "../services/ai-product.service.js";
 
 // Get all products for admin (including inactive products)
 export const getAdminProducts = async (req, res, next) => {
@@ -58,6 +59,14 @@ export const getAdminProducts = async (req, res, next) => {
       data: result.products,
     });
   } catch (error) {
+    console.error("[AdminProductController.generateProductAI] Failed:", {
+      name: error?.name,
+      code: error?.code,
+      statusCode: error?.statusCode,
+      geminiStatusCode: error?.geminiStatusCode ?? null,
+      geminiStatus: error?.geminiStatus ?? null,
+      message: error?.message,
+    });
     next(error);
   }
 };
@@ -74,6 +83,37 @@ export const getAdminProductById = async (req, res, next) => {
       data: product,
     });
   } catch (error) {
+    console.error("[AdminProductController.generateProductAI] Failed:", {
+      name: error?.name,
+      code: error?.code,
+      statusCode: error?.statusCode,
+      geminiStatusCode: error?.geminiStatusCode ?? null,
+      geminiStatus: error?.geminiStatus ?? null,
+      message: error?.message,
+    });
+    next(error);
+  }
+};
+
+// Generate or regenerate product information using Vision AI
+export const generateProductAI = async (req, res, next) => {
+  try {
+    const result = await generateProductWithAI(req.validatedData.body);
+
+    res.status(200).json({
+      success: true,
+      message: "AI product content generated successfully",
+      ...result,
+    });
+  } catch (error) {
+    console.error("[AdminProductController.generateProductAI] Failed:", {
+      name: error?.name,
+      code: error?.code,
+      statusCode: error?.statusCode,
+      geminiStatusCode: error?.geminiStatusCode ?? null,
+      geminiStatus: error?.geminiStatus ?? null,
+      message: error?.message,
+    });
     next(error);
   }
 };

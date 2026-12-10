@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -7,57 +6,43 @@ import {
   useRef,
   useState,
 } from "react";
-import useClientMounted from "@/hooks/useClientMounted";
-
 import Link from "next/link";
 import { useDispatch, useSelector } from "react-redux";
-
 import {
-  Play,
-  X,
-  ShoppingBag,
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
-  ArrowUpRight,
+  Play,
+  RefreshCw,
+  ShoppingBag,
+  Video,
   Volume2,
   VolumeX,
-  Video,
-  Sparkles,
-  RefreshCw,
+  X,
 } from "lucide-react";
-
 import { Swiper, SwiperSlide } from "swiper/react";
-import { FreeMode, A11y } from "swiper/modules";
+import { A11y, FreeMode } from "swiper/modules";
 
 import "swiper/css";
 import "swiper/css/free-mode";
 
+import useClientMounted from "@/hooks/useClientMounted";
 import { fetchActiveProductVideos } from "@/store/thunks/productVideoThunks";
 
 /* ========================================
    HELPERS
 ======================================== */
 
-const getProduct = (item) => {
-  return item?.product && typeof item.product === "object"
-    ? item.product
-    : null;
-};
+const getProduct = (item) =>
+  item?.product && typeof item.product === "object" ? item.product : null;
 
 const getVideoTitle = (item) => {
   const product = getProduct(item);
-
-  return (
-    item?.title ||
-    product?.name ||
-    product?.title ||
-    "Featured Product"
-  );
+  return item?.title || product?.name || product?.title || "Featured Product";
 };
 
 const getVideoDescription = (item) => {
   const product = getProduct(item);
-
   return (
     item?.description ||
     product?.shortDescription ||
@@ -68,59 +53,63 @@ const getVideoDescription = (item) => {
 
 const getVideoCategory = (item) => {
   const product = getProduct(item);
-
   const category =
     product?.category?.name ||
     product?.categoryName ||
-    (typeof product?.category === "string"
-      ? product.category
-      : null);
-
-  return category || "ELENZO Exclusives";
+    (typeof product?.category === "string" ? product.category : null);
+  return category || "ELENZO Reel";
 };
 
-const getVideoPrice = (item) => {
+const getVideoPricing = (item) => {
   const product = getProduct(item);
+  const activeVariant = Array.isArray(product?.variants)
+    ? product.variants.find((v) => v?.isDefault && v?.isActive !== false) ||
+      product.variants.find((v) => v?.isActive !== false) ||
+      product.variants[0]
+    : null;
+  const rawPrice = activeVariant?.sellingPrice ?? product?.basePrice ?? null;
+  const rawMrp = activeVariant?.mrp ?? product?.mrp ?? null;
 
-  const price =
-    product?.basePrice ??
-    null;
+  const numericPrice =
+    rawPrice !== null && rawPrice !== undefined && rawPrice !== ""
+      ? Number(rawPrice)
+      : NaN;
+  const numericMrp =
+    rawMrp !== null && rawMrp !== undefined && rawMrp !== ""
+      ? Number(rawMrp)
+      : NaN;
 
-  if (price === null || price === undefined || price === "") {
-    return null;
-  }
+  const formatINR = (val) =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    }).format(val);
 
-  const numericPrice = Number(price);
+  const hasPrice = Number.isFinite(numericPrice) && numericPrice > 0;
+  const hasMrp = Number.isFinite(numericMrp) && numericMrp > numericPrice;
+  const discount =
+    hasPrice && hasMrp
+      ? Math.round(((numericMrp - numericPrice) / numericMrp) * 100)
+      : 0;
 
-  if (!Number.isFinite(numericPrice)) {
-    return null;
-  }
-
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(numericPrice);
+  return {
+    price: hasPrice ? formatINR(numericPrice) : null,
+    mrp: hasMrp ? formatINR(numericMrp) : null,
+    discount,
+  };
 };
 
 const getVideoUrl = (item) => item?.videoUrl || "";
-
 const getThumbnailUrl = (item) => item?.thumbnailUrl || "";
-
 const getProductHref = (item) => {
   const product = getProduct(item);
-
-  return product?.slug
-    ? `/products/${product.slug}`
-    : "/products";
+  return product?.slug ? `/products/${product.slug}` : "/products";
 };
-
-const getVideoId = (item) => {
-  return item?._id || item?.id;
-};
+const getVideoId = (item) => item?._id || item?.id;
 
 /* ========================================
-   VIDEO CARD
+   REEL VIDEO CARD
 ======================================== */
 
 function VideoCard({ item, onPlay, autoPreviewEnabled }) {
@@ -129,11 +118,9 @@ function VideoCard({ item, onPlay, autoPreviewEnabled }) {
 
   const videoUrl = getVideoUrl(item);
   const thumbnailUrl = getThumbnailUrl(item);
-
   const title = getVideoTitle(item);
-  const description = getVideoDescription(item);
   const category = getVideoCategory(item);
-  const price = getVideoPrice(item);
+  const { price, mrp, discount } = getVideoPricing(item);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -146,14 +133,13 @@ function VideoCard({ item, onPlay, autoPreviewEnabled }) {
       return;
     }
 
-    if (typeof IntersectionObserver === "undefined") {
-      return;
-    }
+    if (typeof IntersectionObserver === "undefined") return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
-          video.play()
+          video
+            .play()
             .then(() => setIsPlaying(true))
             .catch(() => setIsPlaying(false));
         } else {
@@ -161,9 +147,7 @@ function VideoCard({ item, onPlay, autoPreviewEnabled }) {
           setIsPlaying(false);
         }
       },
-      {
-        threshold: [0, 0.6, 1],
-      }
+      { threshold: [0, 0.6, 1] },
     );
 
     observer.observe(video);
@@ -176,104 +160,91 @@ function VideoCard({ item, onPlay, autoPreviewEnabled }) {
   }, [videoUrl, autoPreviewEnabled]);
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-100/50 sm:rounded-2xl">
+    <article className="group relative aspect-[9/16] w-full overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#082B70] shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#0755E9]/40 hover:shadow-[0_18px_40px_rgba(8,43,112,0.18)]">
+      {/* Clickable Reel Surface */}
+      <button
+        type="button"
+        onClick={() => onPlay(item)}
+        aria-label={`Watch ${title}`}
+        className="absolute inset-0 z-10 h-full w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0755E9]"
+      >
+        <span className="sr-only">Play video for {title}</span>
+      </button>
 
-      {/* VIDEO AREA */}
-      <div className="relative m-2.5 overflow-hidden rounded-xl bg-[#EFF6FF]">
+      {videoUrl ? (
+        <video
+          ref={videoRef}
+          src={videoUrl}
+          poster={thumbnailUrl || undefined}
+          muted
+          loop
+          playsInline
+          preload="none"
+          aria-label={`Preview of ${title}`}
+          onPlay={() => setIsPlaying(true)}
+          onPause={() => setIsPlaying(false)}
+          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+        />
+      ) : (
+        <div className="flex h-full items-center justify-center bg-[#EFF6FF]">
+          <Video className="h-10 w-10 text-[#0755E9]/40" />
+        </div>
+      )}
 
-        <div className="aspect-[4/4.5] overflow-hidden">
-          {videoUrl ? (
-            <video
-              ref={videoRef}
-              src={videoUrl}
-              poster={thumbnailUrl || undefined}
-              muted
-              loop
-              playsInline
-              preload="none"
-              aria-label={`Preview of ${title}`}
-              onPlay={() => setIsPlaying(true)}
-              onPause={() => setIsPlaying(false)}
-              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center bg-blue-50">
-              <Video className="h-10 w-10 text-blue-300" />
-            </div>
+      {/* Top Gradient & Badges */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 bg-gradient-to-b from-black/60 via-black/20 to-transparent p-3">
+        <div className="flex max-w-[68%] flex-col items-start gap-1.5">
+          <span className="max-w-full truncate rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold tracking-wide text-[#0755E9] shadow-xs">
+            {category}
+          </span>
+          {discount > 0 && (
+            <span className="rounded-full bg-[#0755E9] px-2.5 py-0.5 text-[10px] font-bold text-white shadow-xs tabular-nums">
+              {discount}% OFF
+            </span>
           )}
         </div>
 
-        {/* CATEGORY */}
-        <div className="absolute left-3 top-3">
-          <span className="rounded-full border border-white/80 bg-white/95 px-3 py-1.5 text-[9px] font-extrabold tracking-wider text-[#0755E9] shadow-sm">
-            {category}
-          </span>
-        </div>
-
-        {/* VIDEO STATUS */}
-        <div className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1.5 text-[10px] font-semibold text-white backdrop-blur-md">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-md">
           <span
-            className={`h-1.5 w-1.5 rounded-full ${isPlaying ? "animate-pulse bg-green-400" : "bg-white"
-              }`}
+            className={`h-1.5 w-1.5 rounded-full ${
+              isPlaying ? "animate-pulse bg-emerald-400" : "bg-white"
+            }`}
           />
-          {isPlaying ? "Live Preview" : "Video"}
-        </div>
-
-        {/* PLAY BUTTON */}
-        <button
-          type="button"
-          onClick={() => onPlay(item)}
-          aria-label={`Watch ${title}`}
-          className="absolute bottom-3 left-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#0755E9] text-white shadow-lg shadow-blue-900/20 transition-all duration-300 hover:scale-110 hover:bg-[#0645C4]"
-        >
-          <Play size={16} fill="currentColor" />
-        </button>
-
-        {/* VIDEO LABEL */}
-        <div className="absolute bottom-5 right-3 flex items-center gap-1.5 text-[10px] font-bold text-white drop-shadow-md">
-          <Video size={13} />
-          WATCH VIDEO
-        </div>
+          {isPlaying ? "Playing" : "Reel"}
+        </span>
       </div>
 
-      {/* PRODUCT DETAILS */}
-      <div className="flex flex-1 flex-col px-4 pb-4 pt-1">
-        <div className="flex-1">
-          <div className="mb-2 flex items-center gap-1.5">
-            <Sparkles size={12} className="text-[#0755E9]" />
-            <span className="text-[9px] font-bold uppercase tracking-wider text-[#0755E9]">
-              Featured Product
-            </span>
-          </div>
+      {/* Subtle Center Play Icon */}
+      <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/40 bg-black/35 text-white shadow-lg backdrop-blur-md transition-all duration-300 group-hover:scale-110 group-hover:bg-[#0755E9] group-hover:border-[#0755E9]">
+          <Play size={18} fill="currentColor" className="ml-0.5" />
+        </span>
+      </div>
 
-          <h3 className="line-clamp-2 text-sm font-extrabold leading-5 text-[#101828] transition-colors group-hover:text-[#0755E9]">
-            {title}
-          </h3>
+      {/* Bottom Product Overlay */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#082B70]/95 via-[#082B70]/75 to-transparent p-3.5 pt-12">
+        <h3 className="line-clamp-2 text-sm font-bold leading-snug text-white drop-shadow-xs">
+          {title}
+        </h3>
 
-          <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-slate-500">
-            {description}
-          </p>
-        </div>
-
-        {/* PRICE + ACTION */}
-        <div className="mt-4 flex items-end justify-between gap-2 border-t border-slate-100 pt-3">
-          <div>
-            <p className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">
-              Price
+        <div className="mt-2.5 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-sm font-extrabold text-white tabular-nums">
+              {price || "Explore"}
             </p>
-
-            <p className="mt-0.5 text-base font-extrabold text-[#101828]">
-              {price || "Explore product"}
-            </p>
+            {mrp && (
+              <p className="text-[11px] font-medium text-blue-200/85 line-through tabular-nums">
+                {mrp}
+              </p>
+            )}
           </div>
 
           <Link
             href={getProductHref(item)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0755E9] px-3 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#0645C4] active:scale-95"
+            className="pointer-events-auto relative z-30 inline-flex shrink-0 items-center gap-1 rounded-full bg-[#0755E9] px-3 py-1.5 text-[11px] font-bold text-white shadow-sm transition-colors hover:bg-white hover:text-[#0755E9] active:scale-95"
           >
-            <ShoppingBag size={13} />
+            <ShoppingBag size={12} />
             Shop Now
-            <ArrowUpRight size={12} />
           </Link>
         </div>
       </div>
@@ -287,16 +258,7 @@ function VideoCard({ item, onPlay, autoPreviewEnabled }) {
 
 function VideoSkeleton() {
   return (
-    <div className="w-[245px] shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-white sm:w-[280px] lg:w-[290px]">
-      <div className="m-2.5 aspect-[4/4.5] animate-pulse rounded-xl bg-slate-100" />
-
-      <div className="space-y-3 px-4 pb-5">
-        <div className="h-3 w-24 animate-pulse rounded bg-slate-100" />
-        <div className="h-4 w-3/4 animate-pulse rounded bg-slate-100" />
-        <div className="h-3 w-full animate-pulse rounded bg-slate-100" />
-        <div className="mt-4 h-10 animate-pulse rounded-lg bg-slate-100" />
-      </div>
-    </div>
+    <div className="aspect-[9/16] w-[195px] shrink-0 animate-pulse rounded-2xl border border-[#E2E8F0] bg-slate-100 sm:w-[220px] lg:w-[236px]" />
   );
 }
 
@@ -308,7 +270,7 @@ function SectionHeader() {
   return (
     <div className="min-w-0">
       <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#0755E9]">
-        ELENZO Product Stories
+        ELENZO Reels
       </span>
 
       <h2 className="mt-1 text-xl font-bold tracking-tight text-[#101828] sm:text-2xl">
@@ -316,12 +278,11 @@ function SectionHeader() {
       </h2>
 
       <p className="mt-1 text-xs text-[#64748B] sm:text-sm">
-        Explore our latest electronics and accessories through real product reels.
+        Quick hands-on product stories — tap any reel to watch and shop.
       </p>
     </div>
   );
 }
-
 
 /* ========================================
    VIDEO MODAL
@@ -337,22 +298,18 @@ function VideoModal({ item, onClose }) {
   const title = getVideoTitle(item);
   const description = getVideoDescription(item);
   const category = getVideoCategory(item);
-  const price = getVideoPrice(item);
+  const { price, mrp, discount } = getVideoPricing(item);
   const videoUrl = getVideoUrl(item);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
-
     document.body.style.overflow = "hidden";
 
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
+      if (event.key === "Escape") onClose();
     };
 
     window.addEventListener("keydown", handleKeyDown);
-
     closeButtonRef.current?.focus();
 
     return () => {
@@ -363,11 +320,8 @@ function VideoModal({ item, onClose }) {
 
   useEffect(() => {
     const video = videoRef.current;
-
     if (video) {
-      video.play().catch(() => {
-        // Browser autoplay restrictions are handled gracefully.
-      });
+      video.play().catch(() => {});
     }
   }, [item]);
 
@@ -375,7 +329,7 @@ function VideoModal({ item, onClose }) {
     <div
       role="presentation"
       onClick={onClose}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#07152D]/90 p-3 backdrop-blur-md sm:p-5"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#082B70]/85 p-3 backdrop-blur-md sm:p-5"
     >
       <div
         role="dialog"
@@ -383,9 +337,8 @@ function VideoModal({ item, onClose }) {
         aria-labelledby="shop-video-title"
         aria-describedby="shop-video-description"
         onClick={(event) => event.stopPropagation()}
-        className="relative max-h-[95vh] w-full max-w-[400px] overflow-y-auto rounded-xl bg-black shadow-2xl sm:rounded-2xl"
+        className="relative max-h-[92vh] w-full max-w-[390px] overflow-y-auto rounded-2xl bg-black shadow-2xl"
       >
-        {/* CLOSE */}
         <button
           ref={closeButtonRef}
           type="button"
@@ -396,7 +349,6 @@ function VideoModal({ item, onClose }) {
           <X size={19} />
         </button>
 
-        {/* SOUND */}
         {!videoError && (
           <button
             type="button"
@@ -408,15 +360,10 @@ function VideoModal({ item, onClose }) {
           </button>
         )}
 
-        {/* PLAYER */}
         {videoError || !videoUrl ? (
           <div className="flex aspect-[9/16] flex-col items-center justify-center gap-3 bg-slate-900 p-6 text-center text-white">
             <Video size={36} />
-
-            <p className="text-sm font-semibold">
-              Unable to play this video.
-            </p>
-
+            <p className="text-sm font-semibold">Unable to play this video.</p>
             <p className="text-xs text-slate-400">
               Please check your connection or try another video.
             </p>
@@ -433,11 +380,10 @@ function VideoModal({ item, onClose }) {
             muted={muted}
             preload="metadata"
             onError={() => setVideoError(true)}
-            className="aspect-[9/16] max-h-[75vh] w-full bg-black object-contain"
+            className="aspect-[9/16] max-h-[68vh] w-full bg-black object-contain"
           />
         )}
 
-        {/* DETAILS */}
         <div className="bg-white px-5 py-4">
           <p className="text-[10px] font-bold uppercase tracking-wider text-[#0755E9]">
             {category}
@@ -452,28 +398,43 @@ function VideoModal({ item, onClose }) {
 
           <p
             id="shop-video-description"
-            className="mt-1 text-xs leading-5 text-slate-500"
+            className="mt-1 line-clamp-2 text-xs leading-5 text-[#64748B]"
           >
             {description}
           </p>
 
-          <div className="mt-3">
-            <p className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">
-              Price
-            </p>
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                Price
+              </p>
+              <div className="flex items-baseline gap-2">
+                <p className="text-base font-extrabold text-[#101828] tabular-nums">
+                  {price || "Explore product"}
+                </p>
+                {mrp && (
+                  <p className="text-xs text-[#64748B] line-through tabular-nums">
+                    {mrp}
+                  </p>
+                )}
+                {discount > 0 && (
+                  <span className="rounded-full bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-bold text-[#0755E9]">
+                    {discount}% OFF
+                  </span>
+                )}
+              </div>
+            </div>
 
-            {price || "Explore product"}
+            <Link
+              href={getProductHref(item)}
+              onClick={onClose}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0755E9] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#0645C4]"
+            >
+              <ShoppingBag size={14} />
+              Shop Now
+              <ArrowUpRight size={14} />
+            </Link>
           </div>
-
-          <Link
-            href={getProductHref(item)}
-            onClick={onClose}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-[#0755E9] px-4 py-3 text-xs font-bold text-white transition hover:bg-[#0645C4] sm:text-sm"
-          >
-            <ShoppingBag size={16} />
-            Explore Product
-            <ArrowUpRight size={15} />
-          </Link>
         </div>
       </div>
     </div>
@@ -495,116 +456,79 @@ export default function ShopByVideos() {
 
   const isMounted = useClientMounted();
   const [swiper, setSwiper] = useState(null);
-
   const [navigation, setNavigation] = useState({
     isBeginning: true,
     isEnd: true,
   });
-
   const [activeVideo, setActiveVideo] = useState(null);
 
-  const closeButtonRef = useRef(null);
-
-  // Fetch active videos
   useEffect(() => {
     dispatch(fetchActiveProductVideos());
   }, [dispatch]);
 
-  // Open video
-  const openVideo = useCallback((item) => {
-    setActiveVideo(item);
-  }, []);
+  const openVideo = useCallback((item) => setActiveVideo(item), []);
+  const closeVideo = useCallback(() => setActiveVideo(null), []);
+  const handleRetry = useCallback(
+    () => dispatch(fetchActiveProductVideos()),
+    [dispatch],
+  );
 
-  // Close video
-  const closeVideo = useCallback(() => {
-    setActiveVideo(null);
-  }, []);
-
-  // Retry fetch
-  const handleRetry = useCallback(() => {
-    dispatch(fetchActiveProductVideos());
-  }, [dispatch]);
-
-  // Swiper instance
   const handleSwiper = useCallback((instance) => {
     setSwiper(instance);
-
     setNavigation({
       isBeginning: instance.isBeginning,
       isEnd: instance.isEnd,
     });
   }, []);
 
-  // Update navigation
   const updateNavigation = useCallback((instance) => {
     if (!instance || instance.destroyed) return;
-
     setNavigation({
       isBeginning: instance.isBeginning,
       isEnd: instance.isEnd,
     });
   }, []);
 
-  // Pause previews when modal opens
   const autoPreviewEnabled = !activeVideo;
-
   const videos = Array.isArray(activeVideos)
     ? activeVideos.filter((item) => getVideoUrl(item))
     : [];
-
-  const canNavigate =
-    swiper &&
-    !swiper.destroyed &&
-    !swiper.isLocked;
-
-  // ========================================
-  // LOADING STATE
-  // ========================================
+  const canNavigate = swiper && !swiper.destroyed && !swiper.isLocked;
 
   if (loading && videos.length === 0) {
     return (
-      <section className="w-full overflow-hidden bg-white py-12 sm:py-16 lg:py-20">
-        <div className="mx-auto w-full px-4 sm:px-6 lg:px-10">
-          <SectionHeader />
-
-          <div className="mt-8 flex gap-3 overflow-hidden pb-4 sm:gap-5">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <VideoSkeleton key={index} />
-            ))}
-          </div>
+      <section className="w-full overflow-hidden">
+        <SectionHeader />
+        <div className="mt-5 flex gap-3 overflow-hidden sm:gap-4">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <VideoSkeleton key={index} />
+          ))}
         </div>
       </section>
     );
   }
 
-  // ========================================
-  // ERROR STATE
-  // ========================================
-
   if (error && videos.length === 0) {
     return (
-      <section className="w-full bg-white py-12 sm:py-16">
-        <div className="mx-auto flex max-w-xl flex-col items-center px-4 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-500">
-            <Video size={25} />
+      <section className="w-full rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-8 text-center">
+        <div className="mx-auto flex max-w-md flex-col items-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-500">
+            <Video size={22} />
           </div>
-
-          <h3 className="mt-4 text-base font-extrabold text-[#101828]">
-            Unable to load videos
+          <h3 className="mt-3 text-sm font-bold text-[#101828]">
+            Unable to load product reels
           </h3>
-
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-1 text-xs text-[#64748B]">
             {typeof error === "string"
               ? error
               : "Something went wrong. Please try again."}
           </p>
-
           <button
             type="button"
             onClick={handleRetry}
-            className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#0755E9] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#0645C4]"
+            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#0755E9] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#0645C4]"
           >
-            <RefreshCw size={16} />
+            <RefreshCw size={14} />
             Try Again
           </button>
         </div>
@@ -612,145 +536,95 @@ export default function ShopByVideos() {
     );
   }
 
-  // ========================================
-  // EMPTY STATE
-  // ========================================
-
   if (!videos.length) {
     return null;
   }
 
-  // ========================================
-  // MAIN UI
-  // ========================================
-
   return (
     <>
-      <section className="w-full overflow-hidden bg-white ">
+      <section className="w-full overflow-hidden">
+        <div className="mb-5 flex items-end justify-between gap-4">
+          <SectionHeader />
 
-        <div className="mx-auto w-full ">
-
-          {/* HEADER */}
-          <div className="mb-5 flex items-end justify-between gap-4 sm:mb-6">
-            <SectionHeader />
-
-            {/* NAVIGATION */}
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={() => swiper?.slidePrev(400)}
-                disabled={!canNavigate || navigation.isBeginning}
-                aria-label="Previous videos"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:border-[#0755E9] hover:bg-[#0755E9] hover:text-white disabled:cursor-not-allowed disabled:opacity-30 sm:h-9 sm:w-9"
-              >
-                <ChevronLeft size={17} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => swiper?.slideNext(400)}
-                disabled={!canNavigate || navigation.isEnd}
-                aria-label="Next videos"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:border-[#0755E9] hover:bg-[#0755E9] hover:text-white disabled:cursor-not-allowed disabled:opacity-30 sm:h-9 sm:w-9"
-              >
-                <ChevronRight size={17} />
-              </button>
-            </div>
-          </div>
-
-          {/* VIDEO CAROUSEL */}
-          {isMounted ? (
-            <Swiper
-              modules={[FreeMode, A11y]}
-              onSwiper={handleSwiper}
-              onSlideChange={updateNavigation}
-              onResize={updateNavigation}
-              onReachBeginning={updateNavigation}
-              onReachEnd={updateNavigation}
-              onFromEdge={updateNavigation}
-              slidesPerView="auto"
-              spaceBetween={10}
-              freeMode={{
-                enabled: true,
-                momentum: true,
-                sticky: false,
-              }}
-              grabCursor
-              watchOverflow
-              breakpoints={{
-                640: {
-                  spaceBetween: 14,
-                },
-                1024: {
-                  spaceBetween: 18,
-                },
-              }}
-              a11y={{
-                enabled: true,
-                containerMessage: "ELENZO video collection",
-              }}
-              className="!overflow-visible !pb-4"
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => swiper?.slidePrev(400)}
+              disabled={!canNavigate || navigation.isBeginning}
+              aria-label="Previous videos"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-[#101828] transition hover:border-[#0755E9] hover:bg-[#0755E9] hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
             >
-              {videos.map((item, index) => (
-                <SwiperSlide
-                  key={getVideoId(item) || index}
-                  className="!h-auto !w-[245px] sm:!w-[280px] lg:!w-[290px]"
-                >
-                  <VideoCard
-                    item={item}
-                    onPlay={openVideo}
-                    autoPreviewEnabled={autoPreviewEnabled}
-                  />
-                </SwiperSlide>
-              ))}
-            </Swiper>
-          ) : (
-            <div className="flex gap-3 overflow-hidden pb-4 sm:gap-5">
-              {videos.map((item, index) => (
-                <div
-                  key={getVideoId(item) || index}
-                  className="w-[245px] shrink-0 sm:w-[280px] lg:w-[290px]"
-                >
-                  <VideoCard
-                    item={item}
-                    onPlay={openVideo}
-                    autoPreviewEnabled={false}
-                  />
-                </div>
-              ))}
-            </div>
-          )}
+              <ChevronLeft size={17} />
+            </button>
 
-          {/* FOOTER LINK */}
-          <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-5">
-            <div>
-              <p className="text-[11px] font-bold text-[#101828] sm:text-xs">
-                Explore more technology
-              </p>
-
-              <p className="mt-1 text-[10px] text-slate-400 sm:text-xs">
-                Discover the complete collection at ELENZO.
-              </p>
-            </div>
-
-            <Link
-              href="/products"
-              className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-[#0755E9] transition hover:text-[#0645C4] sm:text-xs"
+            <button
+              type="button"
+              onClick={() => swiper?.slideNext(400)}
+              disabled={!canNavigate || navigation.isEnd}
+              aria-label="Next videos"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-[#101828] transition hover:border-[#0755E9] hover:bg-[#0755E9] hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
             >
-              View All
-              <ArrowUpRight size={14} />
-            </Link>
+              <ChevronRight size={17} />
+            </button>
           </div>
         </div>
+
+        {isMounted ? (
+          <Swiper
+            modules={[FreeMode, A11y]}
+            onSwiper={handleSwiper}
+            onSlideChange={updateNavigation}
+            onResize={updateNavigation}
+            onReachBeginning={updateNavigation}
+            onReachEnd={updateNavigation}
+            onFromEdge={updateNavigation}
+            slidesPerView="auto"
+            spaceBetween={12}
+            freeMode={{ enabled: true, momentum: true, sticky: false }}
+            grabCursor
+            watchOverflow
+            breakpoints={{
+              640: { spaceBetween: 16 },
+              1024: { spaceBetween: 18 },
+            }}
+            a11y={{
+              enabled: true,
+              containerMessage: "ELENZO video collection",
+            }}
+            className="w-full overflow-hidden"
+          >
+            {videos.map((item, index) => (
+              <SwiperSlide
+                key={getVideoId(item) || index}
+                className="!h-auto !w-[195px] sm:!w-[220px] lg:!w-[236px]"
+              >
+                <VideoCard
+                  item={item}
+                  onPlay={openVideo}
+                  autoPreviewEnabled={autoPreviewEnabled}
+                />
+              </SwiperSlide>
+            ))}
+          </Swiper>
+        ) : (
+          <div className="flex gap-3 overflow-hidden sm:gap-4">
+            {videos.map((item, index) => (
+              <div
+                key={getVideoId(item) || index}
+                className="w-[195px] shrink-0 sm:w-[220px] lg:w-[236px]"
+              >
+                <VideoCard
+                  item={item}
+                  onPlay={openVideo}
+                  autoPreviewEnabled={false}
+                />
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
-      {/* VIDEO MODAL */}
-      {activeVideo && (
-        <VideoModal
-          item={activeVideo}
-          onClose={closeVideo}
-        />
-      )}
+      {activeVideo && <VideoModal item={activeVideo} onClose={closeVideo} />}
     </>
   );
 }

@@ -82,7 +82,7 @@
   --admin-primary-light: var(--primary-light);
   --admin-page-padding: 16px;
   --admin-section-gap: 24px;
-  --admin-card-padding: 20px;
+  --admin-card-padding: 16px;
   --admin-control-height: 48px;
   --admin-control-radius: 10px;
   --admin-card-radius: 14px;
@@ -938,7 +938,8 @@ body::-webkit-scrollbar-thumb:hover {
     --page-padding: 24px;
     --section-spacing: 40px;
     --admin-page-padding: 24px;
-    --admin-section-gap: 28px;
+    --admin-section-gap: 32px;
+    --admin-card-padding: 24px;
   }
 }
 
@@ -946,8 +947,17 @@ body::-webkit-scrollbar-thumb:hover {
   :root {
     --page-padding: 32px;
     --section-spacing: 48px;
-    --admin-page-padding: 24px;
-    --admin-section-gap: 28px;
+    --admin-page-padding: 26px;
+    --admin-section-gap: 32px;
+    --admin-card-padding: 24px;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --admin-page-padding: 28px;
+    --admin-section-gap: 32px;
+    --admin-card-padding: 24px;
   }
 }
 
@@ -1350,7 +1360,7 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 .elz-admin-page-frame {
-  padding: 20px var(--admin-page-padding) 36px;
+  padding: 24px var(--admin-page-padding) 40px;
 }
 
 .elz-admin-page {
@@ -1361,6 +1371,40 @@ body::-webkit-scrollbar-thumb:hover {
 
 .elz-admin-page > * {
   min-width: 0;
+}
+
+.elz-admin-page > :is(.space-y-8, .space-y-7, .space-y-6, .space-y-5, .space-y-4) > :not(:last-child),
+.elz-admin-page > form:is(.space-y-8, .space-y-7, .space-y-6, .space-y-5, .space-y-4) > :not(:last-child),
+.elz-admin-page > :is(.space-y-8, .space-y-7, .space-y-6, .space-y-5, .space-y-4) > form:is(.space-y-8, .space-y-7, .space-y-6, .space-y-5, .space-y-4) > :not(:last-child) {
+  margin-block-start: 0;
+  margin-block-end: var(--admin-section-gap);
+}
+
+/* Prevent Ant Design's .ant-card { margin: 0 } from collapsing space-y-* gaps between cards */
+.elz-admin-page :is(.space-y-8, .space-y-7, .space-y-6, .space-y-5) > .ant-card:not(:last-child) {
+  margin-bottom: 24px;
+}
+
+.elz-admin-page .ant-form-item {
+  margin-bottom: 18px;
+}
+
+.elz-admin-page .ant-form-item:last-child {
+  margin-bottom: 0;
+}
+
+.elz-admin-page form .grid[class*="gap-4"] {
+  gap: 20px;
+}
+
+.elz-admin-page .grid.grid-cols-1[class*="gap-4"] {
+  gap: 20px;
+}
+
+@media (min-width: 1280px) {
+  .elz-admin-page .grid.grid-cols-1[class*="gap-4"] {
+    gap: 24px;
+  }
 }
 
 .elz-admin-page h1,
@@ -1419,8 +1463,8 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 .elz-admin-page .ant-card-head {
-  min-height: 54px;
-  padding-inline: 20px;
+  min-height: 58px;
+  padding-inline: var(--admin-card-padding);
   border-bottom-color: #edf1f6;
 }
 
@@ -1546,7 +1590,12 @@ body::-webkit-scrollbar-thumb:hover {
 .elz-admin-page .ant-select,
 .elz-admin-page .ant-cascader {
   min-height: var(--admin-control-height);
+  border-color: #d0d5dd;
   border-radius: var(--admin-control-radius);
+  background-color: #ffffff;
+  color: #101828;
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 .elz-admin-page .ant-select.ant-select-single,
@@ -1557,6 +1606,39 @@ body::-webkit-scrollbar-thumb:hover {
 .elz-admin-page .ant-picker,
 .elz-admin-page .ant-input-search .ant-input-search-button {
   height: var(--admin-control-height);
+}
+
+.elz-admin-page .ant-input:not(textarea),
+.elz-admin-page .ant-input-affix-wrapper,
+.elz-admin-page .ant-picker,
+.elz-admin-page .ant-select.ant-select-single,
+.elz-admin-page .ant-cascader {
+  padding: 0 14px;
+}
+
+.elz-admin-page .ant-input-affix-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.elz-admin-page .ant-input-number {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+}
+
+.elz-admin-page .ant-input-number .ant-input-number-input-wrap {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  height: 100%;
+}
+
+.elz-admin-page .ant-select.ant-select-multiple {
+  height: auto;
+  min-height: var(--admin-control-height);
+  padding: 5px 14px;
 }
 
 .elz-admin-page .ant-input-search .ant-input-affix-wrapper {
@@ -1570,7 +1652,14 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 .elz-admin-page textarea.ant-input {
+  min-height: 100px;
+  padding: 12px 14px;
+  border-color: #d0d5dd;
   border-radius: var(--admin-control-radius);
+  background-color: #ffffff;
+  color: #101828;
+  font-size: 14px;
+  line-height: 1.55;
 }
 
 .elz-admin-page :is(.ant-input-number, .ant-picker, .ant-select, .ant-cascader) {
@@ -1578,19 +1667,43 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 /* Ant Design v6 Select, Cascader, InputNumber, DatePicker & AffixWrapper internal reset:
-   prevent outer/native input borders or opaque fills from hiding text or creating double borders */
+   prevent outer/native input borders, fixed heights, or opaque fills from misaligning text */
 .elz-admin-page .ant-input-affix-wrapper .ant-input,
 .elz-admin-page .ant-input-number .ant-input-number-input,
 .elz-admin-page .ant-picker .ant-picker-input > input,
 .elz-admin-page .ant-select .ant-select-input,
 .elz-admin-page .ant-cascader .ant-select-input {
+  height: auto;
   min-height: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
+  color: #101828;
+  font-size: 14px;
+  line-height: 1.45;
   box-shadow: none;
   outline: none;
+}
+
+.elz-admin-page :is(.ant-input, .ant-input-number-input, .ant-picker-input > input)::placeholder {
+  color: #98a2b3;
+  opacity: 1;
+}
+
+.elz-admin-page :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-picker, .ant-select, .ant-cascader):not(.ant-input-status-error):not(.ant-select-status-error):not(.ant-input-number-status-error):not(.ant-picker-status-error):hover {
+  border-color: #98a2b3;
+}
+
+.elz-admin-page :is(.ant-input:focus, .ant-input-focused, .ant-input-affix-wrapper-focused, .ant-input-number-focused, .ant-picker-focused, .ant-select-focused, .ant-cascader-focused):not(.ant-input-status-error):not(.ant-select-status-error):not(.ant-input-number-status-error):not(.ant-picker-status-error) {
+  border-color: #0755e9;
+  box-shadow: 0 0 0 3px rgba(7, 85, 233, 0.13);
+}
+
+.elz-admin-page :is(.ant-input-disabled, .ant-input-affix-wrapper-disabled, .ant-input-number-disabled, .ant-picker-disabled, .ant-select-disabled .ant-select-selector, .ant-select-disabled) {
+  background-color: #f8fafc;
+  color: #94a3b8;
+  cursor: not-allowed;
 }
 
 .elz-admin-page .ant-select,
@@ -1666,11 +1779,13 @@ body::-webkit-scrollbar-thumb:hover {
     textarea:not([class*="ant-"])
   ) {
   min-height: var(--admin-control-height);
-  padding: 10px 14px;
-  border: 1px solid #d6deea;
+  padding: 11px 14px;
+  border: 1px solid #d0d5dd;
   border-radius: var(--admin-control-radius);
   background-color: #ffffff;
-  color: var(--admin-text-primary);
+  color: #101828;
+  font-size: 14px;
+  line-height: 1.45;
   transition:
     border-color var(--transition-fast),
     box-shadow var(--transition-fast);
@@ -1697,7 +1812,9 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 .elz-admin-page form textarea:not([class*="ant-"]) {
-  min-height: 104px;
+  min-height: 100px;
+  padding: 12px 14px;
+  line-height: 1.55;
 }
 
 .elz-admin-page form > :is(div, section)[class*="rounded-xl"][class*="border"][class*="bg-white"] > h2,

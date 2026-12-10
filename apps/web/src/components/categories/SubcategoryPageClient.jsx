@@ -539,7 +539,7 @@ export default function SubcategoryPageClient({
   // Loading Category Details State
   if ((detailLoading || !activeCategory) && !categoryError) {
     return (
-      <main className="min-h-screen w-full bg-[#F8FAFC] px-4 py-5 pb-24 sm:px-6 sm:py-6 lg:px-8 xl:pb-12">
+      <main className="w-full bg-[#F8FAFC] px-4 py-5 pb-6 sm:px-6 sm:py-6 lg:px-8">
         <CategoryDetailsSkeleton />
       </main>
     );
@@ -550,7 +550,7 @@ export default function SubcategoryPageClient({
     const isNotFound = /not found|invalid/i.test(String(categoryError));
 
     return (
-      <main className="min-h-screen w-full bg-[#F8FAFC] px-4 py-10 pb-24 sm:px-6 lg:px-8 xl:pb-12">
+      <main className="w-full bg-[#F8FAFC] px-4 py-10 pb-6 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-lg rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center shadow-xs">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-red-200 bg-red-50 text-red-600">
             {isNotFound ? <Layers3 size={28} /> : <AlertCircle size={28} />}
@@ -620,7 +620,7 @@ export default function SubcategoryPageClient({
 
   return (
     <>
-      <main className="min-h-screen w-full bg-[#F8FAFC] pb-24 xl:pb-12">
+      <main className="w-full bg-[#F8FAFC] pb-6 sm:pb-8">
         <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
           <Breadcrumb items={breadcrumbItems} className="mb-4" />
 
@@ -904,7 +904,7 @@ export default function SubcategoryPageClient({
           </div>
 
           <section
-            className="mt-12 sm:mt-14"
+            className="mt-8 sm:mt-10 [&:not(:has(section))]:hidden"
             aria-label="Recently viewed products"
           >
             <RecentlyViewed title="Recently Viewed Products" limit={10} />

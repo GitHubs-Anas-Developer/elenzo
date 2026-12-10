@@ -24,6 +24,7 @@ import { fetchBrands } from "@/store/thunks/brandThunks";
 import { createProduct as createProductThunk } from "@/store/thunks/productThunks";
 
 import ProductBasicInformation from "@/components/admin/products/create/ProductBasicInformation";
+import ProductSmartAIGenerator from "@/components/admin/products/create/ProductSmartAIGenerator";
 import ProductImagesSection from "@/components/admin/products/create/ProductImagesSection";
 import ProductHighlightsSection from "@/components/admin/products/create/ProductHighlightsSection";
 import ProductSpecifications from "@/components/admin/products/create/ProductSpecifications";
@@ -36,6 +37,7 @@ import {
   createEmptySpecificationGroup,
   flattenSpecificationGroups,
   moveArrayItem,
+  normalizeAISpecificationGroups,
   serializeHighlights,
   serializeSpecificationGroups,
 } from "@/components/admin/products/create/productStructureHelpers";
@@ -47,6 +49,7 @@ const initialFormData = {
   name: "",
   brand: "",
   category: "",
+  shortDescription: "",
   description: "",
   isActive: true,
   isFeatured: false,
@@ -138,6 +141,14 @@ export default function CreateProductPage() {
     percent: 0,
     label: "",
   });
+
+  // Smart AI Generator state
+  const [supplierDescription, setSupplierDescription] = useState("");
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiProgress, setAiProgress] = useState(null);
+  const [aiError, setAiError] = useState("");
+  const [aiMeta, setAiMeta] = useState(null);
+  const [regeneratingSection, setRegeneratingSection] = useState("");
 
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
@@ -251,6 +262,354 @@ export default function CreateProductPage() {
       copy.splice(toIndex, 0, moved);
       return copy;
     });
+  };
+
+  // Unified AI image list (thumbnail first, followed by gallery images)
+  const aiImages = [thumbnail, ...galleryImages].filter(Boolean);
+
+  const handleAIAddImages = (files) => {
+    if (!files || !files.length) return;
+    setAiError("");
+    setError("");
+
+    const validFiles = [];
+    for (const file of files) {
+      if (!isValidImageFile(file)) {
+        setAiError("Only JPG, PNG, or WEBP images under 5MB are allowed.");
+        return;
+      }
+      validFiles.push(file);
+    }
+
+    const availableSlots = 7 - aiImages.length;
+    if (availableSlots <= 0) {
+      setAiError("Maximum 7 product images allowed (1 primary + 6 gallery).");
+      return;
+    }
+
+    const accepted = validFiles.slice(0, availableSlots);
+    if (!thumbnail) {
+      const [first, ...rest] = accepted;
+      setThumbnail(first);
+      clearFieldError("thumbnail");
+      if (rest.length > 0) {
+        setGalleryImages((prev) => [...prev, ...rest].slice(0, 6));
+      }
+    } else {
+      setGalleryImages((prev) => [...prev, ...accepted].slice(0, 6));
+    }
+    clearFieldError("gallery");
+  };
+
+  const handleAIRemoveImage = (index) => {
+    setAiError("");
+    if (index === 0 && thumbnail) {
+      if (galleryImages.length > 0) {
+        setThumbnail(galleryImages[0]);
+        setGalleryImages((prev) => prev.slice(1));
+      } else {
+        setThumbnail(null);
+      }
+      return;
+    }
+
+    const galleryIdx = thumbnail ? index - 1 : index;
+    setGalleryImages((prev) => prev.filter((_, i) => i !== galleryIdx));
+  };
+
+  const handleAISetPrimary = (index) => {
+    if (index <= 0 || !thumbnail) return;
+    const galleryIdx = index - 1;
+    const chosen = galleryImages[galleryIdx];
+    if (!chosen) return;
+
+    const prevThumb = thumbnail;
+    setThumbnail(chosen);
+    setGalleryImages((prev) =>
+      prev.map((img, i) => (i === galleryIdx ? prevThumb : img)),
+    );
+  };
+
+  const ensureUploadedAIImages = async () => {
+    const current = [thumbnail, ...galleryImages].filter(Boolean);
+    if (current.length === 0) return [];
+
+    const isFileItem = (item) =>
+      typeof File !== "undefined" && item instanceof File;
+    const filesToUpload = current.filter(isFileItem);
+
+    if (filesToUpload.length === 0) {
+      return current
+        .filter((item) => item?.url && item?.publicId)
+        .map((item) => ({ url: item.url, publicId: item.publicId }));
+    }
+
+    setAiProgress({ percent: 25, label: "Uploading product images for AI analysis..." });
+    const uploadRes = await adminProductService.uploadImages(
+      filesToUpload,
+      "products",
+    );
+    const uploaded = uploadRes.data || [];
+    uploadedPublicIdsRef.current.push(
+      ...uploaded.map((img) => img.publicId).filter(Boolean),
+    );
+
+    let uploadIdx = 0;
+    const resolved = current
+      .map((item) => {
+        if (isFileItem(item)) {
+          return uploaded[uploadIdx++] || null;
+        }
+        return item?.url && item?.publicId
+          ? { url: item.url, publicId: item.publicId }
+          : null;
+      })
+      .filter(Boolean);
+
+    if (resolved.length > 0) {
+      setThumbnail(resolved[0]);
+      setGalleryImages(resolved.slice(1));
+      clearFieldError("thumbnail");
+      clearFieldError("gallery");
+    }
+
+    return resolved;
+  };
+
+  const handleGenerateWithAI = async () => {
+    if (aiGenerating || regeneratingSection) return;
+
+    const productName = formData.name.trim();
+    if (!productName) {
+      const msg = "Please enter a Product Name before generating with AI.";
+      setAiError(msg);
+      setFieldErrors((prev) => ({ ...prev, name: "Product name is required." }));
+      return;
+    }
+
+    setAiError("");
+    setError("");
+    setAiGenerating(true);
+    setAiProgress({ percent: 12, label: "Preparing AI generation..." });
+
+    try {
+      const uploadedImages = await ensureUploadedAIImages();
+      setAiProgress({
+        percent: 55,
+        label: "Analyzing product details & images with Vision AI...",
+      });
+
+      const currentCategory = categories.find(
+        (c) => c._id === (selectedMainCategoryId || formData.category),
+      );
+
+      const response = await adminProductService.generateWithAI({
+        productName,
+        supplierDescription: supplierDescription.trim(),
+        images: uploadedImages,
+        section: "all",
+        currentContext: {
+          brand: formData.brand.trim(),
+          categoryName: currentCategory?.name || "",
+        },
+      });
+
+      setAiProgress({ percent: 90, label: "Populating Add Product form..." });
+      const data = response.data || {};
+
+      setFormData((prev) => ({
+        ...prev,
+        name: data.name || prev.name,
+        brand: data.brand || prev.brand,
+        shortDescription: data.shortDescription ?? prev.shortDescription,
+        description: data.description ?? prev.description,
+        seoTitle: data.seoTitle ?? prev.seoTitle,
+        seoDescription: data.seoDescription ?? prev.seoDescription,
+        seoKeywords: Array.isArray(data.seoKeywords)
+          ? data.seoKeywords.join(", ")
+          : prev.seoKeywords,
+        boxContents:
+          Array.isArray(data.boxContents) && data.boxContents.length > 0
+            ? data.boxContents
+            : prev.boxContents,
+      }));
+
+      if (data.suggestedCategoryId) {
+        setSelectedMainCategoryId(data.suggestedCategoryId);
+        dispatch(fetchSubCategories(data.suggestedCategoryId));
+        setFormData((prev) => ({
+          ...prev,
+          category: data.suggestedSubCategoryId || data.suggestedCategoryId,
+        }));
+        clearFieldError("category");
+      }
+
+      if (Array.isArray(data.highlights) && data.highlights.length > 0) {
+        setHighlights(
+          data.highlights.map((item) => ({
+            text: item.text || "",
+            icon: item.icon || "CheckCircle2",
+          })),
+        );
+        clearFieldError("highlights");
+      }
+
+      if (
+        Array.isArray(data.specificationGroups) &&
+        data.specificationGroups.length > 0
+      ) {
+        const normalizedGroups = normalizeAISpecificationGroups(
+          data.specificationGroups,
+        );
+        if (normalizedGroups.length > 0) {
+          setSpecificationGroups(normalizedGroups);
+          clearFieldError("specifications");
+        }
+      }
+
+      if (
+        Array.isArray(data.suggestedVariantAttributes) &&
+        data.suggestedVariantAttributes.length > 0
+      ) {
+        setVariants((prev) => {
+          const isPristineDefault =
+            prev.length === 1 &&
+            !prev[0].sku?.trim() &&
+            prev[0].mrp === "" &&
+            prev[0].sellingPrice === "" &&
+            prev[0].attributes?.every(
+              (a) => !a.key?.trim() && !a.value?.trim(),
+            );
+          if (!isPristineDefault) return prev;
+
+          return data.suggestedVariantAttributes.map((attrs, idx) => ({
+            ...initialVariant,
+            attributes: attrs.map((a) => ({
+              key: a.key || "",
+              value: a.value || "",
+            })),
+            images: [],
+            isDefault: idx === 0,
+          }));
+        });
+      }
+
+      [
+        "name",
+        "brand",
+        "shortDescription",
+        "description",
+        "seoTitle",
+        "seoDescription",
+      ].forEach(clearFieldError);
+
+      setAiMeta({
+        provider: response.provider,
+        model: response.model,
+      });
+      setAiProgress({ percent: 100, label: "AI generation complete!" });
+      message.success(
+        "AI details generated! Review fields and enter SKU, MRP, selling price, and stock manually.",
+      );
+    } catch (err) {
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        "AI generation failed. You can still fill the form manually.";
+      setAiError(msg);
+      message.error(msg);
+    } finally {
+      setAiGenerating(false);
+      setTimeout(() => setAiProgress(null), 1200);
+    }
+  };
+
+  const handleRegenerateSection = async (section) => {
+    if (aiGenerating || regeneratingSection) return;
+
+    const productName = formData.name.trim();
+    if (!productName) {
+      message.warning("Please enter a Product Name before regenerating.");
+      return;
+    }
+
+    setRegeneratingSection(section);
+    setAiError("");
+
+    try {
+      const uploadedImages = await ensureUploadedAIImages();
+      const response = await adminProductService.generateWithAI({
+        productName,
+        supplierDescription: supplierDescription.trim(),
+        images: uploadedImages,
+        section,
+        currentContext: {
+          brand: formData.brand.trim(),
+          shortDescription: formData.shortDescription,
+          description: formData.description,
+        },
+      });
+
+      const data = response.data || {};
+
+      if (section === "shortDescription" && data.shortDescription !== undefined) {
+        setFormData((prev) => ({
+          ...prev,
+          shortDescription: data.shortDescription,
+        }));
+      } else if (section === "description" && data.description !== undefined) {
+        setFormData((prev) => ({ ...prev, description: data.description }));
+        clearFieldError("description");
+      } else if (section === "seoTitle" && data.seoTitle !== undefined) {
+        setFormData((prev) => ({ ...prev, seoTitle: data.seoTitle }));
+      } else if (
+        section === "seoDescription" &&
+        data.seoDescription !== undefined
+      ) {
+        setFormData((prev) => ({
+          ...prev,
+          seoDescription: data.seoDescription,
+        }));
+      } else if (
+        section === "highlights" &&
+        Array.isArray(data.highlights) &&
+        data.highlights.length > 0
+      ) {
+        setHighlights(
+          data.highlights.map((item) => ({
+            text: item.text || "",
+            icon: item.icon || "CheckCircle2",
+          })),
+        );
+        clearFieldError("highlights");
+      } else if (
+        section === "specificationGroups" &&
+        Array.isArray(data.specificationGroups) &&
+        data.specificationGroups.length > 0
+      ) {
+        const normalizedGroups = normalizeAISpecificationGroups(
+          data.specificationGroups,
+        );
+        if (normalizedGroups.length > 0) {
+          setSpecificationGroups(normalizedGroups);
+          clearFieldError("specifications");
+        }
+      }
+
+      setAiMeta({
+        provider: response.provider,
+        model: response.model,
+      });
+      message.success("Section regenerated with AI.");
+    } catch (err) {
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        "Failed to regenerate section.";
+      message.error(msg);
+    } finally {
+      setRegeneratingSection("");
+    }
   };
 
   // Highlights handlers
@@ -758,9 +1117,19 @@ export default function CreateProductPage() {
     return firstMessage;
   };
 
-  // Upload batch helper with progress callbacks
+  // Upload batch helper with progress callbacks (skips already-uploaded Cloudinary items)
   const uploadBatch = async (files, label, progressBase, progressSpan) => {
     if (!files || files.length === 0) return [];
+
+    const isFileItem = (item) =>
+      typeof File !== "undefined" && item instanceof File;
+    const newFiles = files.filter(isFileItem);
+
+    if (newFiles.length === 0) {
+      return files
+        .filter((item) => item && item.url && item.publicId)
+        .map((item) => ({ url: item.url, publicId: item.publicId }));
+    }
 
     setUploadProgress({
       active: true,
@@ -769,7 +1138,7 @@ export default function CreateProductPage() {
     });
 
     const response = await adminProductService.uploadImages(
-      files,
+      newFiles,
       "products",
       (evt) => {
         if (evt.total) {
@@ -785,7 +1154,18 @@ export default function CreateProductPage() {
 
     const uploaded = response.data || [];
     uploadedPublicIdsRef.current.push(...uploaded.map((image) => image.publicId).filter(Boolean));
-    return uploaded;
+
+    let uploadIdx = 0;
+    return files
+      .map((item) => {
+        if (isFileItem(item)) {
+          return uploaded[uploadIdx++] || null;
+        }
+        return item && item.url && item.publicId
+          ? { url: item.url, publicId: item.publicId }
+          : null;
+      })
+      .filter(Boolean);
   };
 
   // Submit handler (supports Publish OR Save as Draft)
@@ -881,6 +1261,7 @@ export default function CreateProductPage() {
         name: formData.name.trim(),
         brand: formData.brand.trim(),
         category: formData.category,
+        shortDescription: (formData.shortDescription || "").trim(),
         description: formData.description.trim(),
         thumbnail: uploadedThumbnail[0],
         images: uploadedGallery,
@@ -1026,7 +1407,7 @@ export default function CreateProductPage() {
   const initialDataLoading = categoriesLoading && categories.length === 0;
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-7">
       <AdminPageHeader
         title="Add New Product"
         subtitle="Create a complete ELENZO gadget listing with media, dependent categories, variants, and technical specifications."
@@ -1091,10 +1472,31 @@ export default function CreateProductPage() {
           </div>
         </Card>
       ) : (
-        <form onSubmit={handleFormSubmit} noValidate className="space-y-6">
+        <form onSubmit={handleFormSubmit} noValidate className="flex flex-col gap-7">
+          <ProductSmartAIGenerator
+            productName={formData.name}
+            onProductNameChange={(value) => {
+              setError("");
+              clearFieldError("name");
+              setFormData((prev) => ({ ...prev, name: value }));
+            }}
+            supplierDescription={supplierDescription}
+            onSupplierDescriptionChange={setSupplierDescription}
+            images={aiImages}
+            primaryIndex={0}
+            onAddImages={handleAIAddImages}
+            onRemoveImage={handleAIRemoveImage}
+            onSetPrimary={handleAISetPrimary}
+            onGenerate={handleGenerateWithAI}
+            generating={aiGenerating}
+            progress={aiProgress}
+            error={aiError}
+            lastGeneratedMeta={aiMeta}
+          />
+
           <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
             {/* Primary Left Column */}
-            <div className="space-y-6 xl:col-span-8">
+            <div className="flex flex-col gap-6 xl:col-span-8">
               <ProductBasicInformation
                 formData={formData}
                 categories={categories}
@@ -1107,6 +1509,8 @@ export default function CreateProductPage() {
                 onMainCategoryChange={handleMainCategoryChange}
                 onChange={handleFormChange}
                 fieldErrors={fieldErrors}
+                onRegenerateSection={handleRegenerateSection}
+                regeneratingSection={regeneratingSection}
               />
 
               <ProductImagesSection
@@ -1144,6 +1548,8 @@ export default function CreateProductPage() {
                 onRemove={removeHighlight}
                 onMove={moveHighlight}
                 error={fieldErrors.highlights || ""}
+                onRegenerate={() => handleRegenerateSection("highlights")}
+                regenerating={regeneratingSection === "highlights"}
               />
 
               <ProductSpecifications
@@ -1158,11 +1564,13 @@ export default function CreateProductPage() {
                 onRemoveAttribute={removeSpecificationAttribute}
                 onMoveAttribute={moveSpecificationAttribute}
                 error={fieldErrors.specifications || ""}
+                onRegenerate={() => handleRegenerateSection("specificationGroups")}
+                regenerating={regeneratingSection === "specificationGroups"}
               />
             </div>
 
             {/* Sticky Right Sidebar */}
-            <aside className="space-y-6 xl:sticky xl:top-24 xl:col-span-4">
+            <aside className="flex flex-col gap-6 xl:sticky xl:top-24 xl:col-span-4">
               <ProductStatusSection
                 formData={formData}
                 onChange={handleFormChange}

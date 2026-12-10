@@ -25,7 +25,7 @@ export default function PolicyPageShell({
   const { brandName, supportEmail, effectiveDate } = POLICY_BUSINESS_CONFIG;
 
   return (
-    <main className="min-h-screen w-full bg-[#F8FAFC] pb-24 xl:pb-12">
+    <main className="w-full bg-[#F8FAFC] pb-6 sm:pb-8">
       <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
         <Breadcrumb
           items={[

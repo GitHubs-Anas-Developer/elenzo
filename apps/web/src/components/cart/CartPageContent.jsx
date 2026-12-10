@@ -340,7 +340,7 @@ export default function CartPageContent() {
 
   if (isLoading && items.length === 0) {
     return (
-      <main className="min-h-screen w-full bg-[#F8FAFC] pb-24 lg:pb-12">
+      <main className="w-full bg-[#F8FAFC] pb-6 sm:pb-8">
         <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
           <CartSkeleton />
         </div>
@@ -350,7 +350,7 @@ export default function CartPageContent() {
 
   if (fetchError && items.length === 0) {
     return (
-      <main className="min-h-screen w-full bg-[#F8FAFC] pb-24 lg:pb-12">
+      <main className="w-full bg-[#F8FAFC] pb-6 sm:pb-8">
         <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
           <CartError message={fetchError} onRetry={loadCart} />
 
@@ -366,7 +366,7 @@ export default function CartPageContent() {
   }
 
   return (
-    <main className="min-h-screen w-full bg-[#F8FAFC] pb-40 lg:pb-24 xl:pb-12">
+    <main className="w-full bg-[#F8FAFC] pb-24 lg:pb-8">
       <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
         {shoppingState.status === "failed" && (
           <div className="mb-4 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">

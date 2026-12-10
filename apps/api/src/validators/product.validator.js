@@ -25,6 +25,7 @@ const specificationGroupSchema = z.object({
 });
 
 const optionalProductFields = {
+  shortDescription: z.string().trim().max(320).optional(),
   seoTitle: z.string().trim().max(180).optional(),
   seoDescription: z.string().trim().max(320).optional(),
   seoKeywords: z.array(z.string().trim().min(1).max(80)).max(30).optional(),

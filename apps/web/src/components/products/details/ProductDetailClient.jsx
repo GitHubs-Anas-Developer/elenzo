@@ -265,7 +265,7 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-white">
+      <main className="w-full bg-white">
         <ProductDetailSkeleton />
       </main>
     );
@@ -273,7 +273,7 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
 
   if (error || !product) {
     return (
-      <main className="min-h-screen bg-white px-4 py-12">
+      <main className="w-full bg-white px-4 py-10">
         <div className="mx-auto flex max-w-lg flex-col items-center rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-6 py-14 text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#E2E8F0] bg-white text-[#64748B]">
             <Package size={28} aria-hidden="true" />
@@ -326,7 +326,7 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
   ];
 
   return (
-    <main className="min-h-screen bg-white pb-12">
+    <main className="w-full bg-white pb-24 lg:pb-8">
       <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
         {/* Top Navigation Row */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -344,7 +344,7 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
         {/* Main 2-Column Product Hero */}
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-10">
           {/* Left Column: Product Gallery */}
-          <div className="min-w-0 self-start lg:col-span-6">
+          <div className="min-w-0 self-start lg:sticky lg:top-24 lg:col-span-6">
             <ProductGallery
               productImages={productImages}
               productName={product.name}
@@ -385,25 +385,27 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
               onBuyNow={handleBuyNow}
               cartIsMutating={cartIsMutating}
               canPurchase={canPurchase}
+              sellingPrice={sellingPrice}
+              mrp={mrp}
+              discount={discount}
             />
 
-            <ProductDeliveryCheck />
+            <ProductDeliveryCheck product={product} />
           </div>
         </div>
 
         <ProductServiceHighlights />
 
-        {/* Below-the-Fold Tabbed Details & Reviews */}
+        {/* Below-the-Fold Structured Details & Reviews */}
         <ProductDetailTabs
           product={product}
           specifications={specifications}
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
+          productImages={productImages}
           isAuthenticated={isAuthenticated}
         />
 
         {/* Related Products */}
-        <section className="mt-12" aria-label="Related products">
+        <section className="mt-8 sm:mt-10 [&:not(:has(section))]:hidden" aria-label="Related products">
           <RelatedProducts
             productId={product._id}
             title="Related Products"
@@ -413,7 +415,7 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
         </section>
 
         {/* Recently Viewed */}
-        <section className="mt-12" aria-label="Recently viewed products">
+        <section className="mt-8 sm:mt-10 [&:not(:has(section))]:hidden" aria-label="Recently viewed products">
           <RecentlyViewed
             title="Recently Viewed Products"
             limit={5}

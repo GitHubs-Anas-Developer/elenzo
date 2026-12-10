@@ -33,8 +33,8 @@ export default function CategoryCard({
   const categoryHref =
     href || (category._id ? `/categories/${category._id}` : "/categories");
   const cardStyle = isCatalog
-    ? "overflow-hidden rounded-xl border border-[#E2E8F0] bg-white hover:border-[#0755E9]/45"
-    : "rounded-2xl border border-[#E2E8F0] bg-white hover:-translate-y-0.5 hover:shadow-md";
+    ? "overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white hover:-translate-y-0.5 hover:border-[#0755E9]/45 hover:shadow-md"
+    : "rounded-2xl border border-[#E2E8F0] bg-white hover:-translate-y-0.5 hover:border-[#0755E9]/35 hover:shadow-md";
 
   return (
     <Link
@@ -45,10 +45,10 @@ export default function CategoryCard({
       }`}
     >
       <div
-        className={`relative flex w-full items-center justify-center overflow-hidden bg-[#F8FAFC] ${
+        className={`relative flex w-full items-center justify-center overflow-hidden bg-[linear-gradient(145deg,#F8FBFF,#EFF6FF)] ${
           isCatalog
             ? "aspect-[4/3]"
-            : "aspect-[1.08/1] rounded-lg border border-[#F1F5F9] sm:aspect-square sm:rounded-xl"
+            : "aspect-[1.08/1] rounded-xl border border-[#E8EEF6] sm:aspect-square"
         }`}
       >
         {imageUrl ? (

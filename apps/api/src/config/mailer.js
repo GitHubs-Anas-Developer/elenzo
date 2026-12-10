@@ -16,10 +16,19 @@ for (const key of requiredEnv) {
   }
 }
 
+const port = Number(process.env.EMAIL_PORT);
+const secure =
+  port === 465
+    ? true
+    : port === 587
+      ? false
+      : process.env.EMAIL_SECURE === "true";
+
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST,
-  port: Number(process.env.EMAIL_PORT),
-  secure: process.env.EMAIL_SECURE === "true",
+  port,
+  secure,
+  requireTLS: port === 587,
 
   auth: {
     user: process.env.EMAIL_USER,

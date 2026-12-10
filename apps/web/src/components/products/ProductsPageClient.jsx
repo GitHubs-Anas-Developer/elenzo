@@ -833,7 +833,7 @@ function ProductsListingContent({ categoryId = "" }) {
 
   return (
     <>
-      <main className="min-h-screen w-full bg-white pb-24 xl:pb-12">
+      <main className="w-full bg-white pb-6 sm:pb-8">
         <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
           <Breadcrumb items={breadcrumbItems} className="mb-4" />
 
@@ -1001,7 +1001,7 @@ function ProductsListingContent({ categoryId = "" }) {
           )}
 
           <section
-            className="mt-12 sm:mt-14"
+            className="mt-8 sm:mt-10 [&:not(:has(section))]:hidden"
             aria-label="Recently viewed products"
           >
             <RecentlyViewed title="Recently Viewed Products" limit={10} />
@@ -1019,7 +1019,7 @@ function ProductsListingContent({ categoryId = "" }) {
 
 function ProductsPageFallback() {
   return (
-    <main className="min-h-screen w-full bg-white">
+    <main className="w-full bg-white">
       <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
         <div className="mb-4 h-4 w-40 animate-pulse rounded bg-slate-200" />
         <div className="mb-6 rounded-2xl border border-[#E2E8F0] bg-white p-5">

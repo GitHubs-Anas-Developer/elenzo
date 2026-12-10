@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Card, Empty, Input, Select, Tag, Tooltip } from "antd";
-import { ArrowDown, ArrowUp, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 import {
   PRODUCT_HIGHLIGHT_ICONS,
   getHighlightIconComponent,
@@ -21,6 +21,8 @@ export default function ProductHighlightsSection({
   onRemove,
   onMove,
   onQuickAdd,
+  onRegenerate,
+  regenerating = false,
   error = "",
 }) {
   const iconOptions = PRODUCT_HIGHLIGHT_ICONS.map(({ key, label, Icon }) => ({
@@ -52,9 +54,20 @@ export default function ProductHighlightsSection({
             </div>
           </div>
 
-          <Button type="primary" ghost icon={<Plus size={15} />} onClick={onAdd}>
-            Add Highlight
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onRegenerate && (
+              <Button
+                icon={<RefreshCw size={14} className={regenerating ? "animate-spin" : ""} />}
+                loading={regenerating}
+                onClick={onRegenerate}
+              >
+                Regenerate
+              </Button>
+            )}
+            <Button type="primary" ghost icon={<Plus size={15} />} onClick={onAdd}>
+              Add Highlight
+            </Button>
+          </div>
         </div>
       }
     >

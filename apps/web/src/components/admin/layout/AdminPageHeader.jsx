@@ -15,7 +15,7 @@ export default function AdminPageHeader({
   const router = useRouter();
 
   return (
-    <header className="elz-admin-page-header flex flex-col justify-between gap-3 border-b border-[#E2E8F0] pb-4 sm:flex-row sm:items-center">
+    <header className="elz-admin-page-header flex flex-col justify-between gap-4 border-b border-[#E2E8F0] pb-5 sm:flex-row sm:items-center">
       <div className="min-w-0">
         {backHref && (
           <Button

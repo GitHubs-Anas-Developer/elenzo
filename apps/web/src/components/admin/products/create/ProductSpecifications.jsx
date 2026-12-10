@@ -7,6 +7,7 @@ import {
   FolderPlus,
   ListChecks,
   Plus,
+  RefreshCw,
   Trash2,
 } from "lucide-react";
 
@@ -66,6 +67,8 @@ export default function ProductSpecifications({
   onRemoveAttribute,
   onMoveAttribute,
   onQuickAddGroup,
+  onRegenerate,
+  regenerating = false,
   error = "",
 }) {
   return (
@@ -87,14 +90,25 @@ export default function ProductSpecifications({
             </div>
           </div>
 
-          <Button
-            type="primary"
-            ghost
-            icon={<FolderPlus size={15} />}
-            onClick={onAddGroup}
-          >
-            Add Group
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onRegenerate && (
+              <Button
+                icon={<RefreshCw size={14} className={regenerating ? "animate-spin" : ""} />}
+                loading={regenerating}
+                onClick={onRegenerate}
+              >
+                Regenerate
+              </Button>
+            )}
+            <Button
+              type="primary"
+              ghost
+              icon={<FolderPlus size={15} />}
+              onClick={onAddGroup}
+            >
+              Add Group
+            </Button>
+          </div>
         </div>
       }
     >

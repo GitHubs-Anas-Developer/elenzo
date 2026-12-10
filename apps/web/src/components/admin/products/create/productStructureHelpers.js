@@ -107,3 +107,47 @@ export const flattenSpecificationGroups = (groups = []) => {
   }
   return result;
 };
+
+/**
+ * Normalizes AI-generated specification groups into the exact `{ groupName, items: [{ name, value }] }`
+ * structure expected by ProductSpecifications and the Mongoose Product schema, removing empty rows
+ * and deduplicating group/attribute names.
+ */
+export const normalizeAISpecificationGroups = (rawGroups = []) => {
+  if (!Array.isArray(rawGroups)) return [];
+
+  const groupMap = new Map();
+
+  for (const rawGroup of rawGroups) {
+    const groupName = String(rawGroup?.groupName || "").trim() || "General";
+    const groupKey = groupName.toLowerCase();
+    const rawItems = Array.isArray(rawGroup?.items) ? rawGroup.items : [];
+
+    const existingGroup = groupMap.get(groupKey) || {
+      groupName,
+      items: [],
+      seenAttrKeys: new Set(),
+    };
+
+    for (const rawItem of rawItems) {
+      const name = String(rawItem?.name ?? rawItem?.key ?? "").trim();
+      const value = String(rawItem?.value ?? "").trim();
+      if (!name || !value) continue;
+
+      const attrKey = name.toLowerCase();
+      if (existingGroup.seenAttrKeys.has(attrKey)) continue;
+
+      existingGroup.seenAttrKeys.add(attrKey);
+      existingGroup.items.push({ name, value });
+    }
+
+    if (existingGroup.items.length > 0) {
+      groupMap.set(groupKey, existingGroup);
+    }
+  }
+
+  return Array.from(groupMap.values()).map(({ groupName, items }) => ({
+    groupName,
+    items,
+  }));
+};

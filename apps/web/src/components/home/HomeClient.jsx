@@ -1,22 +1,22 @@
 "use client";
 
-import { Suspense } from "react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import productService from "@/services/productService";
 
 import HomeCategoryNav from "@/components/home/HomeCategoryNav";
 import HeroBanner from "@/components/home/HeroBanner";
-import TrustBar from "@/components/home/TrustBar";
+import ShopByVideos from "@/components/home/ShopByVideos";
 import CategorySection from "@/components/home/CategorySection";
-import BrandSection from "@/components/brands/BrandSection";
 import ProductSection from "@/components/home/ProductSection";
 import ProductSkeleton from "@/components/home/ProductSkeleton";
 import PromotionalBanners from "@/components/home/PromotionalBanners";
-import RecentlyViewed from "@/components/recently-viewed/RecentlyViewed";
-import ShopByVideos from "@/components/home/ShopByVideos";
-import WhyChooseUs from "@/components/home/WhyChooseUs";
 import BottomPromotionalBanner from "@/components/home/BottomPromotionalBanner";
+import BrandSection from "@/components/brands/BrandSection";
+import TrustBar from "@/components/home/TrustBar";
+import WhyChooseUs from "@/components/home/WhyChooseUs";
+import CustomerTestimonials from "@/components/home/CustomerTestimonials";
+import RecentlyViewed from "@/components/recently-viewed/RecentlyViewed";
 import Newsletter from "@/components/home/Newsletter";
 import MiniCartDrawer from "@/components/cart/MiniCartDrawer";
 import MotionReveal from "@/components/motion/MotionReveal";
@@ -136,13 +136,13 @@ export default function Home({ initialHeroBanners = [] }) {
 
   return (
     <>
-      <main className="min-h-screen w-full overflow-x-clip bg-white">
-        {/* 01. DYNAMIC CATEGORY NAVIGATION BAR */}
+      <main className="w-full overflow-x-clip bg-white">
+        {/* 03. CATEGORY NAVIGATION BAR */}
         <MotionReveal amount={0.05}>
           <HomeCategoryNav />
         </MotionReveal>
 
-        {/* 02. EDITORIAL HERO & FEATURED SPOTLIGHT */}
+        {/* 04. HERO BANNER */}
         <MotionReveal amount={0.05}>
           <HeroBanner
             initialBanners={initialHeroBanners}
@@ -151,34 +151,27 @@ export default function Home({ initialHeroBanners = [] }) {
           />
         </MotionReveal>
 
-        {/* 03. STORE TRUST ASSURANCES */}
-        <MotionReveal className="py-6 sm:py-8">
+        {/* 05. PRODUCT VIDEOS SHOWCASE (Immediately after Hero) */}
+        <MotionReveal className="py-6 sm:py-8 [&:not(:has(section))]:hidden">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
-            <TrustBar />
+            <ShopByVideos />
           </div>
         </MotionReveal>
 
-        {/* 04. SHOP BY CATEGORY */}
-        <MotionReveal className="py-6 sm:py-10">
+        {/* 06. SHOP BY CATEGORIES */}
+        <MotionReveal className="py-6 sm:py-9">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
             <CategorySection />
           </div>
         </MotionReveal>
 
-        {/* 05. OFFICIAL BRAND PARTNERS */}
-        <MotionReveal className="border-y border-[#E2E8F0]/70 bg-[#F8FAFC]/60 py-7 sm:py-9 [&:not(:has(section))]:hidden">
-          <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
-            <BrandSection />
-          </div>
-        </MotionReveal>
-
-        {/* 06. FEATURED & TRENDING PRODUCTS */}
-        <MotionReveal className="py-8 sm:py-12">
+        {/* 07. TRENDING PRODUCTS */}
+        <MotionReveal className="py-6 sm:py-9">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
             <Suspense fallback={<ProductSectionFallback />}>
               <ProductSection
                 eyebrow="Trending Tech"
-                title="Featured Products"
+                title="Trending Products"
                 subtitle="Handpicked flagship gadgets, cables, audio gear, and everyday essentials."
                 viewAllHref="/products?isFeatured=true"
                 products={featuredProducts}
@@ -190,15 +183,8 @@ export default function Home({ initialHeroBanners = [] }) {
           </div>
         </MotionReveal>
 
-        {/* 07. MID-PAGE PROMOTIONAL BANNER */}
-        <MotionReveal className="py-2 sm:py-4 [&:not(:has(section))]:hidden">
-          <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
-            <PromotionalBanners />
-          </div>
-        </MotionReveal>
-
-        {/* 08. BEST SELLERS / TOP-RATED FAVORITES */}
-        <MotionReveal className="border-y border-[#E2E8F0]/70 bg-[#F8FAFC]/70 py-8 sm:py-12">
+        {/* 08. BEST SELLERS */}
+        <MotionReveal className="border-y border-[#E2E8F0]/70 bg-[#F8FAFC]/70 py-7 sm:py-10">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
             <Suspense fallback={<ProductSectionFallback />}>
               <ProductSection
@@ -215,8 +201,16 @@ export default function Home({ initialHeroBanners = [] }) {
           </div>
         </MotionReveal>
 
-        {/* 09. NEW ARRIVALS */}
-        <MotionReveal className="py-8 sm:py-12">
+        {/* 09. EXCLUSIVE OFFERS */}
+        <MotionReveal className="py-4 sm:py-6 [&:not(:has(section))]:hidden">
+          <div className="mx-auto w-full max-w-[1440px] space-y-5 px-4 sm:px-6 lg:px-8">
+            <PromotionalBanners />
+            <BottomPromotionalBanner />
+          </div>
+        </MotionReveal>
+
+        {/* 10. NEW ARRIVALS */}
+        <MotionReveal className="py-6 sm:py-10">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
             <Suspense fallback={<ProductSectionFallback />}>
               <ProductSection
@@ -234,8 +228,32 @@ export default function Home({ initialHeroBanners = [] }) {
           </div>
         </MotionReveal>
 
+        {/* 11. FEATURED BRANDS */}
+        <MotionReveal className="border-y border-[#E2E8F0]/70 bg-[#F8FAFC]/60 py-6 sm:py-8 [&:not(:has(section))]:hidden">
+          <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
+            <BrandSection />
+          </div>
+        </MotionReveal>
+
+        {/* 12. WHY CHOOSE ELENZO? */}
+        <MotionReveal className="py-6 sm:py-9">
+          <div className="mx-auto w-full max-w-[1440px] space-y-6 px-4 sm:px-6 lg:px-8">
+            <TrustBar />
+            <WhyChooseUs />
+          </div>
+        </MotionReveal>
+
+        {/* 13. CUSTOMER REVIEWS */}
+        <MotionReveal className="py-6 sm:py-9 [&:not(:has(section))]:hidden">
+          <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
+            <CustomerTestimonials
+              products={[...bestSellers, ...featuredProducts]}
+            />
+          </div>
+        </MotionReveal>
+
         {/* RECENTLY VIEWED (Authenticated users with history) */}
-        <MotionReveal className="py-6 sm:py-8 [&:not(:has(section))]:hidden">
+        <MotionReveal className="py-5 sm:py-7 [&:not(:has(section))]:hidden">
           <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
             <RecentlyViewed
               title="Recently Viewed"
@@ -245,29 +263,8 @@ export default function Home({ initialHeroBanners = [] }) {
           </div>
         </MotionReveal>
 
-        {/* VIDEO PRODUCT STORIES */}
-        <MotionReveal className="py-6 sm:py-10 [&:not(:has(section))]:hidden">
-          <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
-            <ShopByVideos />
-          </div>
-        </MotionReveal>
-
-        {/* 10. WHY SHOP WITH ELENZO */}
-        <MotionReveal className="py-6 sm:py-10">
-          <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
-            <WhyChooseUs />
-          </div>
-        </MotionReveal>
-
-        {/* BOTTOM PROMOTIONAL BANNER */}
-        <MotionReveal className="py-4 sm:py-6 [&:not(:has(section))]:hidden">
-          <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
-            <BottomPromotionalBanner />
-          </div>
-        </MotionReveal>
-
-        {/* 11. NEWSLETTER */}
-        <MotionReveal className="pb-10 pt-2 sm:pb-14">
+        {/* 14. NEWSLETTER */}
+        <MotionReveal className="pb-8 pt-2 sm:pb-10">
           <Newsletter />
         </MotionReveal>
       </main>

@@ -30,8 +30,18 @@ export const sendEmail = async ({ to, subject, html, text }) => {
     };
   } catch (error) {
     logSafeError("Email delivery failed", error);
+    console.error("SMTP delivery error details:", {
+      code: error?.code || null,
+      command: error?.command || null,
+      responseCode: error?.responseCode || null,
+    });
 
-    throw error;
+    const deliveryError = new Error(
+      "Email service is temporarily unavailable. Please try again in a few minutes.",
+    );
+    deliveryError.statusCode = 503;
+    deliveryError.code = "EMAIL_DELIVERY_FAILED";
+    throw deliveryError;
   }
 };
 

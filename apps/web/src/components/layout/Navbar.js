@@ -224,6 +224,12 @@ export default function Navbar() {
                 >
                   Categories
                 </Link>
+                <Link
+                  href="/products?isNewArrival=true&sort=newest"
+                  className="rounded-lg px-3 py-2 text-sm font-semibold text-[#101828] transition-colors hover:bg-[#EFF6FF] hover:text-[#0755E9]"
+                >
+                  New Arrivals
+                </Link>
               </nav>
             </div>
 

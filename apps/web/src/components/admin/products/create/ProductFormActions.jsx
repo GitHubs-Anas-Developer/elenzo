@@ -13,7 +13,7 @@ export default function ProductFormActions({
   loadingLabel = "Saving Product...",
 }) {
   return (
-    <div className="flex flex-col-reverse items-stretch justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white px-5 py-4 shadow-xs sm:flex-row sm:items-center">
+    <div className="flex flex-col-reverse items-stretch justify-between gap-3 rounded-[14px] border border-[#E2E8F0] bg-white p-4 shadow-xs sm:flex-row sm:items-center md:p-6">
       <Button
         size="large"
         onClick={onCancel}

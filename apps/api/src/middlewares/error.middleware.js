@@ -41,8 +41,25 @@ export const errorMiddleware = (err, req, res, next) => {
     statusCode = 400;
   }
 
+  if (
+    err.code === "EMAIL_DELIVERY_FAILED" ||
+    err.code === "EAUTH" ||
+    err.code === "ECONNECTION" ||
+    err.code === "ETIMEDOUT" ||
+    err.code === "ESOCKET" ||
+    err.code === "EENVELOPE"
+  ) {
+    statusCode = 503;
+    message =
+      "Email service is temporarily unavailable. Please try again in a few minutes.";
+  } else if (err.code === "SERVICE_CONFIG_ERROR") {
+    statusCode = 503;
+    message = err.message || "Service is temporarily unavailable.";
+  }
+
   res.status(statusCode).json({
     success: false,
-    message: statusCode >= 500 ? "Internal Server Error" : message,
+    ...(err.code ? { code: err.code } : {}),
+    message: statusCode >= 500 && statusCode !== 503 ? "Internal Server Error" : message,
   });
 };

@@ -1,0 +1,16 @@
+export const PRODUCT_HIGHLIGHT_ICON_KEYS = [
+  "CheckCircle2",
+  "Zap",
+  "BatteryCharging",
+  "Bluetooth",
+  "Wifi",
+  "Cpu",
+  "Headphones",
+  "Camera",
+  "Smartphone",
+  "ShieldCheck",
+  "Award",
+  "Sparkles",
+  "Truck",
+  "Package",
+];

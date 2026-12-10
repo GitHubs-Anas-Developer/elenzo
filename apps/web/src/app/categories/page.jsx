@@ -12,7 +12,7 @@ export const metadata = {
 
 export default function CategoriesPage() {
   return (
-    <main className="min-h-screen w-full bg-white pb-24 xl:pb-12">
+    <main className="w-full bg-white pb-6 sm:pb-8">
       <div className="mx-auto w-full max-w-[1360px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
         <Breadcrumb items={[{ label: "Categories" }]} className="mb-5" />
 
@@ -26,7 +26,7 @@ export default function CategoriesPage() {
         </section>
 
         <section
-          className="mt-10 sm:mt-12"
+          className="mt-8 sm:mt-10 [&:not(:has(section))]:hidden"
           aria-label="Recently viewed products"
         >
           <RecentlyViewed

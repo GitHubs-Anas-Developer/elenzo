@@ -798,7 +798,7 @@ export default function CheckoutContent() {
           : `Pay Securely · ${formatPrice(totalAmount)}`;
 
   return (
-    <main className="min-h-screen bg-[#F8FAFC] pb-28 lg:pb-10">
+    <main className="w-full bg-[#F8FAFC] pb-24 lg:pb-8">
       <div className="mx-auto w-full max-w-[1240px] px-3 py-3 sm:px-5 sm:py-5 lg:px-7">
         {/* Top Breadcrumb + Title Header */}
         <Breadcrumb

@@ -57,6 +57,7 @@ const productSchema = new mongoose.Schema(
     slug: { type: String, unique: true, lowercase: true, trim: true, index: true },
     brand: { type: String, required: [true, "Brand is required"], trim: true, index: true },
     category: { type: mongoose.Schema.Types.ObjectId, ref: "Category", required: [true, "Category is required"], index: true },
+    shortDescription: { type: String, trim: true, maxlength: [320, "Short description cannot exceed 320 characters"] },
     description: { type: String, required: [true, "Description is required"], trim: true },
     thumbnail: { type: imageSchema, required: [true, "Product thumbnail is required"] },
     images: { type: [imageSchema], default: [] },

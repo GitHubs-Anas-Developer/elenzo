@@ -96,7 +96,7 @@ export default function AdminLayoutShell({ children }) {
 
         <Content className="elz-admin-content w-full min-w-0 flex-1 !p-0">
           <div className="elz-admin-page-frame w-full min-w-0">
-            <div className="elz-admin-breadcrumbs-inline mb-3">
+            <div className="elz-admin-breadcrumbs-inline mb-4">
               <Breadcrumb items={breadcrumbItems} />
             </div>
             <div className="elz-admin-page w-full min-w-0">{children}</div>

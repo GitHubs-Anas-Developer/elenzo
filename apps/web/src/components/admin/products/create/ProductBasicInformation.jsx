@@ -2,8 +2,8 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { Alert, Card, Collapse, Input, Select, Tag, InputNumber, Switch } from "antd";
-import { FolderTree, Globe, Info, Truck } from "lucide-react";
+import { Alert, Button, Card, Collapse, Input, Select, Tag, InputNumber, Switch } from "antd";
+import { FolderTree, Globe, Info, RefreshCw, Truck } from "lucide-react";
 
 const labelClass =
   "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#475569]";
@@ -34,6 +34,8 @@ export default function ProductBasicInformation({
   onMainCategoryChange,
   onChange,
   fieldErrors = {},
+  onRegenerateSection,
+  regeneratingSection = "",
 }) {
   const triggerSynthetic = (name, value) => {
     onChange({ target: { name, value } });
@@ -98,7 +100,7 @@ export default function ProductBasicInformation({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       {/* Product Information Card */}
       <Card
         className="!border-[#E2E8F0] shadow-xs"
@@ -152,15 +154,76 @@ export default function ProductBasicInformation({
             )}
           </div>
 
+          {/* Short Description */}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label htmlFor="product-short-description" className="!mb-0 block text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                Short Description
+              </label>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-medium text-[#64748B]">
+                  {(formData.shortDescription || "").length}/320
+                </span>
+                {onRegenerateSection && (
+                  <Button
+                    type="text"
+                    size="small"
+                    icon={
+                      <RefreshCw
+                        size={12}
+                        className={regeneratingSection === "shortDescription" ? "animate-spin" : ""}
+                      />
+                    }
+                    loading={regeneratingSection === "shortDescription"}
+                    onClick={() => onRegenerateSection("shortDescription")}
+                    className="!h-auto !px-1.5 !py-0.5 !text-[11px] !font-semibold !text-[#0755E9]"
+                  >
+                    Regenerate
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <Input.TextArea
+              id="product-short-description"
+              name="shortDescription"
+              rows={2}
+              maxLength={320}
+              value={formData.shortDescription || ""}
+              onChange={onChange}
+              placeholder="Crisp 1-2 sentence summary shown below the product title..."
+              className="!text-sm"
+            />
+          </div>
+
           {/* Full Description */}
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <label htmlFor="product-description" className="!mb-0 block text-xs font-semibold uppercase tracking-wide text-[#475569]">
                 Full Description *
               </label>
-              <span className="text-[11px] font-medium text-[#64748B]">
-                Min 10 characters
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-medium text-[#64748B]">
+                  Min 10 characters
+                </span>
+                {onRegenerateSection && (
+                  <Button
+                    type="text"
+                    size="small"
+                    icon={
+                      <RefreshCw
+                        size={12}
+                        className={regeneratingSection === "description" ? "animate-spin" : ""}
+                      />
+                    }
+                    loading={regeneratingSection === "description"}
+                    onClick={() => onRegenerateSection("description")}
+                    className="!h-auto !px-1.5 !py-0.5 !text-[11px] !font-semibold !text-[#0755E9]"
+                  >
+                    Regenerate
+                  </Button>
+                )}
+              </div>
             </div>
 
             <Input.TextArea
@@ -355,7 +418,28 @@ export default function ProductBasicInformation({
       >
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <div>
-            <label className={labelClass}>SEO Title</label>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label className="!mb-0 block text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                SEO Title
+              </label>
+              {onRegenerateSection && (
+                <Button
+                  type="text"
+                  size="small"
+                  icon={
+                    <RefreshCw
+                      size={12}
+                      className={regeneratingSection === "seoTitle" ? "animate-spin" : ""}
+                    />
+                  }
+                  loading={regeneratingSection === "seoTitle"}
+                  onClick={() => onRegenerateSection("seoTitle")}
+                  className="!h-auto !px-1.5 !py-0.5 !text-[11px] !font-semibold !text-[#0755E9]"
+                >
+                  Regenerate
+                </Button>
+              )}
+            </div>
             <Input
               size="large"
               maxLength={180}
@@ -375,7 +459,28 @@ export default function ProductBasicInformation({
             />
           </div>
           <div className="md:col-span-2">
-            <label className={labelClass}>SEO Description</label>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label className="!mb-0 block text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                SEO Description
+              </label>
+              {onRegenerateSection && (
+                <Button
+                  type="text"
+                  size="small"
+                  icon={
+                    <RefreshCw
+                      size={12}
+                      className={regeneratingSection === "seoDescription" ? "animate-spin" : ""}
+                    />
+                  }
+                  loading={regeneratingSection === "seoDescription"}
+                  onClick={() => onRegenerateSection("seoDescription")}
+                  className="!h-auto !px-1.5 !py-0.5 !text-[11px] !font-semibold !text-[#0755E9]"
+                >
+                  Regenerate
+                </Button>
+              )}
+            </div>
             <Input.TextArea
               maxLength={320}
               showCount

@@ -173,7 +173,7 @@ export default function Footer() {
   };
 
   return (
-    <footer className="elz-storefront__footer relative mt-auto w-full border-t border-[#E2E8F0] bg-white pb-20 text-[#101828] sm:pb-0">
+    <footer className="elz-storefront__footer relative mt-auto w-full border-t border-[#E2E8F0] bg-[#F8FAFC] pb-20 text-[#101828] sm:pb-0">
       <div className="mh-container">
         <div className="grid grid-cols-1 gap-8 border-b border-[#E2E8F0] py-8 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-9 sm:py-10 lg:grid-cols-[1.35fr_repeat(3,minmax(0,1fr))] lg:gap-10 lg:py-11">
           <div className="min-w-0 sm:col-span-2 lg:col-span-1">

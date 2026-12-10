@@ -38,7 +38,11 @@ const getPrimaryFrontendUrl = () => {
     .filter(Boolean);
 
   if (candidates.length === 0) {
-    throw new Error("CLIENT_URL is missing");
+    const configErr = new Error("Service configuration error. Please contact support.");
+    configErr.statusCode = 503;
+    configErr.code = "SERVICE_CONFIG_ERROR";
+    console.error("Auth URL config error: CLIENT_URL is missing");
+    throw configErr;
   }
 
   const preferred =
@@ -53,7 +57,11 @@ const getPrimaryFrontendUrl = () => {
   const frontendUrl = new URL(preferred);
 
   if (!["http:", "https:"].includes(frontendUrl.protocol)) {
-    throw new Error("Invalid CLIENT_URL protocol");
+    const configErr = new Error("Service configuration error. Please contact support.");
+    configErr.statusCode = 503;
+    configErr.code = "SERVICE_CONFIG_ERROR";
+    console.error("Auth URL config error: Invalid CLIENT_URL protocol");
+    throw configErr;
   }
 
   return frontendUrl;
@@ -80,20 +88,41 @@ export const registerUser = async (req, res, next) => {
       });
     }
 
-    const trimmedName = name.trim();
-    const normalizedEmail = email.trim().toLowerCase();
-
-    if (trimmedName.length < 2) {
+    if (
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof password !== "string"
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Name must be at least 2 characters",
+        message: "Name, email, and password must be valid text",
       });
     }
 
-    if (password.length < 8) {
+    const trimmedName = name.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (trimmedName.length < 2 || trimmedName.length > 50) {
       return res.status(400).json({
         success: false,
-        message: "Password must be at least 8 characters",
+        message: "Name must be between 2 and 50 characters",
+      });
+    }
+
+    if (
+      normalizedEmail.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid email address",
+      });
+    }
+
+    if (password.length < 8 || password.length > 128) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be between 8 and 128 characters",
       });
     }
 
@@ -504,17 +533,22 @@ export const resetPassword = async (req, res, next) => {
   try {
     const { token, password } = req.body || {};
 
-    if (!token || !password) {
+    if (
+      typeof token !== "string" ||
+      typeof password !== "string" ||
+      !token.trim() ||
+      !password
+    ) {
       return res.status(400).json({
         success: false,
         message: "Reset token and new password are required",
       });
     }
 
-    if (password.length < 8) {
+    if (password.length < 8 || password.length > 128) {
       return res.status(400).json({
         success: false,
-        message: "Password must be at least 8 characters",
+        message: "Password must be between 8 and 128 characters",
       });
     }
 
