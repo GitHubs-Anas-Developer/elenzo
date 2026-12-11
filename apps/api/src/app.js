@@ -36,6 +36,8 @@ import productVideoRoutes from "./routes/product-video.routes.js";
 import newsletterRoutes from "./routes/newsletter.routes.js";
 import analyticsRoutes from "./routes/analytics.routes.js";
 import adminAnalyticsRoutes from "./routes/admin-analytics.routes.js";
+import storeSettingsRoutes from "./routes/store-settings.routes.js";
+import adminStoreSettingsRoutes from "./routes/admin-store-settings.routes.js";
 
 const app = express();
 
@@ -115,12 +117,14 @@ app.use("/api/v1/banners", bannerRoutes);
 app.use("/api/v1/product-videos", productVideoRoutes);
 app.use("/api/v1/newsletter", newsletterRoutes);
 app.use("/api/v1/analytics", analyticsRoutes);
+app.use("/api/v1/settings", storeSettingsRoutes);
 
 // Admin routes
 app.use("/api/v1/admin/dashboard", dashboardRoutes);
 app.use("/api/v1/admin/analytics", adminAnalyticsRoutes);
 app.use("/api/v1/admin/inventory", inventoryRoutes);
 app.use("/api/v1/admin/products", adminProductRoutes);
+app.use("/api/v1/admin/settings", adminStoreSettingsRoutes);
 app.use("/api/v1/admin/upload", uploadRoutes);
 app.use("/api/v1/admin/users", adminUserRoutes);
 app.use("/api/v1/inventory", inventoryRoutes);

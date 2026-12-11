@@ -9,8 +9,13 @@ import { toast } from "sonner";
 
 import { fetchProductBySlug } from "@/store/thunks/productThunks";
 import recentlyViewedService from "@/services/recentlyViewed.service";
+import storeSettingsService from "@/services/storeSettingsService";
 import { addToCart } from "@/store/thunks/cartThunks";
 import { trackAnalyticsEvent } from "@/lib/analyticsTracking";
+import {
+  isValidWhatsAppPhoneNumber,
+  normalizeWhatsAppPhoneNumber,
+} from "@/lib/whatsappEnquiry.mjs";
 
 import Breadcrumb from "@/components/common/Breadcrumb";
 import RecentlyViewed from "@/components/recently-viewed/RecentlyViewed";
@@ -64,6 +69,7 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
   );
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState("description");
+  const [whatsappPhoneNumber, setWhatsappPhoneNumber] = useState("");
 
   const fetchProduct = useCallback(async () => {
     if (!slug) {
@@ -126,6 +132,26 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
 
     recentlyViewedService.addRecentlyViewed(product._id).catch(() => {});
   }, [product?._id, isAuthenticated]);
+
+  useEffect(() => {
+    let active = true;
+
+    storeSettingsService
+      .getPublicWhatsappSettings()
+      .then((settings) => {
+        const number = normalizeWhatsAppPhoneNumber(settings?.phoneNumber);
+        if (active && settings?.enabled === true && isValidWhatsAppPhoneNumber(number)) {
+          setWhatsappPhoneNumber(number);
+        }
+      })
+      .catch(() => {
+        // Product browsing remains available if public store settings cannot load.
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!product?._id) return;
@@ -388,6 +414,9 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
               sellingPrice={sellingPrice}
               mrp={mrp}
               discount={discount}
+              whatsappPhoneNumber={whatsappPhoneNumber}
+              productName={product.name}
+              selectedVariant={selectedVariant}
             />
 
             <ProductDeliveryCheck product={product} />

@@ -15,6 +15,7 @@ import { KeyRound, Save, ShieldCheck, Store, User } from "lucide-react";
 
 import AdminPageHeader from "@/components/admin/layout/AdminPageHeader";
 import authService from "@/services/authService";
+import WhatsappEnquirySettings from "@/components/admin/settings/WhatsappEnquirySettings";
 import {
   BRAND_ADMIN_EMAIL,
   BRAND_NAME,
@@ -86,6 +87,8 @@ export default function AdminSettingsPage() {
         subtitle="Manage your administrator profile, credentials, and view verified ELENZO platform configuration."
         badge="Administrator"
       />
+
+      <WhatsappEnquirySettings />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Administrator Profile */}

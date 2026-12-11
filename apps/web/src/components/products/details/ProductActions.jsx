@@ -2,8 +2,12 @@
 
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ShoppingBag, Zap, LoaderCircle } from "lucide-react";
+import { MessageCircle, ShoppingBag, Zap, LoaderCircle } from "lucide-react";
 import MiniCartDrawer from "@/components/cart/MiniCartDrawer";
+import {
+  buildWhatsAppProductMessage,
+  createWhatsAppEnquiryUrl,
+} from "@/lib/whatsappEnquiry.mjs";
 
 function formatPrice(price) {
   return `₹${Number(price || 0).toLocaleString("en-IN")}`;
@@ -17,6 +21,9 @@ export default function ProductActions({
   sellingPrice = 0,
   mrp = 0,
   discount = 0,
+  whatsappPhoneNumber = "",
+  productName = "",
+  selectedVariant = null,
 }) {
   const shouldReduceMotion = useReducedMotion();
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -26,6 +33,21 @@ export default function ProductActions({
     if (added) {
       setIsCartOpen(true);
     }
+  };
+
+  const handleWhatsAppEnquiry = () => {
+    if (!whatsappPhoneNumber || typeof window === "undefined") return;
+
+    const message = buildWhatsAppProductMessage({
+      productName,
+      price: sellingPrice,
+      variant: selectedVariant,
+      productUrl: window.location.href,
+    });
+    const enquiryUrl = createWhatsAppEnquiryUrl(whatsappPhoneNumber, message);
+    if (!enquiryUrl) return;
+
+    window.open(enquiryUrl, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -72,6 +94,17 @@ export default function ProductActions({
             <span>Buy Now</span>
           </motion.button>
         </div>
+
+        {whatsappPhoneNumber && (
+          <button
+            type="button"
+            onClick={handleWhatsAppEnquiry}
+            className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-bold text-emerald-800 transition hover:border-emerald-300 hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+          >
+            <MessageCircle size={17} aria-hidden="true" />
+            <span>Enquire on WhatsApp</span>
+          </button>
+        )}
 
         {!canPurchase && (
           <p className="mt-2.5 text-xs font-semibold text-red-600">
