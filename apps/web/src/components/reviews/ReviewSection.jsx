@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   MessageSquareText,
   SlidersHorizontal,
@@ -41,6 +41,7 @@ export default function ReviewSection({
 
   const [sort, setSort] = useState("newest");
   const [ratingFilter, setRatingFilter] = useState("all");
+  const retryInProgressRef = useRef(false);
 
   const {
     reviews,
@@ -50,6 +51,7 @@ export default function ReviewSection({
     setPage,
     loading,
     error: reviewsError,
+    fetchReviews,
     refreshReviews,
   } = useProductReviews(productId, {
     sort,
@@ -63,6 +65,17 @@ export default function ReviewSection({
     deleteMyReview,
     fetchMyReview,
   } = useMyProductReview(productId, isAuthenticated);
+
+  const handleRetryReviews = async () => {
+    if (loading || retryInProgressRef.current) return;
+
+    retryInProgressRef.current = true;
+    try {
+      await fetchReviews(page);
+    } finally {
+      retryInProgressRef.current = false;
+    }
+  };
 
   // Create Review
   const handleCreateReview = async (event) => {
@@ -352,6 +365,7 @@ export default function ReviewSection({
           reviews={reviews}
           loading={loading}
           error={reviewsError}
+          onRetry={handleRetryReviews}
         />
 
         {/* Pagination */}

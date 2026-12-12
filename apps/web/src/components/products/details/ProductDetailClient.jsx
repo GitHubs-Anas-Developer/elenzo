@@ -289,6 +289,13 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
     router.push(`/checkout?${checkoutParams.toString()}`);
   };
 
+  const handleRequireReviewLogin = () => {
+    const productPath = `/products/${encodeURIComponent(
+      product?.slug || slug || "",
+    )}`;
+    router.push(`/login?next=${encodeURIComponent(productPath)}`);
+  };
+
   if (loading) {
     return (
       <main className="w-full bg-white">
@@ -430,6 +437,7 @@ export default function ProductDetailClient({ slug, initialProduct = null }) {
           product={product}
           specifications={specifications}
           isAuthenticated={isAuthenticated}
+          onRequireLogin={handleRequireReviewLogin}
         />
 
         {/* Related Products */}
